@@ -1,0 +1,79 @@
+{
+  "source_session": "session_a",
+  "variants": [
+    {
+      "name": "identity",
+      "description": "The unchanged recording, rebuilt by the builder. Used to validate the builder.",
+      "segments": [[0, 150]]
+    },
+    {
+      "name": "reversed",
+      "description": "All frames played backwards.",
+      "held_out": true,
+      "segments": [[150, 0]]
+    },
+    {
+      "name": "loop",
+      "description": "Forwards, then back to the start (the turning frame is not repeated).",
+      "segments": [[0, 150], [149, 0]]
+    },
+    {
+      "name": "speed_1p5",
+      "description": "1.5x speed: about every third frame skipped (all snapshot frames kept), time divided by 1.5.",
+      "segments": [[0, 150]],
+      "speed": 1.5
+    },
+    {
+      "name": "later_start_a",
+      "description": "Starts at source frame 45 (4.5 s) with an empty world model.",
+      "segments": [[45, 150]]
+    },
+    {
+      "name": "later_start_b",
+      "description": "Starts at source frame 90 (9.0 s) with an empty world model.",
+      "held_out": true,
+      "segments": [[90, 150]]
+    },
+    {
+      "name": "noise_s0",
+      "description": "Extra misses (each box removed with probability 0.3) and edge jitter (Gaussian, 5% of box size), seed 0.",
+      "group": "noise",
+      "segments": [[0, 150]],
+      "seed": 0,
+      "perturbations": [
+        {"type": "drop", "probability": 0.3},
+        {"type": "edge_jitter", "sigma_rel": 0.05}
+      ]
+    },
+    {
+      "name": "noise_s1",
+      "description": "As noise_s0, seed 1.",
+      "group": "noise",
+      "segments": [[0, 150]],
+      "seed": 1,
+      "perturbations": [
+        {"type": "drop", "probability": 0.3},
+        {"type": "edge_jitter", "sigma_rel": 0.05}
+      ]
+    },
+    {
+      "name": "noise_s2",
+      "description": "As noise_s0, seed 2.",
+      "group": "noise",
+      "segments": [[0, 150]],
+      "seed": 2,
+      "perturbations": [
+        {"type": "drop", "probability": 0.3},
+        {"type": "edge_jitter", "sigma_rel": 0.05}
+      ]
+    },
+    {
+      "name": "no_bottom_bias",
+      "description": "Bottom edges moved down to remove an assumed 5.5% bottom-edge shortfall of the detector.",
+      "segments": [[0, 150]],
+      "perturbations": [
+        {"type": "remove_bottom_bias", "fraction": 0.055}
+      ]
+    }
+  ]
+}
