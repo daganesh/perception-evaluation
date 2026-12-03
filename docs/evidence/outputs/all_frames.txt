@@ -1,0 +1,6 @@
+images 151 static object-instances due 1633
+static unmatched predictions 1 {'container_013': (1, 10.100000527, 10.100000527)}
+static missing (incl. not yet reported) 6 {'row_3': (1, 0.0, 0.0), 'row_5': (1, 0.0, 0.0), 'side_2': (2, 0.0, 0.100000005), 'side_1': (1, 0.0, 0.0), 'back_1': (1, 8.500000443, 8.500000443)}
+images with >1 person reported 7 [9.800000511, 9.900000516, 10.000000522, 10.100000527, 10.200000532, 10.300000537, 10.400000542]
+images with person missing after first box 0 []
+false input boxes 51
