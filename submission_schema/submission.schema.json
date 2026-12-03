@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "wm-exercise/submission.schema.json",
+  "title": "World-model snapshot",
+  "description": "One line of submission.jsonl: the estimated world model at one evaluation timestamp, in the robot frame at that timestamp. See conventions.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "timestamp_ns",
+    "frame_id",
+    "objects"
+  ],
+  "properties": {
+    "timestamp_ns": {
+      "description": "An evaluation timestamp from evaluation_timestamps.json, integer nanoseconds on the dataset clock.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "frame_id": {
+      "description": "The frame the objects are expressed in: the robot frame at timestamp_ns.",
+      "const": "base_link"
+    },
+    "objects": {
+      "description": "Every object the world model holds at timestamp_ns, seen now or remembered.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "object_id",
+          "class",
+          "x",
+          "y",
+          "yaw",
+          "last_seen_timestamp_ns",
+          "status"
+        ],
+        "properties": {
+          "object_id": {
+            "description": "Your own persistent identifier for this object. Unique within a snapshot; the same physical object keeps it across snapshots.",
+            "type": "string",
+            "minLength": 1
+          },
+          "class": {
+            "enum": [
+              "pallet",
+              "drum",
+              "case",
+              "container",
+              "person"
+            ]
+          },
+          "x": {
+            "description": "Metres forward of the robot frame origin, to the centre of the object's base on the floor.",
+            "type": "number"
+          },
+          "y": {
+            "description": "Metres to the left of the robot frame origin, to the centre of the object's base on the floor.",
+            "type": "number"
+          },
+          "yaw": {
+            "description": "Radians, counterclockwise about +z, from the robot's +x axis to the object's reference axis. null: orientation not estimated.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "last_seen_timestamp_ns": {
+            "description": "Timestamp of the newest detection that supports this object. Never later than timestamp_ns.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "description": "observed: supported by a detection at timestamp_ns. remembered: carried from earlier detections.",
+            "enum": [
+              "observed",
+              "remembered"
+            ]
+          },
+          "position_uncertainty_m": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Optional. Radius, in metres, of the circle around (x, y) you believe the object is in. Read only for a moving object that is out of view."
+          }
+        }
+      }
+    }
+  }
+}

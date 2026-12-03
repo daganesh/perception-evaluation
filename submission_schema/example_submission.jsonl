@@ -1,0 +1,2 @@
+{"timestamp_ns": 500000025, "frame_id": "base_link", "objects": [{"object_id": "pallet_001", "class": "pallet", "x": 3.2, "y": -0.7, "yaw": null, "last_seen_timestamp_ns": 500000025, "status": "observed"}]}
+{"timestamp_ns": 1000000050, "frame_id": "base_link", "objects": [{"object_id": "pallet_001", "class": "pallet", "x": 2.95, "y": -0.7, "yaw": 0.02, "last_seen_timestamp_ns": 1000000050, "status": "observed"}, {"object_id": "pallet_002", "class": "pallet", "x": 0.4, "y": 2.3, "yaw": 1.57, "last_seen_timestamp_ns": 500000025, "status": "remembered"}]}

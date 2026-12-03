@@ -1,0 +1,49 @@
+{
+  "camera_id": "front",
+  "image": {
+    "width": 640,
+    "height": 360
+  },
+  "model": "pinhole",
+  "intrinsics": {
+    "fx": 381.91,
+    "fy": 381.91,
+    "cx": 330.4,
+    "cy": 177.24
+  },
+  "distortion": {
+    "model": "none",
+    "coefficients": []
+  },
+  "T_robot_camera": {
+    "description": "maps camera-frame coordinates into the robot frame: p_robot = R @ p_camera + t",
+    "robot_frame": "base_link (x forward, y left, z up, origin on the floor)",
+    "camera_frame": "optical (x right, y down, z forward)",
+    "matrix": [
+      [
+        0.0,
+        -0.342020143,
+        0.939692621,
+        1.26
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        -0.0,
+        -0.939692621,
+        -0.342020143,
+        1.7
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  }
+}
