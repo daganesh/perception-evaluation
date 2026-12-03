@@ -149,6 +149,15 @@ class Runner(unittest.TestCase):
         m = summary['variants']['later_start_a']['metrics']
         self.assertEqual(m['off_in_view_found'], 0)          # the stand-in reports nothing
         self.assertFalse((iterations.RESULTS / 'zz_fake.json').exists(), 'partial runs are not recorded')
+        # the run folder is a layout the debug viewer loads, unchanged
+        sys.path.insert(0, str(REPO))
+        from viewer import sessions as viewer_sessions
+        loaded, errors = viewer_sessions.load_all(out / 'sessions', out / 'viewer')
+        self.assertEqual(errors, [])
+        self.assertEqual(sorted(loaded), ['later_start_a'])
+        runs = loaded['later_start_a'].runs
+        self.assertEqual(sorted(runs), ['zz_fake', 'zz_fake.all_frames'])
+        self.assertTrue(all(r.error is None and r.summary is not None for r in runs.values()))
 
 
 class Metrics(unittest.TestCase):

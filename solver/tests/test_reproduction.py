@@ -103,6 +103,29 @@ class QuickReproduction(Sessions):
         self.assertEqual(len(steps), 8)
         self.assertTrue(any(f['starts'] for s in steps for f in s['fits']))
 
+    def test_output_does_not_depend_on_the_folder_name(self):
+        import shutil
+        settings = settings_mod.load()
+        cut = prefix_input(self.inputs['noise_s0'], 6, self.root / 'name_a')
+        other = self.root / 'some' / 'other_recording_name'
+        shutil.copytree(cut, other)
+        first, _ = run_new(str(cut), settings)
+        second, _ = run_new(str(other), settings)
+        self.assertEqual(text(first), text(second))
+
+    def test_solver_source_never_touches_ground_truth_or_evaluation_code(self):
+        import re
+        forbidden = re.compile(r'^\s*(import|from)\s+(benchmark|tools|experiments|viewer|evaluate_submission|'
+                               r'build_variants|all_frames|ceiling|wm_frames|score_session)\b', re.M)
+        for path in (REPO / 'solver').rglob('*.py'):
+            if 'tests' in path.parts:
+                continue
+            source = path.read_text()
+            with self.subTest(file=path.name):
+                self.assertNotIn('ground_truth', source)
+                self.assertNotIn('session_a', source)
+                self.assertIsNone(forbidden.search(source))
+
     def test_held_out_variants_not_selected(self):
         self.assertEqual(sorted(self.held_out), ['later_start_b', 'reversed'])
         self.assertFalse(set(self.held_out) & set(self.inputs))
