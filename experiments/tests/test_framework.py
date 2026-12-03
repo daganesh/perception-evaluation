@@ -189,6 +189,29 @@ class Compare(unittest.TestCase):
         absolute = {'id': 'B', 'text': '', 'metric': 'af_id_switches', 'variants': ['loop'], 'aggregate': 'each',
                     'against': 'absolute', 'max': 0}
         self.assertFalse(compare.evaluate(absolute, this, {})['holds'])
+        anywhere = {**absolute, 'variants': 'dev', 'aggregate': 'any', 'min': 1, 'max': 99}
+        self.assertTrue(compare.evaluate(anywhere, this, {})['holds'])
+        counted = {**crit, 'aggregate': 'each', 'max_delta': -0.04, 'min_count': 5}
+        self.assertTrue(compare.evaluate(counted, this, {'parent': base})['holds'])
+        self.assertFalse(compare.evaluate({**counted, 'max_delta': -0.06}, this, {'parent': base})['holds'])
+
+    def test_object_checks(self):
+        base = fake_record('it000_baseline_refactor')
+
+        def change(variants):
+            variants['identity']['objects']['row_5']['yaw_over_45deg'] -= 50
+            variants['loop']['objects']['row_2']['yaw_over_45deg'] -= 12
+            variants['noise_s0']['objects']['row_6']['yaw_over_45deg'] += 11
+        this = fake_record('zz_this', 'it000_baseline_refactor', change)
+        refs = {'parent': base}
+        regress = {'id': 'O', 'text': '', 'check': 'object_regressions', 'max_yaw_images': 10}
+        result = compare.evaluate(regress, this, refs)
+        self.assertFalse(result['holds'])
+        self.assertIn('noise_s0/row_6', result['detail'])
+        self.assertTrue(compare.evaluate({**regress, 'max_yaw_images': 11}, this, refs)['holds'])
+        improved = {'id': 'I', 'text': '', 'check': 'objects_improved', 'min_objects': 2, 'min_yaw_images': 10}
+        self.assertTrue(compare.evaluate(improved, this, refs)['holds'])
+        self.assertFalse(compare.evaluate({**improved, 'min_objects': 3}, this, refs)['holds'])
 
     def test_markdown_renders(self):
         base = fake_record('it000_baseline_refactor')

@@ -72,9 +72,7 @@ def select_variants(result: dict, which) -> list[str]:
 def evaluate(c: dict, this: dict, refs: dict) -> dict:
     """One criterion -> {holds, detail}. ``refs``: {'parent': result, 'baseline': result}."""
     if 'check' in c:
-        key = {'reproduction_passed': 'reproduction', 'identity_validation_passed': 'identity_validation'}[c['check']]
-        rec = this.get(key)
-        return {'holds': bool(rec and rec.get('passed')), 'detail': f'{key}: {rec and rec.get("passed")}'}
+        return check(c, this, refs)
     names = select_variants(this, c.get('variants', 'dev'))
     against = c.get('against', 'parent')
     ref = refs.get(against) if against != 'absolute' else None
@@ -101,17 +99,54 @@ def evaluate(c: dict, this: dict, refs: dict) -> dict:
             checks.append(v - r >= c['min_delta'])
         return all(checks)
 
-    if how == 'each':
+    if how in ('each', 'any'):
         parts, verdicts = [], []
         for n in names:
             v, r = value(this['variants'][n]), value(matched.get(n))
             verdicts.append(ok(v, r))
             parts.append(f'{n} {fmt(v)}' + (f' (ref {fmt(r)})' if ref else ''))
-        holds = None if any(x is None for x in verdicts) else all(verdicts)
+        known = [x for x in verdicts if x is not None]
+        if how == 'any':
+            holds = any(known)
+        elif 'min_count' in c:
+            holds = sum(known) >= c['min_count']
+            parts.insert(0, f'{sum(known)} of {len(names)} hold, {c["min_count"]} needed')
+        else:
+            holds = None if len(known) < len(verdicts) else all(known)
         return {'holds': holds, 'detail': '; '.join(parts)}
     v = aggregate([value(this['variants'][n]) for n in names], how)
     r = aggregate([value(matched.get(n)) for n in names], how) if ref else None
     return {'holds': ok(v, r), 'detail': f'{how} over {len(names)}: {fmt(v)}' + (f' vs {against} {fmt(r)}' if ref else '')}
+
+
+def check(c: dict, this: dict, refs: dict) -> dict:
+    """Criteria that are not one metric: recorded checks and per-object conditions."""
+    kind = c['check']
+    if kind in ('reproduction_passed', 'identity_validation_passed'):
+        key = {'reproduction_passed': 'reproduction', 'identity_validation_passed': 'identity_validation'}[kind]
+        rec = this.get(key)
+        return {'holds': bool(rec and rec.get('passed')), 'detail': f'{key}: {rec and rec.get("passed")}'}
+    ref = refs.get(c.get('against', 'parent'))
+    if ref is None:
+        return {'holds': None, 'detail': f'no {c.get("against", "parent")} result'}
+    changes = []
+    for name, rv in pair(this, ref).items():
+        if rv is None:
+            continue
+        for gid, o in this['variants'][name]['objects'].items():
+            r = rv['objects'].get(gid)
+            if r is not None:
+                dp = (o['pos_mean'] - r['pos_mean']) if None not in (o['pos_mean'], r['pos_mean']) else 0.0
+                changes.append((name, gid, o['yaw_over_45deg'] - r['yaw_over_45deg'], dp))
+    if kind == 'object_regressions':
+        bad = [f'{n}/{g} yaw {dy:+d} pos {dp:+.3f}' for n, g, dy, dp in changes
+               if dy > c.get('max_yaw_images', 10) or dp > c.get('max_pos_m', 0.05)]
+        return {'holds': not bad, 'detail': '; '.join(bad) or 'no object worse beyond the limits'}
+    if kind == 'objects_improved':
+        good = sorted({g for n, g, dy, dp in changes
+                       if dy <= -c.get('min_yaw_images', 10) or dp <= -c.get('min_pos_m', 1e9)})
+        return {'holds': len(good) >= c.get('min_objects', 2), 'detail': f'improved: {", ".join(good) or "none"}'}
+    raise ValueError(f'unknown check {kind!r}')
 
 
 def fmt(v) -> str:

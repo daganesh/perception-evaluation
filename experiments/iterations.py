@@ -26,8 +26,11 @@ REQUIRED = ('name', 'status', 'parent', 'hypothesis', 'change', 'expected_effect
             'solver', 'settings', 'acceptance', 'rejection', 'depends_on', 'decision_gate', 'overfitting_risk')
 OPTIONAL = ('checks', 'notes', 'decision', 'created', 'guardrail_exceptions')
 CRITERION_KEYS = {'id', 'text', 'metric', 'variants', 'aggregate', 'against', 'max_delta', 'min_delta', 'max', 'min',
-                  'check'}
-CHECKS = ('reproduction_passed', 'identity_validation_passed')
+                  'min_count'}
+CHECK_KEYS = {'id', 'text', 'check', 'against', 'max_yaw_images', 'max_pos_m', 'min_objects', 'min_yaw_images',
+              'min_pos_m'}
+CHECKS = ('reproduction_passed', 'identity_validation_passed', 'object_regressions', 'objects_improved')
+AGGREGATES = ('each', 'any', 'mean', 'sum', 'max', 'min')
 
 
 def path_of(name: str) -> Path:
@@ -88,12 +91,14 @@ def validate(d: dict, path: Path | None = None) -> list[str]:
         for c in d[kind]:
             bad = set(c) - CRITERION_KEYS
             if 'check' in c:
-                if set(c) != {'id', 'text', 'check'} or c['check'] not in CHECKS:
-                    p.append(f'{kind} {c.get("id")}: a check criterion has id, text and check in {CHECKS}')
+                if set(c) - CHECK_KEYS or c['check'] not in CHECKS:
+                    p.append(f'{kind} {c.get("id")}: a check criterion has keys {sorted(CHECK_KEYS)}, check in {CHECKS}')
             elif bad or not {'id', 'text', 'metric'} <= set(c):
                 p.append(f'{kind} {c.get("id")}: keys {sorted(c)}')
             elif c['metric'] not in METRICS:
                 p.append(f'{kind} {c["id"]}: unknown metric {c["metric"]!r}')
+            elif c.get('aggregate', 'each') not in AGGREGATES:
+                p.append(f'{kind} {c["id"]}: aggregate not in {AGGREGATES}')
             elif not any(k in c for k in ('max_delta', 'min_delta', 'max', 'min')):
                 p.append(f'{kind} {c["id"]}: needs one of max_delta, min_delta, max, min')
     return p
