@@ -1,0 +1,173 @@
+# Architecture: the restructured solver and the experiment framework
+
+Status: the solver in `solver/` is the baseline algorithm, restructured; it produces byte-identical
+output to `baseline/solve.py` on every non-held-out input (`solver/tests/test_reproduction.py`,
+iteration `it000_baseline_refactor`). No algorithm has changed yet. This note explains the
+responsibilities, the interfaces ("seams") that the [experiment plan](experiment-plan.md) varies, and
+how runs are recorded.
+
+## 1. Layout
+
+| Path | Responsibility | Reads ground truth? |
+|---|---|---|
+| `solver/solve.py` | The program: `python solver/solve.py <input_folder> <submission_file>` | never |
+| `solver/settings.json` | The one set of settings the program runs with | - |
+| `solver/worldmodel/` | The world model package (below) | never |
+| `baseline/solve.py` | The supplied implementation, unchanged, kept for comparison | never |
+| `benchmark/` | Variant builder, ceiling (oracle) transforms, all-frames metrics | yes |
+| `tools/` | The supplied scorer, unchanged | yes |
+| `experiments/` | Iteration definitions, runner, metrics, comparison, recorded results | yes (through the scorers) |
+| `viewer/` | Debug viewer, unchanged | yes |
+
+The solver imports nothing from `benchmark/`, `tools/`, `experiments/` or `viewer/`, and a test checks
+that its source never mentions ground truth. Ground truth reaches a run only through the evaluation
+tools, and in ceiling experiments only as modified *input files* (section 6).
+
+## 2. The world model package
+
+```
+solver/worldmodel/
+  geometry.py     Camera (pinhole, T_robot_camera), prism projection with near-plane and image clipping, IoU
+  observation.py  occlusion flags, occluder boxes; seam observation_model
+  static.py       StaticTrack (prism fit by robust least squares); seams start_generation, yaw_selection
+  person.py       PersonTrack (constant-velocity Kalman filter); seams person_measurement, person_tracks
+  world.py        WorldModel.step / snapshot; seams static_association, reporting
+  seams.py        the registry: seam names, register(), build()
+  settings.py     load and validate settings
+  runner.py       reads an input folder, causal pose lookup, the loop over detections and output instants
+  trace.py        optional per-step intermediate state
+```
+
+Code was moved, not rewritten: every arithmetic operation keeps the baseline's order, which is what
+makes byte identity possible (floating-point results depend on it).
+
+### One step (one image), in order
+
+1. Keep detections of known classes.
+2. **Static association** (seam `static_association`): predicted box of every static track vs the
+   detections of its class.
+3. Person tracks advance to the image time; every person box gets a floor measurement
+   (seam `person_measurement`); **person association** (seam `person_tracks.associate`), which also
+   undoes an unconfirmed return from out of sight.
+4. Matched static tracks: occlusion flags of the box (seam `observation_model.flags`), then the fit:
+   edge sigmas (`observation_model.sigmas`), starting points (`start_generation`), one least-squares
+   solve per start, and the choice among the minima (`yaw_selection`).
+5. Births from unmatched boxes (a box overlapping a used or more confident box of its class is a second
+   box and is skipped). A new static track is fitted at once.
+6. Static merge: two confirmed tracks of a class closer than `merge_dist` that never shared an image.
+7. Person merge (seam `person_tracks.merge`).
+8. Confirm or drop tentative tracks.
+
+A snapshot reports the tracks that seam `reporting` admits, in the robot frame at that instant.
+
+### Causality
+
+The runner steps the model through every detection at or before an output instant, then writes the
+snapshot. Poses are looked up **causally**: the exact pose of an instant, or the newest pose before it.
+The baseline interpolated with the next pose when an instant had no pose of its own, which reads ahead.
+Every image and every evaluation instant of the kit's inputs and of all variants has its own pose, so
+this never changes an output here (the trace footer counts `lookups_without_pose`; it is 0 on all runs).
+
+## 3. Seams
+
+A seam is a decision that experiments vary. A strategy is a class registered with
+`@register(seam, name)`, built as `Strategy(cfg, params)` where `cfg` is the shared parameter dictionary
+(`settings["params"]`) and `params` its own (`settings["algorithms"][seam]["params"]`). Only `baseline`
+strategies exist now; the plan names the others. Unknown strategy names are an error, so a planned
+iteration cannot run before its strategy exists.
+
+| Seam | Contract | Baseline behaviour | Parameters used | Planned alternatives |
+|---|---|---|---|---|
+| `observation_model` | `flags(box, others) -> [bool]*4` edges that may be hidden (one-sided in the fit); `sigmas(boxes, flags, confidences) -> (N,4)` pixel noise per edge | nearer box (lower bottom edge) covering most of an edge flags it; sigma = hypot(1 px, 5% of box size); confidence unused | `occ_*`, `px_sigma`, `rel_sigma` | `view_quality` (it020), `confidence` (it021), `online_shortfall` (it022) |
+| `static_association` | `associate(tracks, preds, dets, boxes, classes) -> (matched {track id: det index}, log)` | per class, Hungarian on max(IoU, 0.6 x containment), x0.9 if unconfirmed; gate 0.25, 0.12 while young | `gate`, `gate_young`, `young_hits` | `border_containment` (it051) |
+| `start_generation` | `starts(track, obs, res, lo, hi) -> [(kind, p0)]`, first = current estimate | current; while young or border-cut, the 2 cheapest of a fan of ranges; every 2nd box the quarter-turned footprint (two ways) and the snapped yaw | `multistart_hits`, `flip_every`, `snap_start` | `both_orientations` (it010) |
+| `yaw_selection` | `select(track, fits) -> index or None`, `fits = [(kind, p0, result or None)]` | lowest cost; past `multistart_hits` boxes another start must win by `switch_margin` | `switch_margin`, `multistart_hits` | `evidence_hysteresis` (it010); margin probes (it011a/b) |
+| `person_measurement` | `measure(cam, pose, box, prior_xy=None) -> (xy, R) or None` | floor point under the bottom edge, corrected for the arm tips; feet cut: bearing at the prior's range | `px_sigma`, `rel_sigma`, `person_shoulder`, `person_cut_sigma` | `relative_cut_margin` (it040) |
+| `person_tracks` | `associate(model, people, dets, boxes, Dn, meas, used, matched, t, pose) -> log`; `merge(tracks, t, matched) -> (removed ids, pairs)` | fresh tracks first (Mahalanobis and reach gates), stale tracks get what is left; a return is held until 3 boxes; confirmed tracks within 1 m never boxed together lately merge | `person_*`, `dup_iou` | `suppress_near_tracked` (it031) |
+| `reporting` | `include(track, t) -> bool` | confirmed, or 2 boxes, or the birth image with confidence >= 0.8 | `report_hits`, `report_conf` | `person_min_boxes` (it030), `no_instant_cut` (it050) |
+
+Not seams (left in place because no planned experiment varies them): the residual and robust loss of
+the static fit, the class size priors (they are settings), static merging, confirm/drop, the Kalman
+filter itself. Parameter-only experiments (it011a/b, it012) need no seam.
+
+A strategy may keep state per track (e.g. two orientation hypotheses) on the track object it is given;
+`it022` will need the observation model to supply the bottom shortfall to the projection, a small
+contract change to make when that strategy is written.
+
+### Settings
+
+`solver/settings.json` holds `params` (every former `CFG` constant), `priors` (the former `PRIOR`) and
+`algorithms` (one strategy per seam). `settings.validate` rejects a missing or unknown key and a changed
+type (an `int` stays an `int`, since that, too, can change results). `--settings FILE` runs another file
+of the same shape; this is a development option used by the experiment runner. The submitted program
+runs with `solver/settings.json` only; promoting an accepted iteration means copying its settings there.
+
+### Trace
+
+`--trace FILE` writes gzip JSON lines (`worldmodel/trace.py`): per step the detections, the static
+association score matrices and pairs, the person cost matrices and pairs, births, suppressed second
+boxes, merges, dropped tracks, every fit (each start's kind, start point, minimum, cost, evaluations and
+the start chosen), every track's state after the step, and the step's wall time; per output instant the
+reported ids and time. Floats are rounded to 4 decimals. Tracing only observes: the test checks that a
+traced run writes the same bytes, and it000 does so on every input. Size: about 0.1-0.4 MB per run.
+
+## 4. Experiment framework
+
+```
+experiments/
+  iterations/<name>.json   one complete definition per iteration (status planned | ready | done)
+  run_iteration.py         one command: build inputs, run, score, record
+  metrics.py               named scalar metrics with a direction; guardrails
+  compare.py               iteration vs parent and vs baseline
+  new_iteration.py         draft a definition from a parent
+  iterations.py            load / validate definitions, settings diff
+  results/<name>.json      compact recorded result (committed)
+  runs/<name>/             everything else (git-ignored, never overwritten)
+```
+
+**Definition.** Name, status, decision, parent, hypothesis, change, expected effect, interfaces, input
+set (`dev` or a `ceiling` oracle), solver path, the complete settings, acceptance and rejection
+criteria (machine-checkable: a metric, the variants, an aggregate, the reference and a threshold, or a
+named check), dependencies, decision gate, overfitting risk, notes. Settings are complete rather than a
+difference so that a definition alone reproduces a run; the difference to the parent is derived and
+recorded.
+
+**Runner.** Refuses a `planned` iteration, an unimplemented strategy, an existing run folder, an
+already recorded result, and (unless `--allow-dirty`) uncommitted changes. Builds the inputs into the run
+folder, runs the solver twice per variant (official instants untraced, for clean run times; every image
+traced) in parallel with `OMP_NUM_THREADS=1`, scores both metric sets, and records commit, dirty state
+and diff, environment and load averages, per-run logs and wall times, per-step times from the trace, and
+the folder layout the viewer reads. Held-out variants are never run. `checks.byte_identical_to` also
+runs a reference program on the same inputs and compares bytes.
+
+**Comparison.** Pairs variants by name (a ceiling variant with its base variant), evaluates the
+iteration's own criteria, flags guardrail regressions against parent and baseline (detection: in-view
+found, false positives, duplicates, missed static instances, missing person images; memory: out-of-view
+kept, person kept and contained, memory position; ids: id switches), and reports per-object changes,
+wrong-yaw episodes, yaw flips, the duplicate person and run times with the machine load.
+
+## 5. Viewer
+
+A run folder is a viewer layout: `python viewer/server.py --inputs experiments/runs/<name>/sessions
+--outputs experiments/runs/<name>/viewer`. Each variant shows `<name>` (official instants) and
+`<name>.all_frames` (every image). To see two iterations together, link both runs' files into one
+outputs folder (`viewer/<variant>/<a>.jsonl`, `<b>.jsonl`).
+
+## 6. Ceiling experiments
+
+`benchmark/ceiling.py` turns a variant into a modified input with ground truth: false boxes removed;
+static boxes replaced by the projection of the true prism (with the solver's assumed bottom shortfall,
+occlusion ignored); missing static boxes filled in short gaps and at snapshots where the object is in
+view. The solver runs unchanged on those files. Persons are left as detected. The transforms live in the
+evaluation tooling and are built through the same variant builder (`oracle` hook), which leaves every
+existing variant byte-identical (the builder's identity test still passes).
+
+## 7. What changed relative to the baseline, and why
+
+- **Responsibilities**: the baseline's single file mixed geometry, both track types, association,
+  reporting and I/O. They are now separate modules, and the seven decisions the plan varies are
+  replaceable by name. Why: experiments must change one decision at a time and be attributable to it.
+- **Interactions**: unchanged. The step order, the data each part sees and the arithmetic are the
+  baseline's. The only observable difference is the causal pose lookup, inactive on all inputs here.
+- **Kept**: the modelling (prism fit to box edges, constant-velocity person filter), because no
+  experiment has yet shown it to be the limit; the ceiling experiments are designed to find out.
