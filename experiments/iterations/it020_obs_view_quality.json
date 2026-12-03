@@ -1,0 +1,237 @@
+{
+  "name": "it020_obs_view_quality",
+  "status": "planned",
+  "decision": null,
+  "created": "2026-12-04",
+  "parent": "it000_baseline_refactor",
+  "hypothesis": "Boxes cut by the image border (slivers) and very small boxes (far objects) carry the largest errors relative to what the fit assumes, yet weigh as much as clean views; down-weighting them lowers position error (row_6 far, row_1 sliver start) and its p95.",
+  "change": "observation_model 'view_quality': sigma of every edge times `cut_scale` for a box within `cut_px` of the image border, and times `small_scale` for a box under `small_px` pixels high. Occlusion flags unchanged.",
+  "expected_effect": "Position mean and p95 down by about 1 cm; largest on speed_1p5 and noise variants (fewer views each).",
+  "interfaces": [
+    "observation_model"
+  ],
+  "inputs": {
+    "set": "dev"
+  },
+  "solver": "solver/solve.py",
+  "settings": {
+    "params": {
+      "px_sigma": 1.0,
+      "rel_sigma": 0.05,
+      "shrink": [
+        0.0,
+        0.0,
+        0.0,
+        0.055
+      ],
+      "f_scale": 2.0,
+      "yaw_sigma": 0.6,
+      "multistart_hits": 6,
+      "flip_every": 2,
+      "switch_margin": 1.0,
+      "snap_start": true,
+      "max_obs": 300,
+      "occ_margin_px": 2.0,
+      "occ_margin_rel": 0.06,
+      "occ_frac": 0.8,
+      "occ_frac_side": 0.6,
+      "gate": 0.25,
+      "gate_young": 0.12,
+      "young_hits": 10,
+      "confirm_hits": 3,
+      "tentative_ttl": 6,
+      "report_hits": 2,
+      "report_conf": 0.8,
+      "dup_iou": 0.5,
+      "merge_dist": 0.5,
+      "person_acc": 0.5,
+      "person_shoulder": 1.4,
+      "person_cut_sigma": 1.5,
+      "person_coast": 0.5,
+      "person_chi2": 16.0,
+      "person_slack": 0.3,
+      "person_gate": 1.0,
+      "person_fresh": 1.0,
+      "person_return_hits": 3,
+      "person_return_s": 0.6,
+      "person_confirm": 4,
+      "person_merge": 1.0
+    },
+    "priors": {
+      "pallet": {
+        "l": [
+          1.08,
+          0.2
+        ],
+        "w": [
+          1.08,
+          0.2
+        ],
+        "h": [
+          0.8,
+          0.35
+        ]
+      },
+      "container": {
+        "l": [
+          1.2,
+          0.05
+        ],
+        "w": [
+          1.0,
+          0.05
+        ],
+        "h": [
+          0.77,
+          0.2
+        ]
+      },
+      "case": {
+        "l": [
+          0.7,
+          0.12
+        ],
+        "w": [
+          0.43,
+          0.05
+        ],
+        "h": [
+          0.31,
+          0.08
+        ]
+      },
+      "drum": {
+        "l": [
+          0.6,
+          0.07
+        ],
+        "w": [
+          0.6,
+          0.07
+        ],
+        "h": [
+          0.9,
+          0.15
+        ]
+      }
+    },
+    "algorithms": {
+      "observation_model": {
+        "name": "view_quality",
+        "params": {
+          "cut_px": 3,
+          "cut_scale": 3.0,
+          "small_px": 25,
+          "small_scale": 2.0
+        }
+      },
+      "static_association": {
+        "name": "baseline",
+        "params": {}
+      },
+      "start_generation": {
+        "name": "baseline",
+        "params": {}
+      },
+      "yaw_selection": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_measurement": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_tracks": {
+        "name": "baseline",
+        "params": {}
+      },
+      "reporting": {
+        "name": "baseline",
+        "params": {}
+      }
+    }
+  },
+  "acceptance": [
+    {
+      "id": "PA1",
+      "text": "In-view position mean (official) falls by at least 1 cm on the mean over the 8 dev variants.",
+      "metric": "off_pos_mean",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "max_delta": -0.01
+    },
+    {
+      "id": "PA2",
+      "text": "All-images static position mean falls on at least 6 of 8 variants.",
+      "metric": "af_pos_mean",
+      "variants": "dev",
+      "aggregate": "each",
+      "against": "parent",
+      "max_delta": -0.001,
+      "min_count": 6
+    },
+    {
+      "id": "PA3",
+      "text": "Not worse on any noise seed (seed spread of the baseline: 0.013 m).",
+      "metric": "af_pos_mean",
+      "variants": "noise",
+      "aggregate": "each",
+      "against": "parent",
+      "max_delta": 0.0
+    },
+    {
+      "id": "PA4",
+      "text": "In-view p95 not worse by more than 5 mm on the mean over variants.",
+      "metric": "off_pos_p95",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "max_delta": 0.005
+    },
+    {
+      "id": "PA5",
+      "text": "No object gains more than 5 cm of mean position error or 10 wrong-yaw images on any variant.",
+      "check": "object_regressions",
+      "against": "parent",
+      "max_yaw_images": 10,
+      "max_pos_m": 0.05
+    },
+    {
+      "id": "PA6",
+      "text": "Wrong-yaw share not worse by more than 0.01 on the mean over variants.",
+      "metric": "af_yaw45_share",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "max_delta": 0.01
+    }
+  ],
+  "rejection": [
+    {
+      "id": "PR1",
+      "text": "In-view position mean worse by more than 1.5 cm (the baseline's seed spread) on any variant.",
+      "metric": "off_pos_mean",
+      "variants": "dev",
+      "aggregate": "any",
+      "against": "parent",
+      "min_delta": 0.015
+    },
+    {
+      "id": "PR2",
+      "text": "Wrong-yaw share worse by more than 0.02 on the mean over variants.",
+      "metric": "af_yaw45_share",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "min_delta": 0.02
+    }
+  ],
+  "depends_on": [
+    "it000_baseline_refactor",
+    "c02_ceiling_true_edges"
+  ],
+  "decision_gate": "Run after G1 when c02 shows edges matter for position (CA1). Rebase before approval.",
+  "overfitting_risk": "Thresholds in pixels belong to this camera (640x360); express them relative to the image where possible. Few far objects.",
+  "notes": "Strategy not implemented yet."
+}

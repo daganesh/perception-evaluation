@@ -1,0 +1,208 @@
+{
+  "name": "it030_report_person_three_boxes",
+  "status": "planned",
+  "decision": null,
+  "created": "2026-12-04",
+  "parent": "it000_baseline_refactor",
+  "hypothesis": "The second person is two false person boxes 0.2 s apart (traced, docs/variants.md section 8); reporting a new person only after three boxes within `window_s` removes it at the cost of reporting a real new person about one image later.",
+  "change": "reporting 'person_min_boxes': an unconfirmed person track is reported once it has `min_boxes` boxes within `window_s` s; static objects keep the baseline rule.",
+  "expected_effect": "Extra-person images from 53 (sum over variants) to near 0; person missing images +1 on variants that start with the person in view.",
+  "interfaces": [
+    "reporting"
+  ],
+  "inputs": {
+    "set": "dev"
+  },
+  "solver": "solver/solve.py",
+  "settings": {
+    "params": {
+      "px_sigma": 1.0,
+      "rel_sigma": 0.05,
+      "shrink": [
+        0.0,
+        0.0,
+        0.0,
+        0.055
+      ],
+      "f_scale": 2.0,
+      "yaw_sigma": 0.6,
+      "multistart_hits": 6,
+      "flip_every": 2,
+      "switch_margin": 1.0,
+      "snap_start": true,
+      "max_obs": 300,
+      "occ_margin_px": 2.0,
+      "occ_margin_rel": 0.06,
+      "occ_frac": 0.8,
+      "occ_frac_side": 0.6,
+      "gate": 0.25,
+      "gate_young": 0.12,
+      "young_hits": 10,
+      "confirm_hits": 3,
+      "tentative_ttl": 6,
+      "report_hits": 2,
+      "report_conf": 0.8,
+      "dup_iou": 0.5,
+      "merge_dist": 0.5,
+      "person_acc": 0.5,
+      "person_shoulder": 1.4,
+      "person_cut_sigma": 1.5,
+      "person_coast": 0.5,
+      "person_chi2": 16.0,
+      "person_slack": 0.3,
+      "person_gate": 1.0,
+      "person_fresh": 1.0,
+      "person_return_hits": 3,
+      "person_return_s": 0.6,
+      "person_confirm": 4,
+      "person_merge": 1.0
+    },
+    "priors": {
+      "pallet": {
+        "l": [
+          1.08,
+          0.2
+        ],
+        "w": [
+          1.08,
+          0.2
+        ],
+        "h": [
+          0.8,
+          0.35
+        ]
+      },
+      "container": {
+        "l": [
+          1.2,
+          0.05
+        ],
+        "w": [
+          1.0,
+          0.05
+        ],
+        "h": [
+          0.77,
+          0.2
+        ]
+      },
+      "case": {
+        "l": [
+          0.7,
+          0.12
+        ],
+        "w": [
+          0.43,
+          0.05
+        ],
+        "h": [
+          0.31,
+          0.08
+        ]
+      },
+      "drum": {
+        "l": [
+          0.6,
+          0.07
+        ],
+        "w": [
+          0.6,
+          0.07
+        ],
+        "h": [
+          0.9,
+          0.15
+        ]
+      }
+    },
+    "algorithms": {
+      "observation_model": {
+        "name": "baseline",
+        "params": {}
+      },
+      "static_association": {
+        "name": "baseline",
+        "params": {}
+      },
+      "start_generation": {
+        "name": "baseline",
+        "params": {}
+      },
+      "yaw_selection": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_measurement": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_tracks": {
+        "name": "baseline",
+        "params": {}
+      },
+      "reporting": {
+        "name": "person_min_boxes",
+        "params": {
+          "min_boxes": 3,
+          "window_s": 0.5
+        }
+      }
+    }
+  },
+  "acceptance": [
+    {
+      "id": "DA1",
+      "text": "Images with an extra person: at most 5 over all dev variants together (baseline 53).",
+      "metric": "af_person_images_extra",
+      "variants": "dev",
+      "aggregate": "sum",
+      "against": "absolute",
+      "max": 5
+    },
+    {
+      "id": "DA2",
+      "text": "A real person is reported at most 2 images later than by the baseline on every variant.",
+      "metric": "af_person_images_missing",
+      "variants": "dev",
+      "aggregate": "each",
+      "against": "baseline",
+      "max_delta": 2
+    },
+    {
+      "id": "DA3",
+      "text": "Static accuracy untouched: official position mean within 2 mm on the mean over variants.",
+      "metric": "off_pos_mean",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "max_delta": 0.002
+    }
+  ],
+  "rejection": [
+    {
+      "id": "DR1",
+      "text": "A real person missing in 3 or more more images on any variant.",
+      "metric": "af_person_images_missing",
+      "variants": "dev",
+      "aggregate": "any",
+      "against": "parent",
+      "min_delta": 3
+    },
+    {
+      "id": "DR2",
+      "text": "The person out of view kept at fewer instants on any variant.",
+      "metric": "off_person_ooview_found",
+      "variants": "dev",
+      "aggregate": "any",
+      "against": "parent",
+      "max_delta": -1
+    }
+  ],
+  "depends_on": [
+    "it000_baseline_refactor",
+    "c01_ceiling_no_false_boxes"
+  ],
+  "decision_gate": "Run when c01 CA1 confirms the cause. If DA2 fails (real person too late), run it031 instead.",
+  "overfitting_risk": "One real person in the scene: the cost for a second real person is not measured. Needs a generated scene with two people before any claim.",
+  "notes": "Strategy not implemented yet."
+}

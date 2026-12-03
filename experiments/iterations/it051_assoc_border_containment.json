@@ -1,0 +1,198 @@
+{
+  "name": "it051_assoc_border_containment",
+  "status": "planned",
+  "decision": null,
+  "created": "2026-12-04",
+  "parent": "it000_baseline_refactor",
+  "hypothesis": "A sliver at the border fails the association gate with its own object because IoU with the full predicted box is small; scoring a border-cut box by its containment in the predicted box (clipped to the image) attaches it to the object instead of starting a second track.",
+  "change": "static_association 'border_containment': for a box within `border_px` of the border, score = containment (not 0.6 x containment).",
+  "expected_effect": "container_013-type duplicates gone; no change elsewhere.",
+  "interfaces": [
+    "static_association"
+  ],
+  "inputs": {
+    "set": "dev"
+  },
+  "solver": "solver/solve.py",
+  "settings": {
+    "params": {
+      "px_sigma": 1.0,
+      "rel_sigma": 0.05,
+      "shrink": [
+        0.0,
+        0.0,
+        0.0,
+        0.055
+      ],
+      "f_scale": 2.0,
+      "yaw_sigma": 0.6,
+      "multistart_hits": 6,
+      "flip_every": 2,
+      "switch_margin": 1.0,
+      "snap_start": true,
+      "max_obs": 300,
+      "occ_margin_px": 2.0,
+      "occ_margin_rel": 0.06,
+      "occ_frac": 0.8,
+      "occ_frac_side": 0.6,
+      "gate": 0.25,
+      "gate_young": 0.12,
+      "young_hits": 10,
+      "confirm_hits": 3,
+      "tentative_ttl": 6,
+      "report_hits": 2,
+      "report_conf": 0.8,
+      "dup_iou": 0.5,
+      "merge_dist": 0.5,
+      "person_acc": 0.5,
+      "person_shoulder": 1.4,
+      "person_cut_sigma": 1.5,
+      "person_coast": 0.5,
+      "person_chi2": 16.0,
+      "person_slack": 0.3,
+      "person_gate": 1.0,
+      "person_fresh": 1.0,
+      "person_return_hits": 3,
+      "person_return_s": 0.6,
+      "person_confirm": 4,
+      "person_merge": 1.0
+    },
+    "priors": {
+      "pallet": {
+        "l": [
+          1.08,
+          0.2
+        ],
+        "w": [
+          1.08,
+          0.2
+        ],
+        "h": [
+          0.8,
+          0.35
+        ]
+      },
+      "container": {
+        "l": [
+          1.2,
+          0.05
+        ],
+        "w": [
+          1.0,
+          0.05
+        ],
+        "h": [
+          0.77,
+          0.2
+        ]
+      },
+      "case": {
+        "l": [
+          0.7,
+          0.12
+        ],
+        "w": [
+          0.43,
+          0.05
+        ],
+        "h": [
+          0.31,
+          0.08
+        ]
+      },
+      "drum": {
+        "l": [
+          0.6,
+          0.07
+        ],
+        "w": [
+          0.6,
+          0.07
+        ],
+        "h": [
+          0.9,
+          0.15
+        ]
+      }
+    },
+    "algorithms": {
+      "observation_model": {
+        "name": "baseline",
+        "params": {}
+      },
+      "static_association": {
+        "name": "border_containment",
+        "params": {
+          "border_px": 3
+        }
+      },
+      "start_generation": {
+        "name": "baseline",
+        "params": {}
+      },
+      "yaw_selection": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_measurement": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_tracks": {
+        "name": "baseline",
+        "params": {}
+      },
+      "reporting": {
+        "name": "baseline",
+        "params": {}
+      }
+    }
+  },
+  "acceptance": [
+    {
+      "id": "GA1",
+      "text": "Static false positives over all images fall by 7 or more, summed over variants (half the baseline's 14).",
+      "metric": "af_static_fp",
+      "variants": "dev",
+      "aggregate": "sum",
+      "against": "parent",
+      "max_delta": -7
+    },
+    {
+      "id": "GA2",
+      "text": "Static duplicates over all images not more than the parent's, summed.",
+      "metric": "af_static_dup",
+      "variants": "dev",
+      "aggregate": "sum",
+      "against": "parent",
+      "max_delta": 0
+    },
+    {
+      "id": "GA3",
+      "text": "Missed static instances rise by at most 2 per variant (a first box reported one image later).",
+      "metric": "af_static_missed",
+      "variants": "dev",
+      "aggregate": "each",
+      "against": "parent",
+      "max_delta": 2
+    }
+  ],
+  "rejection": [
+    {
+      "id": "GR1",
+      "text": "An official in-view miss added on any variant.",
+      "metric": "off_in_view_found",
+      "variants": "dev",
+      "aggregate": "any",
+      "against": "parent",
+      "max_delta": -1
+    }
+  ],
+  "depends_on": [
+    "it000_baseline_refactor",
+    "it050_report_no_instant_cut_box"
+  ],
+  "decision_gate": "Only if it050 is rejected or leaves the duplicate.",
+  "overfitting_risk": "As it050; also risks attaching a neighbour's sliver to the wrong object.",
+  "notes": "Strategy not implemented yet."
+}

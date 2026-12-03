@@ -1,0 +1,197 @@
+{
+  "name": "it050_report_no_instant_cut_box",
+  "status": "planned",
+  "decision": null,
+  "created": "2026-12-04",
+  "parent": "it000_baseline_refactor",
+  "hypothesis": "A first box cut by the image border gives a range that can be more than 1 m off (noise_s2 row_1) or a second track on a known object (container_013, a sliver of row_5, confidence 0.93); not reporting such a box on its own removes these false positives at the cost of one image of delay.",
+  "change": "reporting 'no_instant_cut': the instant report of a confident first box (report_conf) does not apply when the box touches the image border.",
+  "expected_effect": "Static false positives and duplicates down; missed static instances +1 per affected object.",
+  "interfaces": [
+    "reporting"
+  ],
+  "inputs": {
+    "set": "dev"
+  },
+  "solver": "solver/solve.py",
+  "settings": {
+    "params": {
+      "px_sigma": 1.0,
+      "rel_sigma": 0.05,
+      "shrink": [
+        0.0,
+        0.0,
+        0.0,
+        0.055
+      ],
+      "f_scale": 2.0,
+      "yaw_sigma": 0.6,
+      "multistart_hits": 6,
+      "flip_every": 2,
+      "switch_margin": 1.0,
+      "snap_start": true,
+      "max_obs": 300,
+      "occ_margin_px": 2.0,
+      "occ_margin_rel": 0.06,
+      "occ_frac": 0.8,
+      "occ_frac_side": 0.6,
+      "gate": 0.25,
+      "gate_young": 0.12,
+      "young_hits": 10,
+      "confirm_hits": 3,
+      "tentative_ttl": 6,
+      "report_hits": 2,
+      "report_conf": 0.8,
+      "dup_iou": 0.5,
+      "merge_dist": 0.5,
+      "person_acc": 0.5,
+      "person_shoulder": 1.4,
+      "person_cut_sigma": 1.5,
+      "person_coast": 0.5,
+      "person_chi2": 16.0,
+      "person_slack": 0.3,
+      "person_gate": 1.0,
+      "person_fresh": 1.0,
+      "person_return_hits": 3,
+      "person_return_s": 0.6,
+      "person_confirm": 4,
+      "person_merge": 1.0
+    },
+    "priors": {
+      "pallet": {
+        "l": [
+          1.08,
+          0.2
+        ],
+        "w": [
+          1.08,
+          0.2
+        ],
+        "h": [
+          0.8,
+          0.35
+        ]
+      },
+      "container": {
+        "l": [
+          1.2,
+          0.05
+        ],
+        "w": [
+          1.0,
+          0.05
+        ],
+        "h": [
+          0.77,
+          0.2
+        ]
+      },
+      "case": {
+        "l": [
+          0.7,
+          0.12
+        ],
+        "w": [
+          0.43,
+          0.05
+        ],
+        "h": [
+          0.31,
+          0.08
+        ]
+      },
+      "drum": {
+        "l": [
+          0.6,
+          0.07
+        ],
+        "w": [
+          0.6,
+          0.07
+        ],
+        "h": [
+          0.9,
+          0.15
+        ]
+      }
+    },
+    "algorithms": {
+      "observation_model": {
+        "name": "baseline",
+        "params": {}
+      },
+      "static_association": {
+        "name": "baseline",
+        "params": {}
+      },
+      "start_generation": {
+        "name": "baseline",
+        "params": {}
+      },
+      "yaw_selection": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_measurement": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_tracks": {
+        "name": "baseline",
+        "params": {}
+      },
+      "reporting": {
+        "name": "no_instant_cut",
+        "params": {
+          "border_px": 3
+        }
+      }
+    }
+  },
+  "acceptance": [
+    {
+      "id": "GA1",
+      "text": "Static false positives over all images fall by 7 or more, summed over variants (half the baseline's 14).",
+      "metric": "af_static_fp",
+      "variants": "dev",
+      "aggregate": "sum",
+      "against": "parent",
+      "max_delta": -7
+    },
+    {
+      "id": "GA2",
+      "text": "Static duplicates over all images not more than the parent's, summed.",
+      "metric": "af_static_dup",
+      "variants": "dev",
+      "aggregate": "sum",
+      "against": "parent",
+      "max_delta": 0
+    },
+    {
+      "id": "GA3",
+      "text": "Missed static instances rise by at most 2 per variant (a first box reported one image later).",
+      "metric": "af_static_missed",
+      "variants": "dev",
+      "aggregate": "each",
+      "against": "parent",
+      "max_delta": 2
+    }
+  ],
+  "rejection": [
+    {
+      "id": "GR1",
+      "text": "An official in-view miss added on any variant.",
+      "metric": "off_in_view_found",
+      "variants": "dev",
+      "aggregate": "any",
+      "against": "parent",
+      "max_delta": -1
+    }
+  ],
+  "depends_on": [
+    "it000_baseline_refactor"
+  ],
+  "decision_gate": "Alternative to it051 for the same failure; run it050 first (simpler).",
+  "overfitting_risk": "Few events (one or two per variant): counts are small, so a change of one is not evidence by itself.",
+  "notes": "Strategy not implemented yet."
+}

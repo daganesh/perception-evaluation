@@ -1,0 +1,175 @@
+{
+  "name": "c04_ceiling_all_three",
+  "status": "planned",
+  "decision": null,
+  "created": "2026-12-04",
+  "parent": "it000_baseline_refactor",
+  "hypothesis": "With all three input errors removed, what remains is the model's own error (priors, the assumed bottom shortfall, geometry, selection).",
+  "change": "No solver change (it000 settings). Inputs: every non-held-out variant with the oracle set 'all_three' of benchmark/ceilings.json applied by evaluation tooling (benchmark/ceiling.py). Ground truth shapes only the input files; the solver never reads it.",
+  "expected_effect": "The best accuracy this solver can reach on these scenes; compared with c01-c03 it shows whether the effects add up.",
+  "interfaces": [],
+  "inputs": {
+    "set": "ceiling",
+    "oracle": "all_three"
+  },
+  "solver": "solver/solve.py",
+  "settings": {
+    "params": {
+      "px_sigma": 1.0,
+      "rel_sigma": 0.05,
+      "shrink": [
+        0.0,
+        0.0,
+        0.0,
+        0.055
+      ],
+      "f_scale": 2.0,
+      "yaw_sigma": 0.6,
+      "multistart_hits": 6,
+      "flip_every": 2,
+      "switch_margin": 1.0,
+      "snap_start": true,
+      "max_obs": 300,
+      "occ_margin_px": 2.0,
+      "occ_margin_rel": 0.06,
+      "occ_frac": 0.8,
+      "occ_frac_side": 0.6,
+      "gate": 0.25,
+      "gate_young": 0.12,
+      "young_hits": 10,
+      "confirm_hits": 3,
+      "tentative_ttl": 6,
+      "report_hits": 2,
+      "report_conf": 0.8,
+      "dup_iou": 0.5,
+      "merge_dist": 0.5,
+      "person_acc": 0.5,
+      "person_shoulder": 1.4,
+      "person_cut_sigma": 1.5,
+      "person_coast": 0.5,
+      "person_chi2": 16.0,
+      "person_slack": 0.3,
+      "person_gate": 1.0,
+      "person_fresh": 1.0,
+      "person_return_hits": 3,
+      "person_return_s": 0.6,
+      "person_confirm": 4,
+      "person_merge": 1.0
+    },
+    "priors": {
+      "pallet": {
+        "l": [
+          1.08,
+          0.2
+        ],
+        "w": [
+          1.08,
+          0.2
+        ],
+        "h": [
+          0.8,
+          0.35
+        ]
+      },
+      "container": {
+        "l": [
+          1.2,
+          0.05
+        ],
+        "w": [
+          1.0,
+          0.05
+        ],
+        "h": [
+          0.77,
+          0.2
+        ]
+      },
+      "case": {
+        "l": [
+          0.7,
+          0.12
+        ],
+        "w": [
+          0.43,
+          0.05
+        ],
+        "h": [
+          0.31,
+          0.08
+        ]
+      },
+      "drum": {
+        "l": [
+          0.6,
+          0.07
+        ],
+        "w": [
+          0.6,
+          0.07
+        ],
+        "h": [
+          0.9,
+          0.15
+        ]
+      }
+    },
+    "algorithms": {
+      "observation_model": {
+        "name": "baseline",
+        "params": {}
+      },
+      "static_association": {
+        "name": "baseline",
+        "params": {}
+      },
+      "start_generation": {
+        "name": "baseline",
+        "params": {}
+      },
+      "yaw_selection": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_measurement": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_tracks": {
+        "name": "baseline",
+        "params": {}
+      },
+      "reporting": {
+        "name": "baseline",
+        "params": {}
+      }
+    }
+  },
+  "acceptance": [
+    {
+      "id": "CA1",
+      "text": "Model limits position: official position mean still 6 cm or more (mean) with perfect inputs.",
+      "metric": "off_pos_mean",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "absolute",
+      "min": 0.06
+    },
+    {
+      "id": "CA2",
+      "text": "Model limits yaw: wrong-yaw share still 0.03 or more (mean) with perfect inputs.",
+      "metric": "af_yaw45_share",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "absolute",
+      "min": 0.03
+    }
+  ],
+  "rejection": [],
+  "depends_on": [
+    "it000_baseline_refactor"
+  ],
+  "decision_gate": "CA1 holds: raise the priority of model work (it022 online shortfall, size priors) over input-robustness work. CA2 holds: yaw selection (it010) is needed whatever the detector.",
+  "overfitting_risk": "A ceiling is a measurement on this scene; it bounds what a solver change against this error source can gain here, nothing more. The oracles are idealised (true_edges ignores occlusion; fill_missing only fills static objects).",
+  "notes": "Criteria here say whether the lever is material (worth an iteration), not whether to accept a change. Compared with the baseline's base variant (it000). "
+}

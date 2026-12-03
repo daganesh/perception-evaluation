@@ -1,0 +1,207 @@
+{
+  "name": "it031_person_suppress_near_tracked",
+  "status": "planned",
+  "decision": null,
+  "created": "2026-12-04",
+  "parent": "it000_baseline_refactor",
+  "hypothesis": "The false person boxes lie near the real, tracked person; a person box left unmatched within `near_m` of a person matched in the same image is a second box on that person, not a new one.",
+  "change": "person_tracks 'suppress_near_tracked': after association, mark unmatched person boxes whose floor point lies within `near_m` of a track matched in this image as used (no birth).",
+  "expected_effect": "Extra-person images near 0 with no delay for a lone new person.",
+  "interfaces": [
+    "person_tracks"
+  ],
+  "inputs": {
+    "set": "dev"
+  },
+  "solver": "solver/solve.py",
+  "settings": {
+    "params": {
+      "px_sigma": 1.0,
+      "rel_sigma": 0.05,
+      "shrink": [
+        0.0,
+        0.0,
+        0.0,
+        0.055
+      ],
+      "f_scale": 2.0,
+      "yaw_sigma": 0.6,
+      "multistart_hits": 6,
+      "flip_every": 2,
+      "switch_margin": 1.0,
+      "snap_start": true,
+      "max_obs": 300,
+      "occ_margin_px": 2.0,
+      "occ_margin_rel": 0.06,
+      "occ_frac": 0.8,
+      "occ_frac_side": 0.6,
+      "gate": 0.25,
+      "gate_young": 0.12,
+      "young_hits": 10,
+      "confirm_hits": 3,
+      "tentative_ttl": 6,
+      "report_hits": 2,
+      "report_conf": 0.8,
+      "dup_iou": 0.5,
+      "merge_dist": 0.5,
+      "person_acc": 0.5,
+      "person_shoulder": 1.4,
+      "person_cut_sigma": 1.5,
+      "person_coast": 0.5,
+      "person_chi2": 16.0,
+      "person_slack": 0.3,
+      "person_gate": 1.0,
+      "person_fresh": 1.0,
+      "person_return_hits": 3,
+      "person_return_s": 0.6,
+      "person_confirm": 4,
+      "person_merge": 1.0
+    },
+    "priors": {
+      "pallet": {
+        "l": [
+          1.08,
+          0.2
+        ],
+        "w": [
+          1.08,
+          0.2
+        ],
+        "h": [
+          0.8,
+          0.35
+        ]
+      },
+      "container": {
+        "l": [
+          1.2,
+          0.05
+        ],
+        "w": [
+          1.0,
+          0.05
+        ],
+        "h": [
+          0.77,
+          0.2
+        ]
+      },
+      "case": {
+        "l": [
+          0.7,
+          0.12
+        ],
+        "w": [
+          0.43,
+          0.05
+        ],
+        "h": [
+          0.31,
+          0.08
+        ]
+      },
+      "drum": {
+        "l": [
+          0.6,
+          0.07
+        ],
+        "w": [
+          0.6,
+          0.07
+        ],
+        "h": [
+          0.9,
+          0.15
+        ]
+      }
+    },
+    "algorithms": {
+      "observation_model": {
+        "name": "baseline",
+        "params": {}
+      },
+      "static_association": {
+        "name": "baseline",
+        "params": {}
+      },
+      "start_generation": {
+        "name": "baseline",
+        "params": {}
+      },
+      "yaw_selection": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_measurement": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_tracks": {
+        "name": "suppress_near_tracked",
+        "params": {
+          "near_m": 1.5
+        }
+      },
+      "reporting": {
+        "name": "baseline",
+        "params": {}
+      }
+    }
+  },
+  "acceptance": [
+    {
+      "id": "DA1",
+      "text": "Images with an extra person: at most 5 over all dev variants together (baseline 53).",
+      "metric": "af_person_images_extra",
+      "variants": "dev",
+      "aggregate": "sum",
+      "against": "absolute",
+      "max": 5
+    },
+    {
+      "id": "DA2",
+      "text": "A real person is reported at most 2 images later than by the baseline on every variant.",
+      "metric": "af_person_images_missing",
+      "variants": "dev",
+      "aggregate": "each",
+      "against": "baseline",
+      "max_delta": 2
+    },
+    {
+      "id": "DA3",
+      "text": "Static accuracy untouched: official position mean within 2 mm on the mean over variants.",
+      "metric": "off_pos_mean",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "max_delta": 0.002
+    }
+  ],
+  "rejection": [
+    {
+      "id": "DR1",
+      "text": "A real person missing in 3 or more more images on any variant.",
+      "metric": "af_person_images_missing",
+      "variants": "dev",
+      "aggregate": "any",
+      "against": "parent",
+      "min_delta": 3
+    },
+    {
+      "id": "DR2",
+      "text": "The person out of view kept at fewer instants on any variant.",
+      "metric": "off_person_ooview_found",
+      "variants": "dev",
+      "aggregate": "any",
+      "against": "parent",
+      "max_delta": -1
+    }
+  ],
+  "depends_on": [
+    "it000_baseline_refactor",
+    "it030_report_person_three_boxes"
+  ],
+  "decision_gate": "Only if it030 fails DA2, or the trace shows the false boxes are near the real person (check first, from the it000 trace).",
+  "overfitting_risk": "Two real people walking together would be merged; untested without a two-person scene.",
+  "notes": "Strategy not implemented yet."
+}

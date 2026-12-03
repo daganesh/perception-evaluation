@@ -1,0 +1,247 @@
+{
+  "name": "it010_yaw_two_hypotheses",
+  "status": "planned",
+  "decision": null,
+  "created": "2026-12-04",
+  "parent": "it000_baseline_refactor",
+  "hypothesis": "A track settles in the orientation its first views favour, and the whole-history cost then hides newer, more informative views (oblique angles where the long and the short side project differently). Keeping both quarter-turn hypotheses fitted and switching on the evidence of recent boxes, with hysteresis, shortens wrong-yaw episodes without adding flips.",
+  "change": "start_generation 'both_orientations': the quarter-turned start on every box (not every second). yaw_selection 'evidence_hysteresis': per track, the cost difference of the two hypotheses restricted to the newest `window` boxes; switch when it favours the other by more than `switch_evidence`, then hold for `hold_boxes` boxes.",
+  "expected_effect": "Wrong-yaw share down (row_5, row_2, side_3 episodes shorter); flips not up; run time up (one more start per box, about +15%).",
+  "interfaces": [
+    "start_generation",
+    "yaw_selection"
+  ],
+  "inputs": {
+    "set": "dev"
+  },
+  "solver": "solver/solve.py",
+  "settings": {
+    "params": {
+      "px_sigma": 1.0,
+      "rel_sigma": 0.05,
+      "shrink": [
+        0.0,
+        0.0,
+        0.0,
+        0.055
+      ],
+      "f_scale": 2.0,
+      "yaw_sigma": 0.6,
+      "multistart_hits": 6,
+      "flip_every": 2,
+      "switch_margin": 1.0,
+      "snap_start": true,
+      "max_obs": 300,
+      "occ_margin_px": 2.0,
+      "occ_margin_rel": 0.06,
+      "occ_frac": 0.8,
+      "occ_frac_side": 0.6,
+      "gate": 0.25,
+      "gate_young": 0.12,
+      "young_hits": 10,
+      "confirm_hits": 3,
+      "tentative_ttl": 6,
+      "report_hits": 2,
+      "report_conf": 0.8,
+      "dup_iou": 0.5,
+      "merge_dist": 0.5,
+      "person_acc": 0.5,
+      "person_shoulder": 1.4,
+      "person_cut_sigma": 1.5,
+      "person_coast": 0.5,
+      "person_chi2": 16.0,
+      "person_slack": 0.3,
+      "person_gate": 1.0,
+      "person_fresh": 1.0,
+      "person_return_hits": 3,
+      "person_return_s": 0.6,
+      "person_confirm": 4,
+      "person_merge": 1.0
+    },
+    "priors": {
+      "pallet": {
+        "l": [
+          1.08,
+          0.2
+        ],
+        "w": [
+          1.08,
+          0.2
+        ],
+        "h": [
+          0.8,
+          0.35
+        ]
+      },
+      "container": {
+        "l": [
+          1.2,
+          0.05
+        ],
+        "w": [
+          1.0,
+          0.05
+        ],
+        "h": [
+          0.77,
+          0.2
+        ]
+      },
+      "case": {
+        "l": [
+          0.7,
+          0.12
+        ],
+        "w": [
+          0.43,
+          0.05
+        ],
+        "h": [
+          0.31,
+          0.08
+        ]
+      },
+      "drum": {
+        "l": [
+          0.6,
+          0.07
+        ],
+        "w": [
+          0.6,
+          0.07
+        ],
+        "h": [
+          0.9,
+          0.15
+        ]
+      }
+    },
+    "algorithms": {
+      "observation_model": {
+        "name": "baseline",
+        "params": {}
+      },
+      "static_association": {
+        "name": "baseline",
+        "params": {}
+      },
+      "start_generation": {
+        "name": "both_orientations",
+        "params": {}
+      },
+      "yaw_selection": {
+        "name": "evidence_hysteresis",
+        "params": {
+          "window": 20,
+          "switch_evidence": 2.0,
+          "hold_boxes": 5
+        }
+      },
+      "person_measurement": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_tracks": {
+        "name": "baseline",
+        "params": {}
+      },
+      "reporting": {
+        "name": "baseline",
+        "params": {}
+      }
+    }
+  },
+  "acceptance": [
+    {
+      "id": "YA1",
+      "text": "Wrong-yaw share (all images, over 45 deg) falls by at least 0.03 on the mean over the 8 dev variants.",
+      "metric": "af_yaw45_share",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "max_delta": -0.03
+    },
+    {
+      "id": "YA2",
+      "text": "Wrong-yaw object-images do not rise on at least 7 of 8 variants.",
+      "metric": "af_wrong_yaw_images",
+      "variants": "dev",
+      "aggregate": "each",
+      "against": "parent",
+      "max_delta": 0,
+      "min_count": 7
+    },
+    {
+      "id": "YA3",
+      "text": "Not worse on any of the three noise seeds (the seed spread of the baseline is 0.06 on this metric).",
+      "metric": "af_yaw45_share",
+      "variants": "noise",
+      "aggregate": "each",
+      "against": "parent",
+      "max_delta": 0.0
+    },
+    {
+      "id": "YA4",
+      "text": "The gain is not one object's: at least 2 objects lose 10 or more wrong-yaw images on some variant.",
+      "check": "objects_improved",
+      "against": "parent",
+      "min_objects": 2,
+      "min_yaw_images": 10
+    },
+    {
+      "id": "YA5",
+      "text": "No object gains more than 10 wrong-yaw images or 5 cm of mean position error on any variant.",
+      "check": "object_regressions",
+      "against": "parent",
+      "max_yaw_images": 10,
+      "max_pos_m": 0.05
+    },
+    {
+      "id": "YA6",
+      "text": "In-view position mean (official) not worse by more than 5 mm on the mean over variants.",
+      "metric": "off_pos_mean",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "max_delta": 0.005
+    }
+  ],
+  "rejection": [
+    {
+      "id": "YR1",
+      "text": "Wrong-yaw share worse by more than 0.01 on the mean over variants.",
+      "metric": "af_yaw45_share",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "min_delta": 0.01
+    },
+    {
+      "id": "YR2",
+      "text": "A wrong-yaw episode 30 or more images longer on any variant (a wrong yaw locked in).",
+      "metric": "af_wrong_yaw_longest",
+      "variants": "dev",
+      "aggregate": "any",
+      "against": "parent",
+      "min_delta": 30
+    },
+    {
+      "id": "YR3",
+      "text": "In-view position mean worse by more than 1 cm on the mean over variants.",
+      "metric": "off_pos_mean",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "min_delta": 0.01
+    }
+  ],
+  "depends_on": [
+    "it000_baseline_refactor",
+    "c02_ceiling_true_edges",
+    "it011a_probe_switch_margin_0p0",
+    "it011b_probe_switch_margin_3p0"
+  ],
+  "decision_gate": "Run after G1 if c02 leaves wrong yaw (CA3) or the probes show margin sensitivity. Rebase on the latest accepted iteration before approval. Parameter values are fixed now; at most one pre-declared follow-up (window 10 / 40) if YA1 fails narrowly (within 0.01).",
+  "overfitting_risk": "Most wrong-yaw images are row_5's (99 of 158 on identity): YA4 demands a gain on two objects. window/switch_evidence are new constants; they are set before running and not tuned on the result.",
+  "notes": "Strategies not implemented yet: the runner refuses until they are."
+}
