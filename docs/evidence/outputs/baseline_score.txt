@@ -1,0 +1,14 @@
+snapshots     30/30 evaluated, 0 missing, 0 extra
+DETECTION
+  in view     found 255/256 (recall 0.996): case 14/14, container 78/78, drum 32/33, pallet 108/108, person 23/23
+  objects     13/13 discovered, delay mean 0.038 s
+  predictions 356: matched 355, duplicate 0, false positive 1, excluded 0 (precision 0.997)
+  beyond the detections: visible 0/1, glimpsed 0/17
+LOCALIZATION (in view)
+  position error mean 0.113 m, median 0.073 m, p95 0.330 m; recall within 10 cm 0.609, 25 cm 0.871, 50 cm 0.988
+  yaw         coverage 0.784; error mean 0.239 rad, p95 1.408 rad
+MEMORY (out of view)
+  retained    93/93 (recall 1.000)
+  position error mean 0.055 m, median 0.034 m, p95 0.287 m; recall within 10 cm 0.882, 25 cm 0.925, 50 cm 1.000
+  moving      kept 7/7 (recall 1.000); distance mean 0.892 m; stated uncertainty contained it 1.000 of 7 times, mean radius 3.150 m
+  identity    0 id switches; status agreement 1.000

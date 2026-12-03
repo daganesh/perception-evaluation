@@ -1,0 +1,26 @@
+--- output: missing and unmatched predictions at the 30 snapshots
+8.500000443 MISSING back_1 in_view
+10.000000522 UNMATCHED person_006 false_positive
+--- output: in view, by class
+pallet 108 pos mean 0.116 p95 0.308 over25cm 12 yaw mean 9.5deg over30deg 4
+container 78 pos mean 0.094 p95 0.313 over25cm 9 yaw mean 21.1deg over30deg 17
+case 14 pos mean 0.050 p95 0.141 over25cm 0 yaw mean 4.9deg over30deg 0
+drum 32 pos mean 0.089 p95 0.225 over25cm 1 
+person 23 pos mean 0.232 p95 0.374 over25cm 10 
+over 25 cm by object {'row_6': 9, 'worker_1': 10, 'row_3': 3, 'row_5': 9, 'row_1': 1}
+yaw over 30 deg by object {'row_2': 5, 'row_5': 12, 'row_6': 2, 'side_3': 2}
+--- yaw timeline (t s, yaw error deg, position error cm)
+row_5 [(0.5, 0, 14), (1.0, 0, 6), (1.5, 0, 4), (2.0, 0, 10), (2.5, 0, 7), (3.0, 81, 27), (3.5, 81, 36), (4.5, 81, 35), (5.0, 80, 33), (5.5, 80, 31), (7.5, 79, 32), (8.0, 79, 30), (8.5, 79, 31), (10.5, 79, 26), (11.0, 11, 12), (11.5, 11, 11), (12.0, 11, 10), (12.5, 10, 7), (13.0, 4, 3), (13.5, 88, 10), (14.0, 88, 10), (15.0, 87, 13)]
+row_2 [(0.5, 4, 5), (1.0, 82, 11), (1.5, 81, 10), (2.0, 78, 10), (2.5, 78, 12), (3.0, 78, 11), (3.5, 0, 13), (4.0, 3, 10), (4.5, 7, 6), (5.0, 19, 4), (5.5, 16, 3), (6.0, 12, 3), (6.5, 2, 4), (7.0, 3, 4), (7.5, 3, 4), (8.0, 3, 4), (8.5, 3, 4), (9.0, 3, 4), (9.5, 4, 5), (10.0, 4, 5), (10.5, 4, 5), (11.0, 3, 5), (11.5, 4, 5), (12.0, 4, 5), (12.5, 4, 5), (13.0, 4, 5)]
+row_6 [(0.5, 8, 31), (1.0, 6, 25), (1.5, 6, 16), (2.0, 7, 30), (2.5, 7, 34), (3.0, 7, 34), (3.5, 8, 40), (4.0, 8, 36), (4.5, 8, 38), (5.0, 7, 28), (5.5, 7, 22), (6.0, 82, 21), (6.5, 6, 20), (7.0, 5, 18), (7.5, 83, 21), (8.0, 6, 19), (8.5, 7, 15), (9.0, 0, 5), (10.5, 2, 5), (11.0, 0, 0), (11.5, 0, 4), (12.0, 0, 4), (12.5, 0, 4), (13.0, 0, 2), (13.5, 0, 4), (14.0, 0, 2), (14.5, 0, 5), (15.0, 0, 5)]
+--- person out of view (t, error m, radius m)
+[(8.5, 0.34, 0.9), (9.0, 0.48, 1.65), (9.5, 0.84, 2.4), (10.0, 1.17, 3.15), (10.5, 1.47, 3.9), (11.0, 1.14, 4.65), (11.5, 0.81, 5.4)]
+--- input detections
+boxes 1152 labelled false 51
+30 snapshots: in view 257 without a box 40
+output with box 216 pos mean 0.111 median 0.067
+output without box 39 pos mean 0.122 median 0.112
+detected minus projected true box, share of size, occlusion NOT removed; n 671
+ median (xmin ymin xmax ymax) [ 0.046 -0.026 -0.039 -0.065] IQR [0.127 0.142 0.106 0.115]
+--- speeds
+person mean 0.70 max 0.85 m/s; robot mean 0.35 max 0.50 m/s

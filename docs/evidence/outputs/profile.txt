@@ -1,0 +1,24 @@
+step ms p50 508 p95 845 p99 1094 max 1323 total 77.9s
+over 100ms budget: 151/151
+ t  0- 3s mean 608ms tracks 12
+ t  3- 6s mean 496ms tracks 12
+ t  6- 9s mean 416ms tracks 14
+ t  9-12s mean 538ms tracks 15
+ t 12-15s mean 523ms tracks 15
+fits 1043 fit share 99%
+         70244186 function calls in 77.950 seconds
+
+   Ordered by: internal time
+   List reduced from 247 to 6 due to restriction <6>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   221904   41.087    0.000   62.839    0.000 baseline/solve.py:103(project_prism)
+  1109565    6.763    0.000    9.574    0.000 .venv/lib/python3.13/site-packages/numpy/lib/_index_tricks_impl.py:346(__getitem__)
+   220038    3.848    0.000   68.390    0.000 baseline/solve.py:273(res)
+  2303031    3.084    0.000    3.084    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+   922632    2.913    0.000    3.397    0.000 .venv/lib/python3.13/site-packages/numpy/_core/shape_base.py:380(stack)
+  5356700    1.268    0.000    1.282    0.000 {built-in method numpy.array}
+
+
+identical to first run: True
+final tracks Counter({('pallet', True): 4, ('container', True): 3, ('drum', True): 3, ('container', False): 3, ('case', True): 2, ('person', True): 1, ('person', False): 1})

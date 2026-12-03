@@ -1,0 +1,45 @@
+=== drop30
+snapshots     30/30 evaluated, 0 missing, 0 extra
+DETECTION
+  in view     found 255/256 (recall 0.996): case 14/14, container 78/78, drum 32/33, pallet 108/108, person 23/23
+  objects     13/13 discovered, delay mean 0.038 s
+  predictions 356: matched 355, duplicate 0, false positive 1, excluded 0 (precision 0.997)
+  beyond the detections: visible 0/1, glimpsed 0/17
+LOCALIZATION (in view)
+  position error mean 0.135 m, median 0.092 m, p95 0.351 m; recall within 10 cm 0.535, 25 cm 0.855, 50 cm 0.977
+  yaw         coverage 0.784; error mean 0.342 rad, p95 1.462 rad
+MEMORY (out of view)
+  retained    93/93 (recall 1.000)
+  position error mean 0.059 m, median 0.039 m, p95 0.229 m; recall within 10 cm 0.903, 25 cm 0.989, 50 cm 1.000
+  moving      kept 7/7 (recall 1.000); distance mean 0.871 m; stated uncertainty contained it 1.000 of 7 times, mean radius 3.150 m
+  identity    0 id switches; status agreement 0.792
+=== jitter5
+snapshots     30/30 evaluated, 0 missing, 0 extra
+DETECTION
+  in view     found 255/256 (recall 0.996): case 14/14, container 78/78, drum 32/33, pallet 108/108, person 23/23
+  objects     13/13 discovered, delay mean 0.038 s
+  predictions 356: matched 355, duplicate 0, false positive 1, excluded 0 (precision 0.997)
+  beyond the detections: visible 0/1, glimpsed 0/17
+LOCALIZATION (in view)
+  position error mean 0.129 m, median 0.078 m, p95 0.351 m; recall within 10 cm 0.566, 25 cm 0.816, 50 cm 0.977
+  yaw         coverage 0.784; error mean 0.348 rad, p95 1.420 rad
+MEMORY (out of view)
+  retained    93/93 (recall 1.000)
+  position error mean 0.069 m, median 0.046 m, p95 0.296 m; recall within 10 cm 0.860, 25 cm 0.925, 50 cm 1.000
+  moving      kept 7/7 (recall 1.000); distance mean 0.908 m; stated uncertainty contained it 1.000 of 7 times, mean radius 3.150 m
+  identity    0 id switches; status agreement 1.000
+=== nobias
+snapshots     30/30 evaluated, 0 missing, 0 extra
+DETECTION
+  in view     found 255/256 (recall 0.996): case 14/14, container 78/78, drum 32/33, pallet 108/108, person 23/23
+  objects     13/13 discovered, delay mean 0.038 s
+  predictions 356: matched 355, duplicate 0, false positive 1, excluded 0 (precision 0.997)
+  beyond the detections: visible 0/1, glimpsed 0/17
+LOCALIZATION (in view)
+  position error mean 0.223 m, median 0.225 m, p95 0.485 m; recall within 10 cm 0.293, 25 cm 0.582, 50 cm 0.961
+  yaw         coverage 0.784; error mean 0.312 rad, p95 1.475 rad
+MEMORY (out of view)
+  retained    93/93 (recall 1.000)
+  position error mean 0.086 m, median 0.031 m, p95 0.377 m; recall within 10 cm 0.774, 25 cm 0.914, 50 cm 1.000
+  moving      kept 7/7 (recall 1.000); distance mean 1.035 m; stated uncertainty contained it 1.000 of 7 times, mean radius 3.150 m
+  identity    0 id switches; status agreement 1.000

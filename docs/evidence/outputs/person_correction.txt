@@ -1,0 +1,12 @@
+frac 0.0 in_view            n=23 mean 0.232 p95 0.374 | radial bias +0.029 lateral +0.045 | <10cm 0.17 <25cm 0.57
+frac 0.0 moving_out_of_view n= 7 mean 0.892 p95 1.377 | radial bias -0.588 lateral +0.652 | <10cm 0.00 <25cm 0.00
+  all in view mean 0.1129 p95 0.330 tol {0.1:0.609, 0.25:0.871, 0.5:0.988}; static-only mean 0.1011; found 255 fp 1
+frac 0.03 in_view            n=23 mean 0.216 p95 0.459 | radial bias -0.100 lateral +0.045 | <10cm 0.09 <25cm 0.70
+frac 0.03 moving_out_of_view n= 7 mean 0.967 p95 1.435 | radial bias -0.691 lateral +0.655 | <10cm 0.00 <25cm 0.00
+  all in view mean 0.1115 p95 0.319 tol {0.1:0.602, 0.25:0.883, 0.5:0.988}; static-only mean 0.1011; found 255 fp 1
+frac 0.055 in_view            n=23 mean 0.241 p95 0.539 | radial bias -0.207 lateral +0.045 | <10cm 0.30 <25cm 0.57
+frac 0.055 moving_out_of_view n= 7 mean 1.034 p95 1.489 | radial bias -0.779 lateral +0.657 | <10cm 0.00 <25cm 0.00
+  all in view mean 0.1137 p95 0.338 tol {0.1:0.621, 0.25:0.871, 0.5:0.984}; static-only mean 0.1011; found 255 fp 1
+frac 0.08 in_view            n=23 mean 0.327 p95 0.620 | radial bias -0.309 lateral +0.044 | <10cm 0.04 <25cm 0.39
+frac 0.08 moving_out_of_view n= 7 mean 1.104 p95 1.545 | radial bias -0.867 lateral +0.659 | <10cm 0.00 <25cm 0.00
+  all in view mean 0.1215 p95 0.357 tol {0.1:0.598, 0.25:0.855, 0.5:0.977}; static-only mean 0.1011; found 255 fp 1

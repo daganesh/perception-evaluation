@@ -1,0 +1,3 @@
+young (<=6 boxes): fits 108, starts/fit 3.8, previous estimate wins 78%, other start wins 24 (material: moves >10cm or cost gain >1: 7)
+older (>6 boxes): fits 935, starts/fit 2.7, previous estimate wins 99%, other start wins 8 (material: moves >10cm or cost gain >1: 8)
+share of optimizer runs that are extra starts: 64%

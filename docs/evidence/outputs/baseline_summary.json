@@ -1,0 +1,273 @@
+{
+  "config": {
+    "gate_m": 1.0,
+    "tolerances_m": [
+      0.1,
+      0.25,
+      0.5
+    ],
+    "timestamp_tolerance_ns": 1000000,
+    "max_pose_gap_ns": 200000000
+  },
+  "snapshots": {
+    "required": 30,
+    "evaluated": 30,
+    "missing_timestamps_ns": [],
+    "extra_timestamps_ns": []
+  },
+  "detection": {
+    "in_view": {
+      "ground_truth": 256,
+      "found": 255,
+      "missing": 1,
+      "recall": 0.99609375
+    },
+    "by_class": {
+      "case": {
+        "ground_truth": 14,
+        "found": 14,
+        "missing": 0,
+        "recall": 1.0
+      },
+      "container": {
+        "ground_truth": 78,
+        "found": 78,
+        "missing": 0,
+        "recall": 1.0
+      },
+      "drum": {
+        "ground_truth": 33,
+        "found": 32,
+        "missing": 1,
+        "recall": 0.9696969696969697
+      },
+      "pallet": {
+        "ground_truth": 108,
+        "found": 108,
+        "missing": 0,
+        "recall": 1.0
+      },
+      "person": {
+        "ground_truth": 23,
+        "found": 23,
+        "missing": 0,
+        "recall": 1.0
+      }
+    },
+    "objects": {
+      "due": 13,
+      "discovered": 13,
+      "never_found": [],
+      "delay_s": {
+        "count": 13,
+        "mean": 0.03846154046153846,
+        "median": 0.0,
+        "p95": 0.20000001039999932
+      }
+    },
+    "beyond_detections": {
+      "visible": {
+        "ground_truth": 1,
+        "found": 0
+      },
+      "glimpsed": {
+        "ground_truth": 17,
+        "found": 0
+      }
+    },
+    "predictions": {
+      "total": 356,
+      "matched": 355,
+      "duplicate": 0,
+      "false_positive": 1,
+      "excluded": 0,
+      "precision": 0.9971910112359551,
+      "false_positives_per_snapshot": 0.03333333333333333
+    }
+  },
+  "localization": {
+    "position_error_m": {
+      "count": 255,
+      "mean": 0.11291235610632286,
+      "median": 0.07291088759469723,
+      "p95": 0.32977877640103276
+    },
+    "by_class": {
+      "case": {
+        "count": 14,
+        "mean": 0.050482971192047026,
+        "median": 0.04142723954567093,
+        "p95": 0.1405932099922411
+      },
+      "container": {
+        "count": 78,
+        "mean": 0.09424861572831167,
+        "median": 0.06385149192503943,
+        "p95": 0.31285508427232583
+      },
+      "drum": {
+        "count": 32,
+        "mean": 0.08912132776853908,
+        "median": 0.05515583101240402,
+        "p95": 0.22493160489833625
+      },
+      "pallet": {
+        "count": 108,
+        "mean": 0.11611201365374246,
+        "median": 0.07684512087412454,
+        "p95": 0.3078925102369918
+      },
+      "person": {
+        "count": 23,
+        "mean": 0.23228335740947487,
+        "median": 0.22776939937716023,
+        "p95": 0.37375809036130686
+      }
+    },
+    "recall_at_tolerance_m": {
+      "0.1": 0.609375,
+      "0.25": 0.87109375,
+      "0.5": 0.98828125
+    },
+    "yaw": {
+      "estimated": 200,
+      "coverage": 0.7843137254901961,
+      "error_rad": {
+        "count": 200,
+        "mean": 0.23888829411624599,
+        "median": 0.08734351277118868,
+        "p95": 1.4078313267948965
+      }
+    }
+  },
+  "memory": {
+    "out_of_view": {
+      "ground_truth": 93,
+      "found": 93,
+      "missing": 0,
+      "recall": 1.0
+    },
+    "position_error_m": {
+      "count": 93,
+      "mean": 0.055230834327147434,
+      "median": 0.03421651028487436,
+      "p95": 0.2873752590768714
+    },
+    "recall_at_tolerance_m": {
+      "0.1": 0.8817204301075269,
+      "0.25": 0.9247311827956989,
+      "0.5": 1.0
+    },
+    "yaw": {
+      "estimated": 70,
+      "coverage": 0.7526881720430108,
+      "error_rad": {
+        "count": 70,
+        "mean": 0.19435460244825312,
+        "median": 0.028429892062172835,
+        "p95": 1.382635902244498
+      }
+    },
+    "moving_out_of_view": {
+      "ground_truth": 7,
+      "found": 7,
+      "missing": 0,
+      "recall": 1.0,
+      "distance_m": {
+        "count": 7,
+        "mean": 0.892204901239449,
+        "median": 0.8358018321266768,
+        "p95": 1.377436312155125
+      },
+      "uncertainty": {
+        "stated": 7,
+        "contained_the_object": 1.0,
+        "mean_radius_m": 3.15
+      }
+    },
+    "identity": {
+      "id_switches": 0,
+      "by_object": {
+        "row_2": {
+          "ids": [
+            "container_001"
+          ],
+          "switches": 0
+        },
+        "back_2": {
+          "ids": [
+            "container_002"
+          ],
+          "switches": 0
+        },
+        "back_3": {
+          "ids": [
+            "pallet_001"
+          ],
+          "switches": 0
+        },
+        "row_3": {
+          "ids": [
+            "pallet_002"
+          ],
+          "switches": 0
+        },
+        "row_4": {
+          "ids": [
+            "drum_001"
+          ],
+          "switches": 0
+        },
+        "row_6": {
+          "ids": [
+            "pallet_003"
+          ],
+          "switches": 0
+        },
+        "row_5": {
+          "ids": [
+            "container_003"
+          ],
+          "switches": 0
+        },
+        "side_3": {
+          "ids": [
+            "pallet_004"
+          ],
+          "switches": 0
+        },
+        "worker_1": {
+          "ids": [
+            "person_001"
+          ],
+          "switches": 0
+        },
+        "side_2": {
+          "ids": [
+            "case_001"
+          ],
+          "switches": 0
+        },
+        "side_1": {
+          "ids": [
+            "case_002"
+          ],
+          "switches": 0
+        },
+        "back_1": {
+          "ids": [
+            "drum_005"
+          ],
+          "switches": 0
+        },
+        "row_1": {
+          "ids": [
+            "drum_006"
+          ],
+          "switches": 0
+        }
+      }
+    },
+    "status_agreement": 1.0
+  }
+}
