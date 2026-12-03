@@ -1,6 +1,6 @@
 # Debug viewer: plan
 
-Status: plan only, nothing implemented. Design and implementation go on a new
+Status: implemented in `viewer/` (see `viewer/README.md`). Design and implementation go on a new
 branch, tracked by a new issue and PR.
 
 ## Goal
