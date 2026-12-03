@@ -69,7 +69,7 @@ def evaluate_static(times, poses, statics, labels, snapshots) -> dict:
               "false_positive": 0, "on_object_without_box_yet": 0, "id_switches": 0,
               "yaw_over_30deg": 0, "yaw_over_45deg": 0, "yaw_flips": 0}
     events = {"missed": [], "duplicate": [], "false_positive": [], "on_object_without_box_yet": []}
-    yaw_events, switch_events = [], []
+    yaw_events, switch_events, wrong_yaw = [], [], []
 
     def record(gid):
         return per.setdefault(gid, {"errors": [], "yaw_errors": [], "missed": 0, "id_switches": 0,
@@ -114,6 +114,8 @@ def evaluate_static(times, poses, statics, labels, snapshots) -> dict:
                 if error > limit:
                     totals[key] += 1
                     o[key] += 1
+            if error > FLIP_RAD:
+                wrong_yaw.append((gid, k, 1))
             if o["last_yaw"] is not None and abs(wrap_angle(p["yaw"] - o["last_yaw"], period)) > FLIP_RAD:
                 totals["yaw_flips"] += 1
                 o["yaw_flips"] += 1
@@ -149,7 +151,8 @@ def evaluate_static(times, poses, statics, labels, snapshots) -> dict:
                             **{key: o[key] for key in ("missed", "id_switches", "yaw_over_30deg",
                                                        "yaw_over_45deg", "yaw_flips")}}
                       for gid, o in sorted(per.items())},
-        "episodes": {key: episodes(v, times) for key, v in events.items()},
+        "episodes": {**{key: episodes(v, times) for key, v in events.items()},
+                     "yaw_over_45deg": episodes(wrong_yaw, times)},
         "yaw_flip_events": yaw_events,
         "id_switch_events": switch_events,
     }

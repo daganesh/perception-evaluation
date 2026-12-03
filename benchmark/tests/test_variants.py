@@ -334,6 +334,7 @@ class AllFrames(Built):
         self.assertEqual((s["missed"], s["duplicate"], s["false_positive"]), (1, 1, 1))
         self.assertEqual((s["yaw_over_45deg"], s["yaw_flips"], s["id_switches"]), (1, 2, 2))
         self.assertEqual(s["by_object"]["row_2"]["missed"], 1)
+        self.assertEqual([(e["name"], e["images"]) for e in s["episodes"]["yaw_over_45deg"]], [("row_5", 1)])
         self.assertEqual((m["person"]["images_extra"], m["person"]["images_missing"]), (1, 1))
 
 
