@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>World-model debug viewer</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<aside id="left">
+  <h3>Data</h3>
+  <label>Inputs folder <input id="inputs" placeholder="/path/to/inputs"></label>
+  <label>Outputs folder <input id="outputs" placeholder="/path/to/outputs (optional)"></label>
+  <div class="row"><button id="load">Load</button><button id="browse">Browse…</button></div>
+  <div id="browser" hidden></div>
+  <div id="loaderr" class="err"></div>
+  <h3>Sessions</h3>
+  <ul id="sessions"></ul>
+</aside>
+<main>
+  <section id="top">
+    <div id="header"></div>
+    <div id="views">
+      <div class="wrap"><canvas id="video" width="640" height="360"></canvas><div id="tip" hidden></div></div>
+      <canvas id="map" width="360" height="360"></canvas>
+    </div>
+    <div id="controls">
+      <button id="prevSnap" title="Shift+Left">⏮</button><button id="prev" title="Left">◀</button>
+      <button id="play" title="Space">▶</button>
+      <button id="next" title="Right">▶|</button><button id="nextSnap" title="Shift+Right">⏭</button>
+      <div id="sliderwrap"><canvas id="ticks" height="8"></canvas><input id="slider" type="range" min="0" max="0" value="0"></div>
+      <button id="export">Export frames</button><span id="exportmsg"></span>
+    </div>
+  </section>
+  <section id="bottom">
+    <div id="totals"></div>
+    <div class="row"><button class="tab active" data-tab="world">World model</button>
+      <button class="tab" data-tab="detections">Detections</button>
+      <details id="cols"><summary>Columns</summary><div id="colbox"></div></details></div>
+    <div id="tablewrap"><table id="table"></table></div>
+  </section>
+</main>
+<aside id="right">
+  <h3>Show</h3>
+  <div id="toggles"></div>
+  <h3>Labels</h3>
+  <div id="labeltoggles"></div>
+  <p class="note" id="note"></p>
+</aside>
+<script src="app.js"></script>
+</body></html>

@@ -1,0 +1,39 @@
+*{box-sizing:border-box}
+body{margin:0;display:grid;grid-template-columns:230px 1fr 170px;height:100vh;font:13px system-ui,sans-serif;background:#1c1e22;color:#ddd}
+aside,main{overflow:auto;padding:8px}
+aside{background:#23262b}
+h3{margin:10px 0 4px;font-size:13px;color:#9ab}
+label{display:block;margin:4px 0}
+input[type=text],input:not([type]){width:100%}
+button{background:#3a4048;color:#eee;border:1px solid #555;border-radius:3px;padding:3px 8px;cursor:pointer}
+button.active{background:#2d6cdf}
+.row{display:flex;gap:6px;align-items:center;margin:4px 0}
+.err{color:#f77;white-space:pre-wrap}
+ul{list-style:none;padding:0;margin:0}
+li{padding:4px;cursor:pointer;border-radius:3px}
+li.sel{background:#2d6cdf}
+li small{display:block;color:#aaa}
+li .bad{color:#f88}
+#views{display:flex;gap:8px;align-items:flex-start}
+.wrap{position:relative}
+canvas{background:#000;max-width:100%}
+#video{width:640px}
+#header{font-family:monospace;margin-bottom:4px}
+#controls{display:flex;gap:6px;align-items:center;margin:6px 0}
+#sliderwrap{flex:1;position:relative}
+#sliderwrap canvas{width:100%;height:8px;display:block}
+#slider{width:100%;margin:0}
+#tip{position:absolute;background:#000c;padding:4px;font:11px monospace;pointer-events:none;white-space:pre;border:1px solid #666}
+#totals{font-family:monospace;font-size:12px;margin:6px 0;white-space:pre-wrap}
+#tablewrap{max-height:300px;overflow:auto;border:1px solid #444}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:2px 6px;border-bottom:1px solid #333;text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:#2b2f35}
+tr.sel td{background:#2d4a8a}
+tr:hover td{background:#2c3138}
+#colbox{position:absolute;background:#2b2f35;border:1px solid #666;padding:6px;z-index:5;max-height:300px;overflow:auto}
+details{position:relative}
+.note{color:#fc8}
+.sw{display:inline-block;width:10px;height:10px;margin-right:4px;border-radius:2px}
+#browser{background:#1c1e22;border:1px solid #555;max-height:200px;overflow:auto;padding:4px}
+#browser div{cursor:pointer;padding:1px 2px}
