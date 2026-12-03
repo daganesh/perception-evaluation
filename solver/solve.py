@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""World model from one camera, robot poses and noisy 2D detections.
+
+    python solver/solve.py <input_folder> <submission_file>
+
+The restructured baseline: the same algorithm, with the decisions that experiments
+vary behind named seams (docs/architecture.md). It runs with the one set of settings
+in solver/settings.json. Development options, used by experiments/run_iteration.py:
+
+    --settings FILE   another settings file (same keys; see worldmodel/settings.py)
+    --trace FILE      write the per-step intermediate state (gzip JSON lines)
+
+Causal: a snapshot uses detections and poses at or before its instant only. Reads
+nothing but the input folder; its behaviour does not depend on the folder's name.
+"""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from worldmodel import settings as settings_mod  # noqa: E402
+from worldmodel.runner import run  # noqa: E402
+from worldmodel.trace import Trace  # noqa: E402
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description='World model: python solve.py <input_folder> <submission_file>')
+    ap.add_argument('input_folder')
+    ap.add_argument('submission_file')
+    ap.add_argument('--settings', help=argparse.SUPPRESS)
+    ap.add_argument('--trace', help=argparse.SUPPRESS)
+    args = ap.parse_args(argv)
+    settings = settings_mod.load(args.settings)
+    trace = None
+    if args.trace:
+        trace = Trace(args.trace, {'settings_sha256': settings_mod.digest(settings)})
+    try:
+        out, wm = run(args.input_folder, settings, trace)
+        if trace is not None:
+            trace.footer(snapshots=len(out), lookups_without_pose=wm.poses.lookups_without_pose)
+    finally:
+        if trace is not None:
+            trace.close()
+    with open(args.submission_file, 'w') as f:
+        for o in out:
+            f.write(json.dumps(o) + '\n')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
