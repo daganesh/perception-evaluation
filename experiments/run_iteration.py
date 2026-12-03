@@ -369,7 +369,8 @@ def main(argv=None) -> int:
     complete = not failures and len(compacts) == len(names)
     if not args.variants and complete:
         iterations.RESULTS.mkdir(parents=True, exist_ok=True)
-        (iterations.RESULTS / f'{name}.json').write_text(json.dumps(bench.rounded(record), indent=1) + '\n')
+        stored = {**bench.rounded(record), 'settings': record['settings']}     # settings exact, metrics rounded
+        (iterations.RESULTS / f'{name}.json').write_text(json.dumps(stored, indent=1) + '\n')
         log('result written to', f'experiments/results/{name}.json')
     elif not complete:
         log('not recorded: failures', json.dumps(failures))
