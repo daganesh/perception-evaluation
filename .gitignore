@@ -8,3 +8,4 @@ analysis_out/
 viewer_export/
 __pycache__/
 .pytest_cache/
+benchmark_out/
