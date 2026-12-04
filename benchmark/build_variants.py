@@ -281,11 +281,15 @@ def build_variant(source: Source, spec: dict, out: Path) -> dict:
     calibration = json.loads((source.session / "input" / "calibration.json").read_text())
     width, height = calibration["image"]["width"], calibration["image"]["height"]
     rng = random.Random(spec.get("seed", 0))
+    per_frame = [perturb(source.detections[i]["detections"],
+                         [a["gt_id"] for a in source.associations[i]["associations"]],
+                         spec.get("perturbations", []), rng, width, height) for i in frames]
+    oracle_record = None
+    if spec.get("oracle"):      # ceiling experiments: see benchmark/ceiling.py
+        import ceiling
+        per_frame, oracle_record = ceiling.apply(source, spec["oracle"], frames, per_frame, calibration)
     detections, associations, labels = [], [], []
-    for i, t in zip(frames, times):
-        boxes, ids = perturb(source.detections[i]["detections"],
-                             [a["gt_id"] for a in source.associations[i]["associations"]],
-                             spec.get("perturbations", []), rng, width, height)
+    for (i, t), (boxes, ids) in zip(zip(frames, times), per_frame):
         detections.append({**source.detections[i], "timestamp_ns": t, "detections": boxes})
         associations.append({**source.associations[i], "timestamp_ns": t,
                              "associations": [{"detection_index": n, "gt_id": g} for n, g in enumerate(ids)]})
@@ -327,6 +331,8 @@ def build_variant(source: Source, spec: dict, out: Path) -> dict:
         "evidence_ambiguous_entries": len(ambiguous),
         "evidence_ambiguous_not_due": sum(not a["due"] for a in ambiguous),
     }
+    if oracle_record is not None:
+        record["oracle"] = oracle_record
     (gt / "build.json").write_text(json.dumps({**record, "evidence_ambiguous": ambiguous}, indent=2) + "\n")
     return record
 

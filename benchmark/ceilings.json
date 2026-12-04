@@ -1,0 +1,26 @@
+{
+  "description": "Oracle input transforms for ceiling experiments (benchmark/ceiling.py). Each set is crossed with every non-held-out variant of the base definition. Evaluation tooling only.",
+  "base_definition": "benchmark/variants.json",
+  "oracle_sets": {
+    "no_false_boxes": {
+      "description": "Every box labelled false is removed (false alarms and second boxes on an object).",
+      "steps": [{"type": "remove_false_boxes"}]
+    },
+    "true_edges": {
+      "description": "Every box of a static object gets the edges of its true prism, with the solver's assumed 5.5% bottom shortfall; occlusion ignored.",
+      "steps": [{"type": "true_edges", "bottom_shrink": 0.055}]
+    },
+    "fill_missing": {
+      "description": "Missing boxes of static objects added (true-prism box, confidence 0.9) at snapshots where the object is in view, and in gaps of up to 5 images between two of its boxes.",
+      "steps": [{"type": "fill_missing", "max_gap_images": 5, "bottom_shrink": 0.055, "confidence": 0.9}]
+    },
+    "all_three": {
+      "description": "The three oracles together: no false boxes, true edges, gaps filled.",
+      "steps": [
+        {"type": "remove_false_boxes"},
+        {"type": "true_edges", "bottom_shrink": 0.055},
+        {"type": "fill_missing", "max_gap_images": 5, "bottom_shrink": 0.055, "confidence": 0.9}
+      ]
+    }
+  }
+}

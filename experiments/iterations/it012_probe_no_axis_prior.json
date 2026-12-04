@@ -1,0 +1,195 @@
+{
+  "name": "it012_probe_no_axis_prior",
+  "status": "planned",
+  "decision": null,
+  "created": "2026-12-04",
+  "parent": "it000_baseline_refactor",
+  "hypothesis": "The pull of every footprint towards the building axes (yaw_sigma 0.6) and the squared-up start (snap_start) encode this warehouse's layout. Three objects here are not axis-aligned (back_2 10 deg, side_1 25 deg, side_2 -20 deg); a new layout may have more.",
+  "change": "params.yaw_sigma 0.6 -> 1000.0 (no pull) and params.snap_start true -> false.",
+  "expected_effect": "Small loss on axis-aligned objects, small gain on the three rotated ones. Measures how much accuracy rests on the layout assumption.",
+  "interfaces": [
+    "start_generation (parameter)",
+    "static fit prior (parameter)"
+  ],
+  "inputs": {
+    "set": "dev"
+  },
+  "solver": "solver/solve.py",
+  "settings": {
+    "params": {
+      "px_sigma": 1.0,
+      "rel_sigma": 0.05,
+      "shrink": [
+        0.0,
+        0.0,
+        0.0,
+        0.055
+      ],
+      "f_scale": 2.0,
+      "yaw_sigma": 1000.0,
+      "multistart_hits": 6,
+      "flip_every": 2,
+      "switch_margin": 1.0,
+      "snap_start": false,
+      "max_obs": 300,
+      "occ_margin_px": 2.0,
+      "occ_margin_rel": 0.06,
+      "occ_frac": 0.8,
+      "occ_frac_side": 0.6,
+      "gate": 0.25,
+      "gate_young": 0.12,
+      "young_hits": 10,
+      "confirm_hits": 3,
+      "tentative_ttl": 6,
+      "report_hits": 2,
+      "report_conf": 0.8,
+      "dup_iou": 0.5,
+      "merge_dist": 0.5,
+      "person_acc": 0.5,
+      "person_shoulder": 1.4,
+      "person_cut_sigma": 1.5,
+      "person_coast": 0.5,
+      "person_chi2": 16.0,
+      "person_slack": 0.3,
+      "person_gate": 1.0,
+      "person_fresh": 1.0,
+      "person_return_hits": 3,
+      "person_return_s": 0.6,
+      "person_confirm": 4,
+      "person_merge": 1.0
+    },
+    "priors": {
+      "pallet": {
+        "l": [
+          1.08,
+          0.2
+        ],
+        "w": [
+          1.08,
+          0.2
+        ],
+        "h": [
+          0.8,
+          0.35
+        ]
+      },
+      "container": {
+        "l": [
+          1.2,
+          0.05
+        ],
+        "w": [
+          1.0,
+          0.05
+        ],
+        "h": [
+          0.77,
+          0.2
+        ]
+      },
+      "case": {
+        "l": [
+          0.7,
+          0.12
+        ],
+        "w": [
+          0.43,
+          0.05
+        ],
+        "h": [
+          0.31,
+          0.08
+        ]
+      },
+      "drum": {
+        "l": [
+          0.6,
+          0.07
+        ],
+        "w": [
+          0.6,
+          0.07
+        ],
+        "h": [
+          0.9,
+          0.15
+        ]
+      }
+    },
+    "algorithms": {
+      "observation_model": {
+        "name": "baseline",
+        "params": {}
+      },
+      "static_association": {
+        "name": "baseline",
+        "params": {}
+      },
+      "start_generation": {
+        "name": "baseline",
+        "params": {}
+      },
+      "yaw_selection": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_measurement": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_tracks": {
+        "name": "baseline",
+        "params": {}
+      },
+      "reporting": {
+        "name": "baseline",
+        "params": {}
+      }
+    }
+  },
+  "acceptance": [
+    {
+      "id": "XA1",
+      "text": "Removing the scene-specific axis assumptions costs at most 0.01 wrong-yaw share (mean).",
+      "metric": "af_yaw45_share",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "max_delta": 0.01
+    },
+    {
+      "id": "XA2",
+      "text": "And at most 5 mm of official position mean (mean).",
+      "metric": "off_pos_mean",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "max_delta": 0.005
+    },
+    {
+      "id": "XA3",
+      "text": "No object gains more than 10 wrong-yaw images or 5 cm on any variant.",
+      "check": "object_regressions",
+      "against": "parent",
+      "max_yaw_images": 10,
+      "max_pos_m": 0.05
+    }
+  ],
+  "rejection": [
+    {
+      "id": "XR1",
+      "text": "Wrong-yaw share worse by more than 0.02 (mean): the solver leans on this layout's axes.",
+      "metric": "af_yaw45_share",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "min_delta": 0.02
+    }
+  ],
+  "depends_on": [
+    "it000_baseline_refactor"
+  ],
+  "decision_gate": "Accepted (assumption removed) if XA1-XA3 hold: the simpler, layout-free model is preferred for unseen recordings. Otherwise keep the prior and list the dependence as a limitation; a generated scene with rotated objects is then needed to decide.",
+  "overfitting_risk": "The reverse of the usual risk: keeping the prior may look better here only because this layout is axis-aligned.",
+  "notes": "Runnable as soon as approved (parameter change only)."
+}

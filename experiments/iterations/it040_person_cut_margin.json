@@ -1,0 +1,198 @@
+{
+  "name": "it040_person_cut_margin",
+  "status": "planned",
+  "decision": null,
+  "created": "2026-12-04",
+  "parent": "it000_baseline_refactor",
+  "hypothesis": "A person box cut by the image side often stops a few pixels short of the border (noise), so the 2-pixel test misses the cut and the box's centre is taken as the body's column (54 cm error at 12.0 s).",
+  "change": "person_measurement 'relative_cut_margin': a side is cut when within `margin_rel` x box width (at least `margin_px`) of the border.",
+  "expected_effect": "Fewer large person errors near the image sides; mean change of a few cm at most.",
+  "interfaces": [
+    "person_measurement"
+  ],
+  "inputs": {
+    "set": "dev"
+  },
+  "solver": "solver/solve.py",
+  "settings": {
+    "params": {
+      "px_sigma": 1.0,
+      "rel_sigma": 0.05,
+      "shrink": [
+        0.0,
+        0.0,
+        0.0,
+        0.055
+      ],
+      "f_scale": 2.0,
+      "yaw_sigma": 0.6,
+      "multistart_hits": 6,
+      "flip_every": 2,
+      "switch_margin": 1.0,
+      "snap_start": true,
+      "max_obs": 300,
+      "occ_margin_px": 2.0,
+      "occ_margin_rel": 0.06,
+      "occ_frac": 0.8,
+      "occ_frac_side": 0.6,
+      "gate": 0.25,
+      "gate_young": 0.12,
+      "young_hits": 10,
+      "confirm_hits": 3,
+      "tentative_ttl": 6,
+      "report_hits": 2,
+      "report_conf": 0.8,
+      "dup_iou": 0.5,
+      "merge_dist": 0.5,
+      "person_acc": 0.5,
+      "person_shoulder": 1.4,
+      "person_cut_sigma": 1.5,
+      "person_coast": 0.5,
+      "person_chi2": 16.0,
+      "person_slack": 0.3,
+      "person_gate": 1.0,
+      "person_fresh": 1.0,
+      "person_return_hits": 3,
+      "person_return_s": 0.6,
+      "person_confirm": 4,
+      "person_merge": 1.0
+    },
+    "priors": {
+      "pallet": {
+        "l": [
+          1.08,
+          0.2
+        ],
+        "w": [
+          1.08,
+          0.2
+        ],
+        "h": [
+          0.8,
+          0.35
+        ]
+      },
+      "container": {
+        "l": [
+          1.2,
+          0.05
+        ],
+        "w": [
+          1.0,
+          0.05
+        ],
+        "h": [
+          0.77,
+          0.2
+        ]
+      },
+      "case": {
+        "l": [
+          0.7,
+          0.12
+        ],
+        "w": [
+          0.43,
+          0.05
+        ],
+        "h": [
+          0.31,
+          0.08
+        ]
+      },
+      "drum": {
+        "l": [
+          0.6,
+          0.07
+        ],
+        "w": [
+          0.6,
+          0.07
+        ],
+        "h": [
+          0.9,
+          0.15
+        ]
+      }
+    },
+    "algorithms": {
+      "observation_model": {
+        "name": "baseline",
+        "params": {}
+      },
+      "static_association": {
+        "name": "baseline",
+        "params": {}
+      },
+      "start_generation": {
+        "name": "baseline",
+        "params": {}
+      },
+      "yaw_selection": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_measurement": {
+        "name": "relative_cut_margin",
+        "params": {
+          "margin_px": 2,
+          "margin_rel": 0.05
+        }
+      },
+      "person_tracks": {
+        "name": "baseline",
+        "params": {}
+      },
+      "reporting": {
+        "name": "baseline",
+        "params": {}
+      }
+    }
+  },
+  "acceptance": [
+    {
+      "id": "MA1",
+      "text": "Person in-view position mean (official) falls by 2 cm or more on the mean over variants.",
+      "metric": "off_pos_mean_person",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "max_delta": -0.02
+    },
+    {
+      "id": "MA2",
+      "text": "Approximate all-images person error not worse on any variant by more than 1 cm.",
+      "metric": "af_person_pos_mean_APPROX",
+      "variants": "dev",
+      "aggregate": "each",
+      "against": "parent",
+      "max_delta": 0.01
+    },
+    {
+      "id": "MA3",
+      "text": "Out-of-view person still inside the stated radius at every instant.",
+      "metric": "off_person_contained",
+      "variants": "dev",
+      "aggregate": "each",
+      "against": "absolute",
+      "min": 1.0
+    }
+  ],
+  "rejection": [
+    {
+      "id": "MR1",
+      "text": "Person in-view position mean worse by more than 2 cm on any variant.",
+      "metric": "off_pos_mean_person",
+      "variants": "dev",
+      "aggregate": "any",
+      "against": "parent",
+      "min_delta": 0.02
+    }
+  ],
+  "depends_on": [
+    "it000_baseline_refactor"
+  ],
+  "decision_gate": "After the duplicate person is settled.",
+  "overfitting_risk": "23 in-view samples of one person per variant; one failing instant. Treat any result as weak evidence; needs generated scenes.",
+  "notes": "Strategy not implemented yet."
+}

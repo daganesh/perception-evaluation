@@ -137,6 +137,40 @@ Counts grow with the number of images: compare rates, not counts, across variant
 - Run times in the summary were taken with 6 runs in parallel on 8 cores. They are not comparable with
   the first session's 62-69 s.
 
+### 6.1 Contamination of the hold-out, and what it implies
+
+The held-out variants are not independent of the development data:
+
+- **`reversed` is contained in `loop`.** The return leg of `loop` (source frames 149 to 0) shows the
+  same images, detections and false boxes in the same order as `reversed` (150 to 0). Only the world
+  model's state differs: in `loop` it arrives warm, having seen the forward pass; in `reversed` it starts
+  empty. Every failure on `loop`'s return leg was inspected during development (section 8, items 3-4).
+- **`later_start_b` is a suffix** of `identity`, `loop`, `speed_1p5` and `later_start_a`: the same frames
+  9.0-15.0 s, only with an empty world model at 9.0 s.
+
+What this implies for conclusions:
+
+- A result on the hold-out says that **one final configuration behaves the same on re-orderings of the
+  same scene** with a cold start. It does not show generalisation to a new place, path, detector or
+  person, and it cannot rescue a change whose gain comes from this scene's few objects.
+- On `reversed`, behaviour that depends only on the frame order (association, births from false boxes,
+  wrong-yaw episodes on the return path) is **partly known in advance** from `loop`; behaviour that
+  depends on starting cold (first estimates, early reports) is not. A good result there is weaker
+  evidence than the same result on unseen data; a bad one is still informative.
+- `later_start_b` mainly tests **cold-start behaviour** in a part of the scene already used; its
+  12 evaluation instants make it small.
+- The hold-out is run **once**, for the final configuration and the baseline, and nothing is tuned
+  after it ([experiment plan](experiment-plan.md), gate G3). Generated scenes are the remedy for the
+  generalisation question (plan, section 6).
+
+### 6.2 Ceiling variants
+
+`benchmark/ceiling.py` builds oracle variants (`<base>__<oracle>`) from the non-held-out variants with
+the same builder (`oracle` hook in `build_variants.py`): false boxes removed, static boxes replaced by
+their true projected prism, or missing static boxes filled. They are evaluation tooling: they modify
+inputs with ground truth and exist only to bound what a solver change can gain
+([experiment plan](experiment-plan.md), section 3). None is built from a held-out variant.
+
 ## 7. Baseline results
 
 ### Official scorer (evaluation instants)
