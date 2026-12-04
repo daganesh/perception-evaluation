@@ -1,6 +1,6 @@
 {
   "name": "it020_obs_view_quality",
-  "status": "planned",
+  "status": "ready",
   "decision": null,
   "created": "2026-12-04",
   "parent": "it001_baseline_dev11",

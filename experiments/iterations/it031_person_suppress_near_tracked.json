@@ -1,7 +1,7 @@
 {
   "name": "it031_person_suppress_near_tracked",
-  "status": "ready",
-  "decision": null,
+  "status": "done",
+  "decision": "inconclusive",
   "created": "2026-12-04",
   "parent": "it001_baseline_dev11",
   "hypothesis": "The false person boxes lie near the real, tracked person; a person box left unmatched within `near_m` of a person matched in the same image is a second box on that person, not a new one.",
