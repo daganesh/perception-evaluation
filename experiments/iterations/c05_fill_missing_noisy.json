@@ -1,6 +1,6 @@
 {
   "name": "c05_fill_missing_noisy",
-  "status": "ready",
+  "status": "done",
   "decision": null,
   "created": "2026-12-05",
   "parent": "it001_baseline_dev11",
