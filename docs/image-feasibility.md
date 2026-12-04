@@ -55,3 +55,34 @@ true minimum, near-square null policies) are fixed in `params.json`.
 box fit plus a silhouette-contour term, and `F2`, the contour term and priors alone, as fit losses
 for the two candidates (causal don't-care; at most 30 views; every tenth image). Same image sets,
 restricted to those images.
+
+### 1.1 Yaw accuracy by range (item f): definitions, committed before computing the metric
+
+An additional metric in analysis tooling only; the official scorer and the existing acceptance
+criteria are unchanged. **The bands and tolerances are an assumption** (the owner's proposal that
+closer objects need a better heading, e.g. for a forklift approach), not a requirement of the
+assignment.
+
+| band | range | yaw tolerance |
+|---|---|---|
+| near | below 4 m | 10 deg |
+| mid | 4 to 8 m | 20 deg |
+| far | above 8 m | 45 deg |
+
+* **Range**: floor distance from the robot frame origin to the nearest point of the **true**
+  footprint (the camera is 1.26 m ahead of that origin).
+* **Yaw error**: against ground truth modulo its `yaw_symmetry_rad` (a quarter turn is free for the
+  two square pallets). Static objects other than drums.
+* **Population**: every image from the object's first box on, and the official instants. Each is
+  *within*, *outside*, *yaw null* (an estimate without yaw) or *missing* (no estimate of the class
+  within 1 m). Share within tolerance is given over estimates with a yaw, and over all due.
+* **Yaw lock range**: for an object that gets at least 1 m closer than where it was first boxed, over
+  the images up to its closest approach: the true range at the first image from which the yaw stays
+  within the near tolerance (10 deg) through the closest approach; "not locked" if it is outside at
+  the closest approach.
+* **Selectors in a band**: the candidate a score picks, judged with the band's tolerance.
+
+Ranges were looked at before fixing this (`experiments/image_feasibility/ranges.py`, no estimates):
+nearest-point ranges run from 1.4 to 15.2 m, so the proposed bands were kept unchanged. Only three
+objects ever come within 4 m (`row_2`, `side_1`, `side_2`). Overall wrong-yaw counts per object
+(over 45 deg, from phase 1 and sections (a)-(b)) were already known when this was written.

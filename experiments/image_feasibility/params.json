@@ -57,6 +57,17 @@
     "ratio_tau": [1.10],
     "cost_tie": [1.0]
   },
+  "range_yaw": {
+    "assumption": "bands and tolerances are the owner's proposal, not derived from any requirement",
+    "range": "floor distance from the robot frame origin to the nearest point of the true footprint",
+    "bands": [
+      {"name": "near", "min_m": 0.0, "max_m": 4.0, "tolerance_deg": 10},
+      {"name": "mid", "min_m": 4.0, "max_m": 8.0, "tolerance_deg": 20},
+      {"name": "far", "min_m": 8.0, "max_m": null, "tolerance_deg": 45}
+    ],
+    "approach_min_gain_m": 1.0,
+    "gate_m": 1.0
+  },
   "thresholds": {
     "bad_set_pick_right_min": 0.60,
     "good_set_pick_wrong_max": 0.05
