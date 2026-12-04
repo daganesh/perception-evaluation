@@ -14,6 +14,10 @@
       "description": "Missing boxes of static objects added (true-prism box, confidence 0.9) at snapshots where the object is in view, and in gaps of up to 5 images between two of its boxes.",
       "steps": [{"type": "fill_missing", "max_gap_images": 5, "bottom_shrink": 0.055, "confidence": 0.9}]
     },
+    "fill_missing_noisy": {
+      "description": "The boxes of fill_missing (same objects, images and confidence) with detector-like edges: visible part of the true prism, bottom shortfall, edge jitter and occlusion behaviour estimated from the labelled detections (benchmark/detector_noise.py), then the variant's own box perturbations.",
+      "steps": [{"type": "fill_missing_noisy", "max_gap_images": 5, "bottom_shrink": 0.055, "confidence": 0.9, "seed": 0}]
+    },
     "all_three": {
       "description": "The three oracles together: no false boxes, true edges, gaps filled.",
       "steps": [

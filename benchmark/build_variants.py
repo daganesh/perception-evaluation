@@ -287,7 +287,7 @@ def build_variant(source: Source, spec: dict, out: Path) -> dict:
     oracle_record = None
     if spec.get("oracle"):      # ceiling experiments: see benchmark/ceiling.py
         import ceiling
-        per_frame, oracle_record = ceiling.apply(source, spec["oracle"], frames, per_frame, calibration)
+        per_frame, oracle_record = ceiling.apply(source, spec["oracle"], frames, per_frame, calibration, spec)
     detections, associations, labels = [], [], []
     for (i, t), (boxes, ids) in zip(zip(frames, times), per_frame):
         detections.append({**source.detections[i], "timestamp_ns": t, "detections": boxes})
