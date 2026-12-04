@@ -76,7 +76,8 @@ this never changes an output here (the trace footer counts `lookups_without_pose
 A seam is a decision that experiments vary. A strategy is a class registered with
 `@register(seam, name)`, built as `Strategy(cfg, params)` where `cfg` is the shared parameter dictionary
 (`settings["params"]`) and `params` its own (`settings["algorithms"][seam]["params"]`). Implemented besides
-`baseline`: `view_quality` and `online_shortfall` (observation_model) and `person_min_boxes` (reporting).
+`baseline`: `view_quality` and `online_shortfall` (observation_model), `suppress_near_tracked`
+(person_tracks) and `person_min_boxes` (reporting).
 Unknown strategy names are an error, so a planned iteration cannot run before its strategy exists.
 
 | Seam | Contract | Baseline behaviour | Parameters used | Planned alternatives |
@@ -86,7 +87,7 @@ Unknown strategy names are an error, so a planned iteration cannot run before it
 | `start_generation` | `starts(track, obs, res, lo, hi) -> [(kind, p0)]`, first = current estimate | current; while young or border-cut, the 2 cheapest of a fan of ranges; every 2nd box the quarter-turned footprint (two ways) and the snapped yaw | `multistart_hits`, `flip_every`, `snap_start` | `both_orientations` (it010) |
 | `yaw_selection` | `select(track, fits) -> index or None`, `fits = [(kind, p0, result or None)]` | lowest cost; past `multistart_hits` boxes another start must win by `switch_margin` | `switch_margin`, `multistart_hits` | `evidence_hysteresis` (it010); margin probes (it011a/b) |
 | `person_measurement` | `measure(cam, pose, box, prior_xy=None) -> (xy, R) or None` | floor point under the bottom edge, corrected for the arm tips; feet cut: bearing at the prior's range | `px_sigma`, `rel_sigma`, `person_shoulder`, `person_cut_sigma` | `relative_cut_margin` (it040) |
-| `person_tracks` | `associate(model, people, dets, boxes, Dn, meas, used, matched, t, pose) -> log`; `merge(tracks, t, matched) -> (removed ids, pairs)` | fresh tracks first (Mahalanobis and reach gates), stale tracks get what is left; a return is held until 3 boxes; confirmed tracks within 1 m never boxed together lately merge | `person_*`, `dup_iou` | `suppress_near_tracked` (it031) |
+| `person_tracks` | `associate(model, people, dets, boxes, Dn, meas, used, matched, t, pose) -> log`; `merge(tracks, t, matched) -> (removed ids, pairs)` | fresh tracks first (Mahalanobis and reach gates), stale tracks get what is left; a return is held until 3 boxes; confirmed tracks within 1 m never boxed together lately merge | `person_*`, `dup_iou` | implemented: `suppress_near_tracked` (it031) |
 | `reporting` | `include(track, t) -> bool` | confirmed, or 2 boxes, or the birth image with confidence >= 0.8 | `report_hits`, `report_conf` | implemented: `person_min_boxes` (it030); `no_instant_cut` (it050) |
 
 Not seams (left in place because no planned experiment varies them): the residual and robust loss of

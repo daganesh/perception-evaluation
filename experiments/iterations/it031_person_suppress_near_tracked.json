@@ -1,11 +1,11 @@
 {
   "name": "it031_person_suppress_near_tracked",
-  "status": "planned",
+  "status": "ready",
   "decision": null,
   "created": "2026-12-04",
   "parent": "it001_baseline_dev11",
   "hypothesis": "The false person boxes lie near the real, tracked person; a person box left unmatched within `near_m` of a person matched in the same image is a second box on that person, not a new one.",
-  "change": "person_tracks 'suppress_near_tracked': after association, mark unmatched person boxes whose floor point lies within `near_m` of a track matched in this image as used (no birth).",
+  "change": "person_tracks 'suppress_near_tracked': after association, mark unmatched person boxes whose floor point lies within `near_m` of a track matched in this image as used (no birth). Implementation (fixed before the run): applied after the baseline association; 'matched in this image' is any person track updated in the step, confirmed or not; distance from the box's floor point to the track's state after the update; a box without a floor point (feet cut) starts no track anyway.",
   "expected_effect": "Extra-person images near 0 with no delay for a lone new person.",
   "interfaces": [
     "person_tracks"
@@ -203,5 +203,5 @@
   ],
   "decision_gate": "Only if it030 fails DA2, or the trace shows the false boxes are near the real person (check first, from the it000 trace).",
   "overfitting_risk": "Two real people walking together would be merged; untested without a two-person scene.",
-  "notes": "Strategy not implemented yet. Phase 2: rebased on it001; criteria applied to the 11 dev variants as in docs/experiment-plan.md section 5.1 (fixed before any solution run)."
+  "notes": "Phase 2: rebased on it001; criteria applied to the 11 dev variants as in docs/experiment-plan.md section 5.1 (fixed before any solution run). Run because it030 failed DA2. Checked first, before the run, from the it001 trace (identical to it000 on the shared variants): the two false boxes that make the phantom person (source images 96 and 98) lie 6.7-7.4 m from the real person's track, which is not matched in those images, and no false person birth in identity, loop, speed_1p5, later_start_a, noise_s1, noise_s4 or no_bottom_bias is within 1.7 m of a matched person. The hypothesis is therefore expected to fail (DA1); near_m stays at 1.5."
 }

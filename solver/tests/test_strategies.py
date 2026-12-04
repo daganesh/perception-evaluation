@@ -1,4 +1,4 @@
-"""Tests of the strategies added in phase 2 (it030, it020, it022).
+"""Tests of the strategies added in phase 2 (it030, it031, it020, it022).
 
     python -m unittest discover -s solver/tests -v
 
@@ -20,12 +20,14 @@ from worldmodel.geometry import Camera, ring_of  # noqa: E402
 from worldmodel.runner import run  # noqa: E402
 from worldmodel.static import Observation  # noqa: E402
 from worldmodel.trace import Trace, read as read_trace  # noqa: E402
+from worldmodel.world import WorldModel  # noqa: E402
 
 CAMERA = Camera(json.loads((REPO / 'session_a' / 'input' / 'calibration.json').read_text()))
 VIEW_QUALITY = ('observation_model', 'view_quality',
                 {'cut_px': 3, 'cut_scale': 3.0, 'small_px': 25, 'small_scale': 2.0})
 SHORTFALL = ('observation_model', 'online_shortfall', {'min_tracks': 3, 'min_boxes': 30, 'prior_boxes': 50})
 THREE_BOXES = ('reporting', 'person_min_boxes', {'min_boxes': 3, 'window_s': 0.5})
+NEAR_TRACKED = ('person_tracks', 'suppress_near_tracked', {'near_m': 1.5})
 
 
 def settings_with(*choices):
@@ -79,6 +81,35 @@ class PersonMinBoxes(unittest.TestCase):
         self.assertTrue(self.included(Static([0.0]), 0.0))               # one confident box
         self.assertFalse(self.included(Static([0.0], conf0=0.5), 0.0))
         self.assertTrue(self.included(Static([0.0, 0.1]), 0.1))
+
+
+class SuppressNearTracked(unittest.TestCase):
+    def associate(self, distance_m):
+        """One tracked person boxed again, and a second person box ``distance_m`` beside."""
+        choice = ('person_tracks', 'suppress_near_tracked', {'near_m': 1.5})
+        model = WorldModel(CAMERA, settings_with(choice))
+        pose = (0.0, 0.0, 0.0)
+
+        def box(x, y):
+            u0, v0 = CAMERA.project_point(pose, [x, y, 1.7])
+            u1, v1 = CAMERA.project_point(pose, [x, y, 0.0])
+            return [int(u0 - 15), int(v0), int(u0 + 15), int(v1)]
+
+        det = lambda b: {'class': 'person', 'bbox': b, 'confidence': 0.9}
+        model.step(0, pose, [det(box(6.0, 0.0))])
+        model.step(100_000_000, pose, [det(box(6.0, 0.0)), det(box(6.0, -distance_m))])
+        return [k for k in model.tracks if k.cls == 'person']
+
+    def test_a_box_near_a_matched_person_starts_no_track(self):
+        self.assertEqual(len(self.associate(1.0)), 1)
+
+    def test_a_box_further_off_starts_a_track(self):
+        self.assertEqual(len(self.associate(2.5)), 2)
+
+    def test_nothing_is_suppressed_without_a_matched_person(self):
+        model = WorldModel(CAMERA, settings_with(('person_tracks', 'suppress_near_tracked', {'near_m': 1.5})))
+        model.step(0, (0.0, 0.0, 0.0), [{'class': 'person', 'bbox': [300, 100, 330, 250], 'confidence': 0.9}])
+        self.assertEqual(len(model.tracks), 1)
 
 
 class ViewQuality(unittest.TestCase):
@@ -181,7 +212,7 @@ class Causality(unittest.TestCase):
         return out
 
     def test_a_longer_input_changes_nothing_before(self):
-        for choice in (THREE_BOXES, VIEW_QUALITY, SHORTFALL):
+        for choice in (THREE_BOXES, NEAR_TRACKED, VIEW_QUALITY, SHORTFALL):
             with self.subTest(strategy=choice[1]):
                 settings = settings_with(choice)
                 short, _ = run(str(self.prefix(0, 8)), settings)

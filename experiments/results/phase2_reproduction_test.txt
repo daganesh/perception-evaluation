@@ -1,4 +1,4 @@
-# All three suites after the phase 2 strategies were added (solver one with REPRO_FULL=1 REPRO_JOBS=6),
+# All three suites after the phase 2 strategies were added, it031 included (solver one with REPRO_FULL=1 REPRO_JOBS=6),
 # python -m unittest discover -s <suite>/tests -v ; output tail per suite.
 
 == experiments {}
@@ -18,7 +18,7 @@ test_settings_diff (test_framework.Definitions.test_settings_diff) ... ok
 test_unknown_setting_is_rejected (test_framework.Definitions.test_unknown_setting_is_rejected) ... ok
 test_flat_reads_the_recorded_baseline (test_framework.Metrics.test_flat_reads_the_recorded_baseline) ... ok
 test_worse (test_framework.Metrics.test_worse) ... ok
-test_draft_from_parent (test_framework.NewIteration.test_draft_from_parent) ... refused: /var/folders/9m/jtc68dk55d75r2bsqbmcyf000000gn/T/tmp3fhjnw7u/zz_draft.json exists
+test_draft_from_parent (test_framework.NewIteration.test_draft_from_parent) ... refused: /var/folders/9m/jtc68dk55d75r2bsqbmcyf000000gn/T/tmp9cllxynv/zz_draft.json exists
 ok
 test_partial_run_end_to_end (test_framework.Runner.test_partial_run_end_to_end) ... ok
 test_refuses_a_recorded_iteration (test_framework.Runner.test_refuses_a_recorded_iteration) ... ok
@@ -28,7 +28,7 @@ test_refuses_dropped (test_framework.Runner.test_refuses_dropped) ... ok
 test_refuses_planned (test_framework.Runner.test_refuses_planned) ... ok
 
 ----------------------------------------------------------------------
-Ran 22 tests in 12.327s
+Ran 22 tests in 12.011s
 
 OK
 == experiments exit 0
@@ -69,7 +69,7 @@ test_truth_up_to_an_instant_ignores_what_follows (test_variants.Truth.test_truth
 Causality: cutting a variant short leaves the truth before the cut as it was. ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 30.307s
+Ran 31 tests in 29.583s
 
 OK
 == benchmark exit 0
@@ -119,10 +119,13 @@ test_a_person_needs_three_boxes_within_the_window (test_strategies.PersonMinBoxe
 test_boxes_after_the_instant_do_not_count (test_strategies.PersonMinBoxes.test_boxes_after_the_instant_do_not_count) ... ok
 test_once_reported_it_stays (test_strategies.PersonMinBoxes.test_once_reported_it_stays) ... ok
 test_static_tracks_keep_the_baseline_rule (test_strategies.PersonMinBoxes.test_static_tracks_keep_the_baseline_rule) ... ok
+test_a_box_further_off_starts_a_track (test_strategies.SuppressNearTracked.test_a_box_further_off_starts_a_track) ... ok
+test_a_box_near_a_matched_person_starts_no_track (test_strategies.SuppressNearTracked.test_a_box_near_a_matched_person_starts_no_track) ... ok
+test_nothing_is_suppressed_without_a_matched_person (test_strategies.SuppressNearTracked.test_nothing_is_suppressed_without_a_matched_person) ... ok
 test_scales (test_strategies.ViewQuality.test_scales) ... ok
 
 ----------------------------------------------------------------------
-Ran 18 tests in 844.332s
+Ran 21 tests in 795.012s
 
 OK
 == solver exit 0

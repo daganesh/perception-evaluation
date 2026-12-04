@@ -239,3 +239,27 @@ class BaselinePersonTracks:
                 gone.add(b.id)
                 merged.append((a.id, b.id))
         return gone, merged
+
+
+@register('person_tracks', 'suppress_near_tracked')
+class SuppressNearTrackedPersonTracks(BaselinePersonTracks):
+    """The baseline's association and merging; afterwards a person box left unmatched
+    whose floor point lies within ``near_m`` of a person track matched in this image is
+    taken as a second box on that person: marked used, so it starts no track.
+    """
+
+    def associate(self, model, people, dets, boxes, Dn, meas, used, matched, t, pose):
+        log = super().associate(model, people, dets, boxes, Dn, meas, used, matched, t, pose)
+        seen = [k for k in people if k.id in matched]
+        suppressed = []
+        for i in Dn:
+            if used[i] or meas[i] is None:
+                continue
+            if any(np.linalg.norm(meas[i][0] - k.x[:2]) <= self.params['near_m'] for k in seen):
+                suppressed.append(i)
+        for i in suppressed:
+            used[i] = True
+        if suppressed:
+            log.append({'group': 'suppressed', 'tracks': [k.id for k in seen], 'dets': suppressed, 'cost': [],
+                        'pairs': []})
+        return log
