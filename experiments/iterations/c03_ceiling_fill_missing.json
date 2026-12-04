@@ -1,6 +1,6 @@
 {
   "name": "c03_ceiling_fill_missing",
-  "status": "planned",
+  "status": "ready",
   "decision": null,
   "created": "2026-12-04",
   "parent": "it000_baseline_refactor",
