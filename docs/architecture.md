@@ -120,6 +120,7 @@ experiments/
   metrics.py               named scalar metrics with a direction; guardrails
   compare.py               iteration vs parent and vs baseline
   new_iteration.py         draft a definition from a parent
+  fit_cost.py              diagnostic: the solver's own fit cost at the right and quarter-turned yaw
   iterations.py            load / validate definitions, settings diff
   results/<name>.json      compact recorded result (committed)
   runs/<name>/             everything else (git-ignored, never overwritten)
