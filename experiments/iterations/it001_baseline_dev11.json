@@ -1,7 +1,7 @@
 {
   "name": "it001_baseline_dev11",
-  "status": "ready",
-  "decision": null,
+  "status": "done",
+  "decision": "accepted",
   "created": "2026-12-05",
   "parent": "it000_baseline_refactor",
   "hypothesis": "The baseline settings on the 11 development variants (the 8 old ones and noise_s3..s5) change nothing on the old 8: the solver is deterministic and the old variants are built unchanged.",
