@@ -1,0 +1,54 @@
+{
+  "note": "Fixed before any (a)/(b) measurement. Changes after that are listed as deviations in docs/image-feasibility.md.",
+  "run": "it000_baseline_refactor",
+  "primary_variant": "identity",
+  "wrong_yaw_deg": 45,
+  "cost_margin": 1.0,
+  "segmentation": {
+    "method": "opencv grabCut, rectangle-like mask initialisation",
+    "roi_side_rel": 0.08,
+    "roi_top_rel": 0.08,
+    "roi_bottom_rel": 0.12,
+    "roi_px": 3,
+    "context_rel": 0.5,
+    "context_px": 12,
+    "iterations": 5,
+    "window_rel": 0.25,
+    "window_px": 8
+  },
+  "dont_care": {
+    "dilate_px": 3,
+    "person_diameter_m": 0.5,
+    "person_height_m": 1.75,
+    "causal_occluders": "confirmed tracks of the solver's state after the step of that image, nearer to the camera than the target's estimate",
+    "min_valid_pixels": 30
+  },
+  "edges": {
+    "canny_low": 40,
+    "canny_high": 100,
+    "match_px": 3,
+    "orientation_deg": 25,
+    "sample_step_px": 2
+  },
+  "occlusion_aware_cost": {
+    "moved_edge_px": 2.0,
+    "evaluate_every_images": 5
+  },
+  "sweep": {
+    "objects": ["row_5", "row_2", "row_6", "side_3", "side_1", "back_2"],
+    "step_deg": 5,
+    "every_images": 5,
+    "prominence": 0.5,
+    "true_within_deg": 22.5,
+    "k": [1, 2, 3, 4]
+  },
+  "near_square": {
+    "abs_tau_m": [0.05, 0.10, 0.15],
+    "ratio_tau": [1.10],
+    "cost_tie": [1.0]
+  },
+  "thresholds": {
+    "bad_set_pick_right_min": 0.60,
+    "good_set_pick_wrong_max": 0.05
+  }
+}
