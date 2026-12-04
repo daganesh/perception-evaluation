@@ -5,7 +5,7 @@
   "created": "2026-12-04",
   "parent": "it001_baseline_dev11",
   "hypothesis": "Boxes cut by the image border (slivers) and very small boxes (far objects) carry the largest errors relative to what the fit assumes, yet weigh as much as clean views; down-weighting them lowers position error (row_6 far, row_1 sliver start) and its p95.",
-  "change": "observation_model 'view_quality': sigma of every edge times `cut_scale` for a box within `cut_px` of the image border, and times `small_scale` for a box under `small_px` pixels high. Occlusion flags unchanged.",
+  "change": "observation_model 'view_quality': sigma of every edge times `cut_scale` for a box within `cut_px` of the image border, and times `small_scale` for a box under `small_px` pixels high. Occlusion flags unchanged. Implementation (fixed before the run): 'within cut_px of the border' means an edge of the stored box at a distance of at most 3 px from the image border on any side; 'under small_px high' means ymax - ymin + 1 < 25; a box that is both gets the product (x6). Association, births and reporting are unchanged.",
   "expected_effect": "Position mean and p95 down by about 1 cm; largest on speed_1p5 and noise variants (fewer views each).",
   "interfaces": [
     "observation_model"
@@ -233,5 +233,5 @@
   ],
   "decision_gate": "Run after G1 when c02 shows edges matter for position (CA1). Rebase before approval.",
   "overfitting_risk": "Thresholds in pixels belong to this camera (640x360); express them relative to the image where possible. Few far objects.",
-  "notes": "Strategy not implemented yet. Phase 2: rebased on it001; criteria applied to the 11 dev variants as in docs/experiment-plan.md section 5.1 (fixed before any solution run)."
+  "notes": "Phase 2: rebased on it001; criteria applied to the 11 dev variants as in docs/experiment-plan.md section 5.1 (fixed before any solution run)."
 }

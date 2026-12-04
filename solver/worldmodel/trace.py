@@ -6,7 +6,8 @@ Observes only: nothing here feeds back into the estimate. Line types:
 * ``step``: one image: the detections, association scores and pairs (static and
   person), births, suppressed second boxes, merges, dropped tracks, every fit
   (each start, its minimum and cost, and the start chosen), the state of every
-  track after the step, and the step's wall time in ms;
+  track after the step, and the step's wall time in ms; with an observation model
+  that learns while running, also what it holds after the step;
 * ``snapshot``: an output instant: the ids reported and the wall time in ms;
 * ``footer``: run totals (steps, snapshots, pose lookups without an exact pose).
 
@@ -65,6 +66,10 @@ class Trace:
             'tracks': [_track_state(k) for k in model.tracks],
         }
         self._fits = []
+
+    def annotate(self, **data):
+        """Extra fields on the pending step line (only strategies that have something to say)."""
+        self._pending.update(data)
 
     def end_step(self, ms):
         """Called by the runner after ``step`` with the step's wall time."""

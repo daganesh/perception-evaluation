@@ -5,7 +5,7 @@
   "created": "2026-12-04",
   "parent": "it001_baseline_dev11",
   "hypothesis": "The fixed 5.5% bottom shortfall is the largest single model assumption (removing it from the data doubles position error). Estimating it online from bottom-edge residuals of well-observed, unoccluded, uncut boxes keeps accuracy here and protects against a detector without it.",
-  "change": "observation_model 'online_shortfall': the shortfall used in prediction is a running estimate from confirmed tracks (at least `min_boxes` clean boxes over `min_tracks` tracks), shrunk towards 0.055 with weight `prior_boxes`.",
+  "change": "observation_model 'online_shortfall': the shortfall used in prediction is a running estimate from confirmed tracks (at least `min_boxes` clean boxes over `min_tracks` tracks), shrunk towards 0.055 with weight `prior_boxes`. Implementation (fixed before the run): after every step, over the stored boxes of all confirmed static tracks, a box is clean if no edge was flagged occluded, no edge is within 3 px of the image border and the track's current prism projects inside the image at top and bottom; its shortfall is (projected silhouette bottom - box bottom) / projected silhouette height. With at least 30 clean boxes on at least 3 tracks the shortfall used from the next step on (fit and association) is (n * median + 50 * 0.055) / (n + 50), else 0.055; no clipping. Recomputed from the current fits at every step, so causal. The residuals are taken against fits that already use the current estimate, so the fit can absorb part of the true shortfall and the estimate is expected to move only part of the way.",
   "expected_effect": "no_bottom_bias position mean from 0.223 m towards 0.12 m; other variants unchanged within 5 mm.",
   "interfaces": [
     "observation_model"
@@ -244,5 +244,5 @@
   ],
   "decision_gate": "Priority rises if c04 CA1 holds (the model, not the inputs, limits position).",
   "overfitting_risk": "no_bottom_bias is our own perturbation built on the same 5.5% assumption; the estimate may drift with occlusion. The hidden recordings probably share the detector, so the gain there may be nil; the value is robustness.",
-  "notes": "The shrink must enter the projection used by the fit, so the seam may need to return the shrink too (contract change, see docs/architecture.md). Phase 2: rebased on it001; criteria applied to the 11 dev variants as in docs/experiment-plan.md section 5.1 (fixed before any solution run)."
+  "notes": "The shrink must enter the projection used by the fit, so the seam may need to return the shrink too (contract change: observation_model.shrink and update, docs/architecture.md). Phase 2: rebased on it001; criteria applied to the 11 dev variants as in docs/experiment-plan.md section 5.1 (fixed before any solution run)."
 }

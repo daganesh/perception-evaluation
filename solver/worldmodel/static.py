@@ -56,7 +56,7 @@ class StaticTrack:
     def predict(self, pose):
         ring, h = ring_of(self.cls, self.p)
         Rcw, tcw = self.cam.cam_from_world(pose)
-        return self.cam.project_prism(Rcw, tcw, ring, h, self.cfg['shrink'])[0]
+        return self.cam.project_prism(Rcw, tcw, ring, h, self.model.seams['observation_model'].shrink())[0]
 
     def add(self, pose, box, flags, t, confidence):
         self.obs.append(Observation(np.array(pose), np.array(box, float), np.array(flags, bool), t, confidence))
@@ -74,7 +74,9 @@ class StaticTrack:
         boxes = np.array([o[1] for o in obs])
         flags = np.array([o[2] for o in obs])
         Rcw, tcw = self.cam.cam_from_world(poses)
-        sig = self.model.seams['observation_model'].sigmas(boxes, flags, np.array([o[4] for o in obs], float))
+        obs_model = self.model.seams['observation_model']
+        sig = obs_model.sigmas(boxes, flags, np.array([o[4] for o in obs], float), self.cam)
+        shrink = obs_model.shrink()
         sign = np.array([1.0, 1.0, -1.0, -1.0])   # inward direction of each edge
         pr = self.prior
         drum = self.cls == 'drum'
@@ -82,7 +84,7 @@ class StaticTrack:
 
         def res(p):
             ring, h = ring_of(self.cls, p)
-            pred = self.cam.project_prism(Rcw, tcw, ring, h, cfg['shrink'])
+            pred = self.cam.project_prism(Rcw, tcw, ring, h, shrink)
             r = (pred - boxes) / sig
             r = np.where(np.isnan(r), 5.0, r)
             # one-sided where the edge may be hidden: the model may reach further out

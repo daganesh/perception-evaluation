@@ -1,11 +1,11 @@
 {
   "name": "it030_report_person_three_boxes",
-  "status": "planned",
+  "status": "ready",
   "decision": null,
   "created": "2026-12-04",
   "parent": "it001_baseline_dev11",
   "hypothesis": "The second person is two false person boxes 0.2 s apart (traced, docs/variants.md section 8); reporting a new person only after three boxes within `window_s` removes it at the cost of reporting a real new person about one image later.",
-  "change": "reporting 'person_min_boxes': an unconfirmed person track is reported once it has `min_boxes` boxes within `window_s` s; static objects keep the baseline rule.",
+  "change": "reporting 'person_min_boxes': an unconfirmed person track is reported once it has `min_boxes` boxes within `window_s` s; static objects keep the baseline rule. Implementation (fixed before the run): the baseline's two-box rule and one-confident-box rule are both replaced for an unconfirmed person track; it is reported from the moment any `min_boxes` of its boxes fell within `window_s` s and stays reported; a confirmed track is reported as in the baseline.",
   "expected_effect": "Extra-person images from 53 (sum over variants) to near 0; person missing images +1 on variants that start with the person in view.",
   "interfaces": [
     "reporting"
@@ -204,5 +204,5 @@
   ],
   "decision_gate": "Run when c01 CA1 confirms the cause. If DA2 fails (real person too late), run it031 instead.",
   "overfitting_risk": "One real person in the scene: the cost for a second real person is not measured. Needs a generated scene with two people before any claim.",
-  "notes": "Strategy not implemented yet. Phase 2: rebased on it001; criteria applied to the 11 dev variants as in docs/experiment-plan.md section 5.1 (fixed before any solution run)."
+  "notes": "Phase 2: rebased on it001; criteria applied to the 11 dev variants as in docs/experiment-plan.md section 5.1 (fixed before any solution run)."
 }
