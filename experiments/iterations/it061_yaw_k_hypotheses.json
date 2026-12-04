@@ -1,0 +1,252 @@
+{
+ "name": "it061_yaw_k_hypotheses",
+ "status": "planned",
+ "decision": null,
+ "created": "2026-12-05",
+ "parent": "it060_obs_predicted_occlusion",
+ "hypothesis": "Revision of it010 (left unchanged). Two hypotheses are enough: offline the true orientation was among the two cheapest minima of a full yaw sweep at 97% of instants (99% at 45 deg), a third minimum existed at about half of them and almost never held the truth, and the pair \"within 45 deg of the current long axis / of its perpendicular\" contained exactly one right candidate on all 1057 object-images. K = 2 as that pair, each confined to its sector and warm-started from itself, keeps both alive at every box; switching on recent-box evidence with hysteresis shortens wrong episodes where newer views separate them. Near ties (row_6, side_3, side_1: median cost gap between the two cheapest minima <= 0.1) are not expected to be resolved by any K.",
+ "change": "start_generation 'sector_pair': on every box two bounded fits, long axis within `half_width_deg` of the current hypothesis axis and of its perpendicular, each started from its own last minimum (plus the baseline's fan while young or border-cut). yaw_selection 'evidence_hysteresis' as in it010: switch when the box cost of the newest `window` boxes favours the other by more than `switch_evidence`, then hold for `hold_boxes` boxes. No third hypothesis; image scores are not used.",
+ "expected_effect": "Wrong-yaw share down, mostly on row_5 and row_2 episodes; near ties unchanged; flips not up. Offline headroom is modest: before occlusion prediction, the newest 20 boxes favoured the right orientation by more than 2 on 17% of wrong-yaw object-images.",
+ "interfaces": [
+  "start_generation",
+  "yaw_selection"
+ ],
+ "inputs": {
+  "set": "dev"
+ },
+ "solver": "solver/solve.py",
+ "settings": {
+  "params": {
+   "px_sigma": 1.0,
+   "rel_sigma": 0.05,
+   "shrink": [
+    0.0,
+    0.0,
+    0.0,
+    0.055
+   ],
+   "f_scale": 2.0,
+   "yaw_sigma": 0.6,
+   "multistart_hits": 6,
+   "flip_every": 2,
+   "switch_margin": 1.0,
+   "snap_start": true,
+   "max_obs": 300,
+   "occ_margin_px": 2.0,
+   "occ_margin_rel": 0.06,
+   "occ_frac": 0.8,
+   "occ_frac_side": 0.6,
+   "gate": 0.25,
+   "gate_young": 0.12,
+   "young_hits": 10,
+   "confirm_hits": 3,
+   "tentative_ttl": 6,
+   "report_hits": 2,
+   "report_conf": 0.8,
+   "dup_iou": 0.5,
+   "merge_dist": 0.5,
+   "person_acc": 0.5,
+   "person_shoulder": 1.4,
+   "person_cut_sigma": 1.5,
+   "person_coast": 0.5,
+   "person_chi2": 16.0,
+   "person_slack": 0.3,
+   "person_gate": 1.0,
+   "person_fresh": 1.0,
+   "person_return_hits": 3,
+   "person_return_s": 0.6,
+   "person_confirm": 4,
+   "person_merge": 1.0
+  },
+  "priors": {
+   "pallet": {
+    "l": [
+     1.08,
+     0.2
+    ],
+    "w": [
+     1.08,
+     0.2
+    ],
+    "h": [
+     0.8,
+     0.35
+    ]
+   },
+   "container": {
+    "l": [
+     1.2,
+     0.05
+    ],
+    "w": [
+     1.0,
+     0.05
+    ],
+    "h": [
+     0.77,
+     0.2
+    ]
+   },
+   "case": {
+    "l": [
+     0.7,
+     0.12
+    ],
+    "w": [
+     0.43,
+     0.05
+    ],
+    "h": [
+     0.31,
+     0.08
+    ]
+   },
+   "drum": {
+    "l": [
+     0.6,
+     0.07
+    ],
+    "w": [
+     0.6,
+     0.07
+    ],
+    "h": [
+     0.9,
+     0.15
+    ]
+   }
+  },
+  "algorithms": {
+   "observation_model": {
+    "name": "predicted_occlusion",
+    "params": {
+     "moved_edge_px": 2.0,
+     "person_diameter_m": 0.5,
+     "person_height_m": 1.75
+    }
+   },
+   "static_association": {
+    "name": "baseline",
+    "params": {}
+   },
+   "start_generation": {
+    "name": "sector_pair",
+    "params": {
+     "half_width_deg": 45.0
+    }
+   },
+   "yaw_selection": {
+    "name": "evidence_hysteresis",
+    "params": {
+     "window": 20,
+     "switch_evidence": 2.0,
+     "hold_boxes": 5
+    }
+   },
+   "person_measurement": {
+    "name": "baseline",
+    "params": {}
+   },
+   "person_tracks": {
+    "name": "baseline",
+    "params": {}
+   },
+   "reporting": {
+    "name": "baseline",
+    "params": {}
+   }
+  }
+ },
+ "acceptance": [
+  {
+   "id": "KA1",
+   "text": "Wrong-yaw share (all images, over 45 deg) falls by at least 0.02 on the mean over the 8 dev variants.",
+   "metric": "af_yaw45_share",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "max_delta": -0.02
+  },
+  {
+   "id": "KA2",
+   "text": "Wrong-yaw object-images do not rise on at least 7 of 8 variants.",
+   "metric": "af_wrong_yaw_images",
+   "variants": "dev",
+   "aggregate": "each",
+   "against": "parent",
+   "max_delta": 0,
+   "min_count": 7
+  },
+  {
+   "id": "KA3",
+   "text": "Not worse on any of the three noise seeds.",
+   "metric": "af_yaw45_share",
+   "variants": "noise",
+   "aggregate": "each",
+   "against": "parent",
+   "max_delta": 0.0
+  },
+  {
+   "id": "KA4",
+   "text": "Yaw flips not up by more than 10% of 104 (10) in total over variants.",
+   "metric": "af_yaw_flips",
+   "variants": "dev",
+   "aggregate": "sum",
+   "against": "parent",
+   "max_delta": 10
+  },
+  {
+   "id": "KA5",
+   "text": "No object gains more than 10 wrong-yaw images or 5 cm of mean position error on any variant.",
+   "check": "object_regressions",
+   "against": "parent",
+   "max_yaw_images": 10,
+   "max_pos_m": 0.05
+  },
+  {
+   "id": "KA6",
+   "text": "In-view position mean (official) not worse by more than 5 mm on the mean over variants.",
+   "metric": "off_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "max_delta": 0.005
+  }
+ ],
+ "rejection": [
+  {
+   "id": "KR1",
+   "text": "Wrong-yaw share worse by more than 0.01 on the mean over variants.",
+   "metric": "af_yaw45_share",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "min_delta": 0.01
+  },
+  {
+   "id": "KR2",
+   "text": "A wrong-yaw episode 30 or more images longer on any variant (a wrong yaw locked in).",
+   "metric": "af_wrong_yaw_longest",
+   "variants": "dev",
+   "aggregate": "any",
+   "against": "parent",
+   "min_delta": 30
+  },
+  {
+   "id": "KR3",
+   "text": "In-view position mean worse by more than 1 cm on the mean over variants.",
+   "metric": "off_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "min_delta": 0.01
+  }
+ ],
+ "depends_on": [
+  "it000_baseline_refactor",
+  "it060_obs_predicted_occlusion"
+ ],
+ "decision_gate": "Run only after it060 is decided. If it060 is rejected, rebase on the latest accepted iteration (settings observation_model back to that parent) before approval. Replaces it010 if approved; do not run both. window / switch_evidence / hold_boxes are it010's values; at most one pre-declared follow-up (window 10 / 40) if KA1 fails by less than 0.01.",
+ "overfitting_risk": "Most wrong-yaw images are one object (row_5). The K = 2 evidence comes from one variant (identity) of one recording.",
+ "notes": "Strategies not implemented yet: the runner refuses until they are. Differences to it010: hypotheses are bounded sector fits with their own warm starts instead of an extra unbounded quarter-turned start; parent is it060; flip criterion added."
+}
