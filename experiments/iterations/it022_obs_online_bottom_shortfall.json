@@ -1,7 +1,7 @@
 {
   "name": "it022_obs_online_bottom_shortfall",
-  "status": "ready",
-  "decision": null,
+  "status": "done",
+  "decision": "rejected",
   "created": "2026-12-04",
   "parent": "it001_baseline_dev11",
   "hypothesis": "The fixed 5.5% bottom shortfall is the largest single model assumption (removing it from the data doubles position error). Estimating it online from bottom-edge residuals of well-observed, unoccluded, uncut boxes keeps accuracy here and protects against a detector without it.",
