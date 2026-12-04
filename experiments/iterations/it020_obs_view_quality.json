@@ -1,7 +1,7 @@
 {
   "name": "it020_obs_view_quality",
-  "status": "ready",
-  "decision": null,
+  "status": "done",
+  "decision": "inconclusive",
   "created": "2026-12-04",
   "parent": "it001_baseline_dev11",
   "hypothesis": "Boxes cut by the image border (slivers) and very small boxes (far objects) carry the largest errors relative to what the fit assumes, yet weigh as much as clean views; down-weighting them lowers position error (row_6 far, row_1 sliver start) and its p95.",

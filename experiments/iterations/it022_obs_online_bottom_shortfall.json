@@ -1,6 +1,6 @@
 {
   "name": "it022_obs_online_bottom_shortfall",
-  "status": "planned",
+  "status": "ready",
   "decision": null,
   "created": "2026-12-04",
   "parent": "it001_baseline_dev11",
