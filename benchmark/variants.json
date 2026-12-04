@@ -68,6 +68,39 @@
       ]
     },
     {
+      "name": "noise_s3",
+      "description": "As noise_s0, seed 3.",
+      "group": "noise",
+      "segments": [[0, 150]],
+      "seed": 3,
+      "perturbations": [
+        {"type": "drop", "probability": 0.3},
+        {"type": "edge_jitter", "sigma_rel": 0.05}
+      ]
+    },
+    {
+      "name": "noise_s4",
+      "description": "As noise_s0, seed 4.",
+      "group": "noise",
+      "segments": [[0, 150]],
+      "seed": 4,
+      "perturbations": [
+        {"type": "drop", "probability": 0.3},
+        {"type": "edge_jitter", "sigma_rel": 0.05}
+      ]
+    },
+    {
+      "name": "noise_s5",
+      "description": "As noise_s0, seed 5.",
+      "group": "noise",
+      "segments": [[0, 150]],
+      "seed": 5,
+      "perturbations": [
+        {"type": "drop", "probability": 0.3},
+        {"type": "edge_jitter", "sigma_rel": 0.05}
+      ]
+    },
+    {
       "name": "no_bottom_bias",
       "description": "Bottom edges moved down to remove an assumed 5.5% bottom-edge shortfall of the detector.",
       "segments": [[0, 150]],

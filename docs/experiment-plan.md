@@ -78,7 +78,7 @@ iteration (`new_iteration.py` copies the parent's settings), and its criteria st
 | 7 | `it010_yaw_two_hypotheses` | Whole-history cost hides newer, informative views; keep both quarter-turn hypotheses and switch on recent evidence with hysteresis | quarter-turn start every box; switch on the newest 20 boxes' cost difference > 2, hold 5 boxes | start_generation, yaw_selection | c02, it011a/b |
 | 8 | `it020_obs_view_quality` | Border slivers and tiny boxes weigh too much | sigma x3 within 3 px of the border, x2 under 25 px high | observation_model | c02 CA1 |
 | 9 | `it022_obs_online_bottom_shortfall` | The fixed 5.5% shortfall is the largest model assumption | running estimate from clean boxes, shrunk to 0.055 | observation_model | c04 CA1 raises priority |
-| 10 | `it021_obs_confidence_weight` | Low-confidence boxes are poorer | sigma / confidence | observation_model | c01 CA3, else skipped |
+| 10 | `it021_obs_confidence_weight` | Low-confidence boxes are poorer | sigma / confidence | observation_model | c01 CA3 failed: **dropped**, never run |
 | 11 | `it030_report_person_three_boxes` | The phantom person is two false boxes (traced) | new person reported after 3 boxes in 0.5 s | reporting | c01 CA1 |
 | 12 | `it031_person_suppress_near_tracked` | The false person boxes lie near the tracked person | unmatched person box within 1.5 m of a matched person is a second box | person_tracks | only if it030 delays the real person (DA2) |
 | 13 | `it050_report_no_instant_cut_box` | A confident first box cut by the border is a sliver: ghost or > 1 m off | no instant report for a border box | reporting | after 11 |
@@ -129,6 +129,33 @@ increase of missed, false-positive or duplicate objects, missing person images, 
 decrease of out-of-view objects or person kept or contained; out-of-view position worse by > 1 cm. A
 guardrail regression blocks acceptance unless the definition lists it in `guardrail_exceptions` before
 the run (none do).
+
+### 5.1 Applying the criteria to 11 development variants (phase 2)
+
+Fixed and committed **before any phase 2 run**. Phase 2 adds `noise_s3`, `noise_s4` and `noise_s5`
+(the recipe of `noise_s0..s2`), so there are 11 development variants and 6 noise seeds. `it001_baseline_dev11`
+is the baseline and first parent. Criteria keep their wording and thresholds, read as follows.
+
+| Kind of criterion | Over 8 variants | Over 11 variants |
+|---|---|---|
+| "mean over the dev variants" (YA1, YA6, YR1, YR3, PA1, PA4, PA6, PR2, DA3) | mean of 8 | mean of all 11 (same threshold) |
+| "each noise seed" / "any noise seed" (YA3, PA3) | 3 seeds | all 6 |
+| "on >= 7 of 8" (YA2) | 7 | 10 (7 x 11/8 = 9.6, rounded up) |
+| "on >= 6 of 8" (PA2) | 6 | 9 (6 x 11/8 = 8.25, rounded up) |
+| `it022` PA1, "the 7 others" | 7 | the 10 variants other than `no_bottom_bias` |
+| extra-person images in total (DA1) | <= 5 | <= 7 (5 x 11/8 = 6.9, rounded up) |
+| static false positives in total (it050, it051) | -7 or more | -10 or more (7 x 11/8 = 9.6, rounded up) |
+| per variant or per object (DA2, DR1, DR2, PA5, PR1, PA7, YA4, YA5, YR2, person and ghost per-variant limits) | each variant | each of the 11, same threshold |
+| guardrails | vs parent and baseline | the same, vs the 11-variant parent and `it001` |
+
+Known tension, noted before running and **not** resolved by changing anything: `it030` predicts that a real
+person is reported about one image later (DA2 allows 2), while the guardrail on `af_person_images_missing`
+has no tolerance and `it030` lists no exception. So it can meet its criteria and still be blocked.
+
+Acceptance under gate G2 in phase 2: an iteration is `accepted` only if `compare.py` says "meets acceptance
+criteria, no guardrail regression"; "meets rejection criteria" is `rejected`; anything else is
+`inconclusive` and leaves the parent unchanged. `it021` is dropped (status `dropped`; the runner refuses it).
+`solver/settings.json` is not changed by an acceptance (gate G3, the owner's call).
 
 ### Decision gates
 

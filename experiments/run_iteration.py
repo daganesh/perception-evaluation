@@ -25,7 +25,8 @@ and the compact result experiments/results/<name>.json (committed).
 
 ``--variants`` runs a subset as a partial run under experiments/runs/_partial/;
 partial runs are never recorded as results. Held-out variants are never run.
-Status ``planned`` is refused: the owner approves an iteration by setting ``ready``.
+Status ``planned`` is refused (the owner approves an iteration by setting ``ready``),
+and so is ``dropped``.
 """
 from __future__ import annotations
 
@@ -192,6 +193,8 @@ def compact(name: str, result: dict, spec: dict, build: dict, digests: dict) -> 
 
 def prepare(definition_path: Path, partial: bool, allow_dirty: bool) -> tuple[dict, Path]:
     d = iterations.load(definition_path)
+    if d['status'] == 'dropped':
+        raise Refused(f'{d["name"]} is dropped and is not run')
     if d['status'] == 'planned':
         raise Refused(f'{d["name"]} is planned, not approved: set "status": "ready" after review')
     try:

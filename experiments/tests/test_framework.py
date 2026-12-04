@@ -66,7 +66,7 @@ class Definitions(unittest.TestCase):
 
     def test_runnable_definitions_name_implemented_strategies(self):
         for name, d in iterations.all_definitions().items():
-            if d['status'] != 'planned':
+            if d['status'] not in ('planned', 'dropped'):
                 with self.subTest(iteration=name):
                     seams.build(d['settings']['algorithms'], dict(d['settings']['params']))
 
@@ -110,6 +110,12 @@ class Runner(unittest.TestCase):
     def test_refuses_planned(self):
         with self.assertRaises(run_iteration.Refused):
             run_iteration.prepare(self.planned, partial=False, allow_dirty=True)
+
+    def test_refuses_dropped(self):
+        d = json.loads(self.definition.read_text())
+        self.definition.write_text(json.dumps({**d, 'status': 'dropped'}))
+        with self.assertRaises(run_iteration.Refused):
+            run_iteration.prepare(self.definition, partial=False, allow_dirty=True)
 
     def test_refuses_an_existing_folder(self):
         _, out = run_iteration.prepare(self.definition, partial=False, allow_dirty=True)
@@ -221,6 +227,18 @@ class Compare(unittest.TestCase):
         improved = {'id': 'I', 'text': '', 'check': 'objects_improved', 'min_objects': 2, 'min_yaw_images': 10}
         self.assertTrue(compare.evaluate(improved, this, refs)['holds'])
         self.assertFalse(compare.evaluate({**improved, 'min_objects': 3}, this, refs)['holds'])
+
+    def test_metrics_reproduced(self):
+        base = fake_record('it000_baseline_refactor')
+        this = fake_record('zz_this', 'it000_baseline_refactor')
+        crit = {'id': 'R', 'text': '', 'check': 'metrics_reproduced'}
+        this['variants']['loop']['metrics']['time_official_s'] = 1.0       # run time does not count
+        this['variants']['noise_s3'] = copy.deepcopy(this['variants']['noise_s0'])     # not shared
+        self.assertTrue(compare.evaluate(crit, this, {'parent': base})['holds'])
+        this['variants']['loop']['metrics']['off_pos_mean'] += 0.001
+        result = compare.evaluate(crit, this, {'parent': base})
+        self.assertFalse(result['holds'])
+        self.assertIn('loop/off_pos_mean', result['detail'])
 
     def test_markdown_renders(self):
         base = fake_record('it000_baseline_refactor')

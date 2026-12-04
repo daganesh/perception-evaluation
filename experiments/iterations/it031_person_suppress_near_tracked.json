@@ -3,7 +3,7 @@
   "status": "planned",
   "decision": null,
   "created": "2026-12-04",
-  "parent": "it000_baseline_refactor",
+  "parent": "it001_baseline_dev11",
   "hypothesis": "The false person boxes lie near the real, tracked person; a person box left unmatched within `near_m` of a person matched in the same image is a second box on that person, not a new one.",
   "change": "person_tracks 'suppress_near_tracked': after association, mark unmatched person boxes whose floor point lies within `near_m` of a track matched in this image as used (no birth).",
   "expected_effect": "Extra-person images near 0 with no delay for a lone new person.",
@@ -151,12 +151,12 @@
   "acceptance": [
     {
       "id": "DA1",
-      "text": "Images with an extra person: at most 5 over all dev variants together (baseline 53).",
+      "text": "Images with an extra person: at most 7 over the 11 dev variants together (5 over 8, scaled by 11/8 and rounded up).",
       "metric": "af_person_images_extra",
       "variants": "dev",
       "aggregate": "sum",
       "against": "absolute",
-      "max": 5
+      "max": 7
     },
     {
       "id": "DA2",
@@ -198,10 +198,10 @@
     }
   ],
   "depends_on": [
-    "it000_baseline_refactor",
+    "it001_baseline_dev11",
     "it030_report_person_three_boxes"
   ],
   "decision_gate": "Only if it030 fails DA2, or the trace shows the false boxes are near the real person (check first, from the it000 trace).",
   "overfitting_risk": "Two real people walking together would be merged; untested without a two-person scene.",
-  "notes": "Strategy not implemented yet."
+  "notes": "Strategy not implemented yet. Phase 2: rebased on it001; criteria applied to the 11 dev variants as in docs/experiment-plan.md section 5.1 (fixed before any solution run)."
 }

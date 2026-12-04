@@ -3,7 +3,7 @@
   "status": "planned",
   "decision": null,
   "created": "2026-12-04",
-  "parent": "it000_baseline_refactor",
+  "parent": "it001_baseline_dev11",
   "hypothesis": "The fixed 5.5% bottom shortfall is the largest single model assumption (removing it from the data doubles position error). Estimating it online from bottom-edge residuals of well-observed, unoccluded, uncut boxes keeps accuracy here and protects against a detector without it.",
   "change": "observation_model 'online_shortfall': the shortfall used in prediction is a running estimate from confirmed tracks (at least `min_boxes` clean boxes over `min_tracks` tracks), shrunk towards 0.055 with weight `prior_boxes`.",
   "expected_effect": "no_bottom_bias position mean from 0.223 m towards 0.12 m; other variants unchanged within 5 mm.",
@@ -153,7 +153,7 @@
   "acceptance": [
     {
       "id": "PA1",
-      "text": "Other variants not worse: official position mean within 5 mm on the mean of the 7 others.",
+      "text": "Other variants not worse: official position mean within 5 mm on the mean of the 10 others.",
       "metric": "off_pos_mean",
       "variants": [
         "identity",
@@ -162,7 +162,10 @@
         "later_start_a",
         "noise_s0",
         "noise_s1",
-        "noise_s2"
+        "noise_s2",
+        "noise_s3",
+        "noise_s4",
+        "noise_s5"
       ],
       "aggregate": "mean",
       "against": "parent",
@@ -170,7 +173,7 @@
     },
     {
       "id": "PA3",
-      "text": "Not worse on any noise seed (seed spread of the baseline: 0.013 m).",
+      "text": "Not worse on any of the six noise seeds.",
       "metric": "af_pos_mean",
       "variants": "noise",
       "aggregate": "each",
@@ -236,10 +239,10 @@
     }
   ],
   "depends_on": [
-    "it000_baseline_refactor",
+    "it001_baseline_dev11",
     "c04_ceiling_all_three"
   ],
   "decision_gate": "Priority rises if c04 CA1 holds (the model, not the inputs, limits position).",
   "overfitting_risk": "no_bottom_bias is our own perturbation built on the same 5.5% assumption; the estimate may drift with occlusion. The hidden recordings probably share the detector, so the gain there may be nil; the value is robustness.",
-  "notes": "The shrink must enter the projection used by the fit, so the seam may need to return the shrink too (contract change, see docs/architecture.md)."
+  "notes": "The shrink must enter the projection used by the fit, so the seam may need to return the shrink too (contract change, see docs/architecture.md). Phase 2: rebased on it001; criteria applied to the 11 dev variants as in docs/experiment-plan.md section 5.1 (fixed before any solution run)."
 }

@@ -18,7 +18,7 @@ DEFINITIONS = REPO / 'experiments' / 'iterations'
 RESULTS = REPO / 'experiments' / 'results'
 RUNS = REPO / 'experiments' / 'runs'
 
-STATUSES = ('planned', 'ready', 'done')
+STATUSES = ('planned', 'ready', 'done', 'dropped')
 DECISIONS = (None, 'accepted', 'rejected', 'inconclusive')
 INPUT_SETS = ('dev', 'ceiling')
 NAME = re.compile(r'^[a-z][a-z0-9_]*$')
@@ -29,7 +29,8 @@ CRITERION_KEYS = {'id', 'text', 'metric', 'variants', 'aggregate', 'against', 'm
                   'min_count'}
 CHECK_KEYS = {'id', 'text', 'check', 'against', 'max_yaw_images', 'max_pos_m', 'min_objects', 'min_yaw_images',
               'min_pos_m'}
-CHECKS = ('reproduction_passed', 'identity_validation_passed', 'object_regressions', 'objects_improved')
+CHECKS = ('reproduction_passed', 'identity_validation_passed', 'metrics_reproduced', 'object_regressions',
+          'objects_improved')
 AGGREGATES = ('each', 'any', 'mean', 'sum', 'max', 'min')
 
 

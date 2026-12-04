@@ -1,6 +1,6 @@
 {
   "name": "it021_obs_confidence_weight",
-  "status": "planned",
+  "status": "dropped",
   "decision": null,
   "created": "2026-12-04",
   "parent": "it000_baseline_refactor",
@@ -230,5 +230,5 @@
   ],
   "decision_gate": "Skipped if c01 shows false boxes are not material for position (CA3 fails).",
   "overfitting_risk": "The detector's confidence model is synthetic and the same in every variant: the hidden recordings use the same contract, but a real detector's calibration would differ.",
-  "notes": "Strategy not implemented yet."
+  "notes": "Strategy not implemented yet. Dropped: gate G1 (c01 CA2 and CA3 fail, so this iteration's own gate says skip); the owner approved phase 2 without it. Never run."
 }

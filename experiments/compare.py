@@ -7,7 +7,8 @@
 ITERATION, --parent and --baseline are iteration names (read from
 experiments/results/<name>.json) or paths to a result or a run's summary.json.
 The parent defaults to the iteration's own, the baseline to it000_baseline_refactor
-(byte-identical to baseline/solve.py). A ceiling variant (``<base>__<oracle>``) is
+(byte-identical to baseline/solve.py), or to it001_baseline_dev11 (the same settings)
+if the iteration has variants that it000 did not run. A ceiling variant (``<base>__<oracle>``) is
 compared with its base variant.
 
 Reports, for both metric sets: the iteration's pre-registered acceptance and
@@ -28,6 +29,7 @@ import iterations  # noqa: E402
 from metrics import GUARDRAILS, METRICS, aggregate, worse  # noqa: E402
 
 BASELINE = 'it000_baseline_refactor'
+BASELINE_DEV11 = 'it001_baseline_dev11'    # the same settings on all 11 dev variants
 HEADLINE = ['off_pos_mean', 'off_pos_p95', 'off_yaw_mean', 'af_pos_mean', 'af_yaw45_share', 'af_yaw_flips',
             'af_wrong_yaw_longest', 'af_person_images_extra', 'off_fp', 'af_static_fp', 'af_static_missed',
             'af_id_switches', 'time_official_s']
@@ -129,6 +131,8 @@ def check(c: dict, this: dict, refs: dict) -> dict:
     ref = refs.get(c.get('against', 'parent'))
     if ref is None:
         return {'holds': None, 'detail': f'no {c.get("against", "parent")} result'}
+    if kind == 'metrics_reproduced':
+        return reproduced(this, ref)
     changes = []
     for name, rv in pair(this, ref).items():
         if rv is None:
@@ -147,6 +151,27 @@ def check(c: dict, this: dict, refs: dict) -> dict:
                        if dy <= -c.get('min_yaw_images', 10) or dp <= -c.get('min_pos_m', 1e9)})
         return {'holds': len(good) >= c.get('min_objects', 2), 'detail': f'improved: {", ".join(good) or "none"}'}
     raise ValueError(f'unknown check {kind!r}')
+
+
+def reproduced(this: dict, ref: dict) -> dict:
+    """Whether every variant present in both records the same results (run times apart)."""
+    shared = [n for n in this['variants'] if n in ref['variants']]
+    differing = []
+    for name in shared:
+        a, b = this['variants'][name], ref['variants'][name]
+        differing += [f'{name}/{m}' for m, (_, group, _) in METRICS.items()
+                      if group != 'time' and a['metrics'].get(m) != b['metrics'].get(m)]
+        differing += [f'{name}/{k}' for k in ('input_sha256', 'objects', 'episodes', 'yaw_flip_events',
+                                              'id_switch_events', 'official_never_found')
+                      if a.get(k) != b.get(k)]
+    detail = f'{len(shared)} shared variants: ' + ('; '.join(differing[:20]) or 'every record equal')
+    return {'holds': bool(shared) and not differing, 'detail': detail}
+
+
+def default_baseline(this: dict) -> str:
+    old = iterations.result(BASELINE) or {'variants': {}}
+    new = any(v.get('base_variant', n) not in old['variants'] for n, v in this['variants'].items())
+    return BASELINE_DEV11 if new and iterations.result(BASELINE_DEV11) else BASELINE
 
 
 def fmt(v) -> str:
@@ -301,7 +326,8 @@ def markdown(this: dict, parent: dict | None, baseline: dict | None, c: dict, de
         L.append(f'| {name} | ' + ' | '.join(cells) + ' |')
     L.append('')
     if c['seed_spread_baseline']:
-        L.append('Seed spread of the baseline over noise_s0-s2 (max - min), a rough noise band: ' +
+        L.append(f'Seed spread of the baseline over its {len(select_variants(baseline, "noise"))} noise seeds (max - min), '
+                 'a rough noise band: ' +
                  ', '.join(f'{m} {fmt(v)}' for m, v in c['seed_spread_baseline'].items()) + '\n')
     L.append('## Accuracy worse than parent (any amount)\n')
     if c['accuracy_worse_than_parent']:
@@ -361,7 +387,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('iteration')
     ap.add_argument('--parent')
-    ap.add_argument('--baseline', default=BASELINE)
+    ap.add_argument('--baseline')
     ap.add_argument('--detail', action='store_true', help='every metric of every variant')
     ap.add_argument('--json', type=Path, help='write the structured comparison here')
     ap.add_argument('--out', type=Path, help='write the Markdown here instead of printing it')
@@ -369,7 +395,8 @@ def main(argv=None) -> int:
     this = load(args.iteration)
     parent_name = args.parent or this.get('parent')
     parent = load(parent_name) if parent_name else None
-    baseline = load(args.baseline) if args.baseline and args.baseline != this['iteration'] else None
+    baseline_name = args.baseline or default_baseline(this)
+    baseline = load(baseline_name) if baseline_name != this['iteration'] else None
     c = compare(this, parent, baseline)
     text = markdown(this, parent, baseline, c, args.detail)
     if args.out:
