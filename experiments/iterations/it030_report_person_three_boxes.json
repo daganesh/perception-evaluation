@@ -1,7 +1,7 @@
 {
   "name": "it030_report_person_three_boxes",
-  "status": "ready",
-  "decision": null,
+  "status": "done",
+  "decision": "rejected",
   "created": "2026-12-04",
   "parent": "it001_baseline_dev11",
   "hypothesis": "The second person is two false person boxes 0.2 s apart (traced, docs/variants.md section 8); reporting a new person only after three boxes within `window_s` removes it at the cost of reporting a real new person about one image later.",
