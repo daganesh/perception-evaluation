@@ -1,0 +1,3 @@
+# Analysis only (experiments/image_feasibility); not a dependency of the solver.
+-r ../../requirements.txt
+opencv-python-headless==5.1.0.95

@@ -34,6 +34,16 @@
     "moved_edge_px": 2.0,
     "evaluate_every_images": 5
   },
+  "contour_fit": {
+    "added_after": "S1-S6 results were seen; exploratory",
+    "sigma_px": 2.0,
+    "observed_points": 40,
+    "predicted_points": 32,
+    "truncate_px": 8.0,
+    "max_views": 30,
+    "weight_per_view_in_edges": 4,
+    "evaluate_every_images": 10
+  },
   "sweep": {
     "objects": ["row_5", "row_2", "row_6", "side_3", "side_1", "back_2"],
     "step_deg": 5,

@@ -50,3 +50,8 @@ to those images.
 
 **Questions (c), (d), (e)** are descriptive; their settings (yaw grid, prominence, what counts as the
 true minimum, near-square null policies) are fixed in `params.json`.
+
+**Added after S1-S6 had been seen (exploratory, parameters committed before running):** `F1`, the
+box fit plus a silhouette-contour term, and `F2`, the contour term and priors alone, as fit losses
+for the two candidates (causal don't-care; at most 30 views; every tenth image). Same image sets,
+restricted to those images.
