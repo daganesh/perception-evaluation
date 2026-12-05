@@ -403,3 +403,62 @@ camera's):
   declared and run as its own iteration; its ceiling is the tenth above. An analytic Jacobian removes the
   per-parameter cost that freezing saves and applies to every path, including the young tracks that are
   now the largest share.
+
+## 9. Towards an average of 10 Hz (defined before implementing or measuring)
+
+Owner's goal: an **average** step of 100 ms or less in `--rt`, with some loss of accuracy tolerated.
+Starting point (section 5, one-job paired repeat on this machine): mean step 189 ms (per variant 158 to
+234 ms), median 142 ms; the default's mean is 409 ms.
+
+**Target T.** Mean step time at most 100 ms, as the mean over the 11 development variants of each
+variant's mean step time, in a one-job paired repeat on this machine (`experiments/repeat_step_time.py`,
+read by `experiments/rt_report.py`). It is a wall-time target, so it is machine-dependent by nature; the
+deterministic counts are reported next to it. The tail (p95, largest step) is reported, not targeted.
+
+**Accuracy budget for the whole push, against the default (`it001` on this machine):** `off_pos_mean`
+not worse by more than 0.010 m, `af_pos_mean` by 0.010 m, `af_yaw45_share` by 0.02, `off_yaw_mean` by
+0.04 rad, each as the mean over the 11 variants, and no guardrail regression on any variant. Per-object
+changes are reported, not gated: section 5 showed that bistable yaw outcomes move in both directions
+under any change. A stage that exceeds the budget is rejected.
+
+Stages, each its own iteration with the previous accepted stage as parent, so that a loss can be
+attributed. A later stage is run only if T is not yet met.
+
+### Stage 1, `it072_rt_batched_jacobian`: the same optimiser, fewer Python calls
+
+No change of method, so no accuracy should be lost.
+
+* **Batched finite-difference Jacobian** (`rt.batched_jacobian`). The optimiser's Jacobian is still a
+  forward difference with scipy's step rule, but all perturbed parameter vectors of one Jacobian (7 for a
+  box, 5 for a drum) are projected in **one** call instead of one call each. A projection call is about
+  60 small numpy operations and its cost is mostly interpreter overhead, so one call on a 7 times larger
+  array should cost far less than 7 calls. Not used when the observation model replaces predicted edges
+  (`predicted_occlusion`): that path keeps scipy's Jacobian.
+* **Vertex and edge tables** of the prism built without `np.c_` and the edge table cached per polygon
+  size, in every mode. Same values, so the default must stay byte-identical (checked).
+
+Work measure. "Residual evaluations" (parameter vectors evaluated) no longer track time once several are
+done per call, so the report adds **projection calls** per step, also deterministic.
+
+Accepted if: (S1a) the default is still byte-identical to `baseline/solve.py`; (S1b) against `it070`,
+`off_pos_mean` and `af_pos_mean` within 0.002 m and `af_yaw45_share` within 0.005 on the mean, no
+guardrail regression (differences can only come from rounding in the batched arithmetic steering a
+bistable fit); (S1c) mean step time at most 0.70 of `it070`'s in the one-job paired repeat. Rejected if
+`off_pos_mean` is worse by more than 0.005 m or the time ratio is above 0.90. Expectation: mean step
+between 80 and 120 ms.
+
+### Stage 2, only if T is not met after stage 1: `it073`, cheaper fits
+
+Declared now, thresholds fixed now, run only if needed:
+
+* **Looser convergence on the refine path**: `ftol = xtol = 1e-4` (scipy's default 1e-8) and at most 15
+  optimiser steps, for the one warm start of a settled track. The estimate moves by centimetres per fit;
+  eight digits of the cost are not needed. Explorations keep the default tolerances, because the
+  selection compares costs across minima.
+* **The range fan only while a track is young, not on every cut box of an old track**: already the case
+  on the refine path; unchanged.
+* **Young tracks**: quarter-turn and snap starts stay; the fan (two extra starts and up to 72 candidate
+  costs per box) is run on the first `fan_boxes = 3` boxes instead of the first 6.
+
+Accepted if the accuracy budget above holds and the mean step time falls by at least 10% against stage
+1. Stage 3 (parallel fitting of independent tracks; a per-step budget) is not defined yet.
