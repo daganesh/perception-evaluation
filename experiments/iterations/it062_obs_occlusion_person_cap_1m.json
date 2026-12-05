@@ -1,7 +1,7 @@
 {
  "name": "it062_obs_occlusion_person_cap_1m",
- "status": "ready",
- "decision": null,
+ "status": "done",
+ "decision": "inconclusive",
  "created": "2026-12-05",
  "parent": "it001_baseline_dev11",
  "hypothesis": "it060 uses the person track as an occluder however old it is, at the filter's coasting position, even when the track's own stated radius has grown to several metres. A cylinder predicted at a place the person has long left bends edges of the objects behind where the person walked (side_3, row_6), which it060 made worse in yaw (wrong-yaw images, 11 variants: side_3 342 -> 459, row_6 203 -> 251), while row_5's gain (1535 -> 999) comes from a drum, not the person. Not established: it060 did not isolate the person, and offline true occluders also made side_3 worse.",

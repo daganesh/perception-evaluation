@@ -4,7 +4,7 @@
     python experiments/person_occluder_arms.py [--runs experiments/runs] [--out it062_arms]
 
 Reads the recorded results (experiments/results/<name>.json) of the baseline and the
-arms, and, where the run folders exist, their traces. Writes
+arms (for the baseline and it060 their re-runs, it062_rerun_<name>.json, if present), and, where the run folders exist, their traces. Writes
 experiments/results/<out>.md and .json: per object and per variant for every arm,
 the pre-declared readings P1 to P5 (docs/it062-results.md, section 1.4), every
 per-object regression against the baseline over the limits of criterion OA5, how
@@ -157,7 +157,9 @@ def main(argv=None) -> int:
     ap.add_argument('--out', default='it062_arms')
     args = ap.parse_args(argv)
     names = {'base': BASE, **ARMS}
-    results = {k: iterations.result(n) for k, n in names.items()}
+    # the baseline and it060 have recorded results from another machine: their re-runs on
+    # this one are stored beside them as it062_rerun_<name>.json and are what is compared
+    results = {k: iterations.result(f'it062_rerun_{n}') or iterations.result(n) for k, n in names.items()}
     missing = [names[k] for k, r in results.items() if r is None]
     if missing:
         print('no recorded result for', ', '.join(missing), file=sys.stderr)

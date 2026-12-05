@@ -1,7 +1,7 @@
 {
  "name": "it062a_probe_occlusion_no_person",
- "status": "ready",
- "decision": null,
+ "status": "done",
+ "decision": "inconclusive",
  "created": "2026-12-05",
  "parent": "it001_baseline_dev11",
  "hypothesis": "Ablation for it062: if the person occluder is what makes side_3 and row_6 worse under it060, removing it altogether brings them back, and row_5 keeps its gain.",

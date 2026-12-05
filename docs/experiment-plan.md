@@ -3,7 +3,8 @@
 Status: run so far: `it000`, phase 1 (`c01`-`c04`, `it011a/b`, `it012`; [phase 1 results](phase1-results.md))
 and phase 2 steps 1-3 (`it001`, `c05`, `it030`, `it031`, `it020`, `it022`; [phase 2 results](phase2-results.md):
 **no solution iteration accepted**, the latest accepted iteration is `it001`). Later, `it060` (predicted
-occlusion): **rejected** on run time, acceptance not met either ([it060 results](it060-results.md)). Not
+occlusion): **rejected** on run time, acceptance not met either ([it060 results](it060-results.md)); `it062`
+(its person occluder capped at 1 m) and `it062a` (no person occluder): **inconclusive** ([it062 results](it062-results.md)). Not
 run: `it010`, `it040`, `it050`, `it051`, `it061`; `it021` is dropped. Sections 1-5 and 7-8 are as written before the runs, except section 5.1
 (11 variants). Each planned iteration has a draft definition in `experiments/iterations/` with
 `"status": "planned"`; the runner refuses it until the owner sets `"ready"`. Framework and interfaces: [architecture](architecture.md). Evidence behind the choices:
