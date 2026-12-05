@@ -522,6 +522,22 @@ Not met everywhere. Per variant, mean / p50 / p95 step in ms and steps within 10
 The noise variants are faster because the noisy detector reports fewer boxes (4.8 static boxes per image
 against 6.9). The largest step fell from 1.1-1.4 s to 0.3-0.6 s.
 
+### Stage 3b (`it075`, explore only on the second contradicting box): rejected
+
+Run although T was already met on the mean, because the original recording was still at 119 ms; that
+departs from the stage's declared trigger and is the only reason it was run.
+
+* Time: mean step 89 -> 83 ms (ratio 0.92; `identity` 118 -> 114 ms). Multi-starts bought by a
+  contradicting box fall from 740 to 145.
+* Means stay inside the budget (position 0.140 m, wrong-yaw share 0.186 against the default's 0.183).
+* **Guardrail regression, so rejected:** remembered position (`off_mem_pos_mean`) on `noise_s0` 0.067 ->
+  0.128 m and on `noise_s2` 0.074 -> 0.122 m. In both, `side_1` settles on the wrong quarter turn for
+  about 143 of 151 images (9 and 6 before) and its position error goes from 5 cm to 21-26 cm. The first
+  box that contradicts the estimate is, at least there, exactly the evidence that corrects an early wrong
+  lock; waiting for a second one loses it. Other objects moved both ways (`later_start_a` side_3 72 ->
+  38 wrong-yaw images).
+* `explore_innovation_boxes` stays 1. It also would not have brought `identity` under 100 ms.
+
 ### Accuracy of the final configuration against the default
 
 | Metric, mean over 11 variants | default | `--rt` final | Budget | Worst variant |
@@ -547,8 +563,20 @@ wrong-yaw images (position 0.199 -> 0.217 m), `noise_s0` side_3 16 -> 28, `noise
   and p95 is about 2.4 periods. The deadline replay of section 5.6 was **not** repeated: its cost model
   (time per residual evaluation) no longer holds with batched projections. With images dropped whenever a
   step overruns, the lifecycle problem found there (tracks need three boxes within 0.65 s) remains.
-* **Machine-dependent.** One 2.3 GHz Xeon core. The recorded results of earlier sessions came from a
-  machine about as fast; no claim for another.
+* **Machine-dependent.** One 2.3 GHz Xeon core; no claim for another machine.
 * **One scene**, thresholds from the same recordings, held-out variants not run.
-* The default's byte identity with `baseline/solve.py` after the projection refactor: quick test passed;
-  the full check on all 12 inputs is recorded in section 10.1.
+* The default's byte identity with `baseline/solve.py` after the projection refactor: the full check on
+  `session_a` and the 11 variants, official instants and every image, is recorded in
+  `experiments/results/rt_ten_hz_reproduction_test.txt`.
+
+### What would get the original recording under 100 ms
+
+It needs about another 20%. Not done; each would be declared first.
+
+* Fit independent tracks in parallel processes: no change of result, about 2 to 3 times on four cores,
+  but nothing when the cores are busy with other runs.
+* An analytic Jacobian: removes most of what is left of the Jacobian cost (now one batched projection of
+  6 parameter vectors per optimiser step).
+* Fewer boxes per fit: the arithmetic now scales with the number of stored boxes (mean 55, 90th
+  percentile about 110 per fit). It changes the cost scale that the yaw selection's margins assume.
+* A per-step budget that defers the least urgent fits: bounds the tail rather than the mean.

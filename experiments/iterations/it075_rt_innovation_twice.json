@@ -1,7 +1,7 @@
 {
  "name": "it075_rt_innovation_twice",
- "status": "ready",
- "decision": null,
+ "status": "done",
+ "decision": "rejected",
  "created": "2026-12-05",
  "parent": "it074_rt_no_redundant_work",
  "hypothesis": "A single box more than explore_innovation sigma off is usually noise; refitting once and exploring only if the next box is off too saves most of the multi-starts those boxes buy.",
@@ -235,5 +235,5 @@
  ],
  "decision_gate": "Stage 3b of docs/rt-mode.md section 9. Its declared trigger was \"only if T is not met\"; T is met on the mean (90 ms) but the original recording is at 119 ms, so it is run for the margin and that deviation is stated in the results. Also required: no guardrail regression against the default; mean step time at least 5% below it074 in the one-job paired repeat.",
  "overfitting_risk": "One threshold (2 boxes), fixed before any run; one scene.",
- "notes": "Pre-declaration: docs/rt-mode.md section 9, stage 3."
+ "notes": "Pre-declaration: docs/rt-mode.md section 9, stage 3. Result: mean step 89 -> 83 ms and means within budget, but guardrail regression: off_mem_pos_mean on noise_s0 (0.067 -> 0.128 m) and noise_s2 (0.074 -> 0.122 m); side_1 locks on the wrong quarter turn for about 143 images. Rejected; explore_innovation_boxes stays 1."
 }
