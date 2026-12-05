@@ -1,0 +1,767 @@
+{
+ "wrong_yaw": {
+  "pairs": {
+   "identity": {
+    "back_2": 0,
+    "back_3": 0,
+    "row_2": -28,
+    "row_3": 0,
+    "row_5": -11,
+    "row_6": -16,
+    "side_1": -1,
+    "side_2": 0,
+    "side_3": -10
+   },
+   "noise_s0": {
+    "back_2": -64,
+    "back_3": 0,
+    "row_2": 0,
+    "row_3": 0,
+    "row_5": 1,
+    "row_6": -29,
+    "side_1": -3,
+    "side_2": 0,
+    "side_3": -12
+   },
+   "later_start_a": {
+    "back_2": 0,
+    "back_3": 0,
+    "row_2": 0,
+    "row_3": 0,
+    "row_5": 22,
+    "row_6": 19,
+    "side_2": 0,
+    "side_3": -60
+   }
+  },
+  "summary": {
+   "better": "lower",
+   "per_object": {
+    "back_2": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      0,
+      -64,
+      0
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": -21.333333333333332,
+     "median": 0.0,
+     "sign": {
+      "gains": 1,
+      "losses": 0,
+      "ties": 2,
+      "p": 1.0
+     },
+     "interval": [
+      -64.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "back_3": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 3,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "row_2": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      -28,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": -9.333333333333334,
+     "median": 0.0,
+     "sign": {
+      "gains": 1,
+      "losses": 0,
+      "ties": 2,
+      "p": 1.0
+     },
+     "interval": [
+      -28.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "row_3": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 3,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "row_5": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      -11,
+      1,
+      22
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": 4.0,
+     "median": 1.0,
+     "sign": {
+      "gains": 1,
+      "losses": 2,
+      "ties": 0,
+      "p": 1.0
+     },
+     "interval": [
+      -11.0,
+      22.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "row_6": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      -16,
+      -29,
+      19
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": -8.666666666666666,
+     "median": -16.0,
+     "sign": {
+      "gains": 2,
+      "losses": 1,
+      "ties": 0,
+      "p": 1.0
+     },
+     "interval": [
+      -29.0,
+      19.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "side_1": {
+     "n": 2,
+     "better": "lower",
+     "diffs": [
+      -1,
+      -3
+     ],
+     "labels": [
+      "identity",
+      "noise_s0"
+     ],
+     "mean": -2.0,
+     "median": -2.0,
+     "sign": {
+      "gains": 2,
+      "losses": 0,
+      "ties": 0,
+      "p": 0.5
+     },
+     "interval": [
+      -3.0,
+      -1.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "side_2": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 3,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "side_3": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      -10,
+      -12,
+      -60
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": -27.333333333333332,
+     "median": -12.0,
+     "sign": {
+      "gains": 3,
+      "losses": 0,
+      "ties": 0,
+      "p": 0.25
+     },
+     "interval": [
+      -60.0,
+      -10.0
+     ],
+     "gain": false,
+     "harm": false
+    }
+   },
+   "pooled": {
+    "n": 26,
+    "mean": -7.384615384615385,
+    "interval": [
+     -11.88888888888889,
+     -2.375
+    ],
+    "sign": {
+     "gains": 10,
+     "losses": 3,
+     "ties": 13,
+     "p": 0.09228515625
+    }
+   },
+   "leave_one_out": {
+    "back_2": {
+     "mean": -5.565217391304348,
+     "interval": [
+      -8.25,
+      -2.7142857142857144
+     ]
+    },
+    "back_3": {
+     "mean": -8.347826086956522,
+     "interval": [
+      -13.375,
+      -2.7142857142857144
+     ]
+    },
+    "row_2": {
+     "mean": -7.130434782608695,
+     "interval": [
+      -13.375,
+      -2.7142857142857144
+     ]
+    },
+    "row_3": {
+     "mean": -8.347826086956522,
+     "interval": [
+      -13.375,
+      -2.7142857142857144
+     ]
+    },
+    "row_5": {
+     "mean": -8.869565217391305,
+     "interval": [
+      -13.5,
+      -5.857142857142857
+     ]
+    },
+    "row_6": {
+     "mean": -7.217391304347826,
+     "interval": [
+      -9.75,
+      -5.428571428571429
+     ]
+    },
+    "side_1": {
+     "mean": -7.833333333333333,
+     "interval": [
+      -13.0,
+      -2.375
+     ]
+    },
+    "side_2": {
+     "mean": -8.347826086956522,
+     "interval": [
+      -13.375,
+      -2.7142857142857144
+     ]
+    },
+    "side_3": {
+     "mean": -4.782608695652174,
+     "interval": [
+      -11.875,
+      5.857142857142857
+     ]
+    }
+   },
+   "objects_better": [
+    "back_2",
+    "row_2",
+    "row_6",
+    "side_1",
+    "side_3"
+   ],
+   "objects_worse": [
+    "row_5"
+   ],
+   "rests_on": "side_3"
+  }
+ },
+ "pos_mean": {
+  "pairs": {
+   "identity": {
+    "back_2": -0.03909,
+    "back_3": 0.10292,
+    "row_2": -0.02925,
+    "row_3": 0.014880000000000004,
+    "row_5": -0.004819999999999991,
+    "row_6": -0.012520000000000003,
+    "side_1": -0.006359999999999998,
+    "side_2": -0.0009800000000000017,
+    "side_3": 0.013270000000000004
+   },
+   "noise_s0": {
+    "back_2": 0.013290000000000003,
+    "back_3": 0.11488999999999999,
+    "row_2": -0.005350000000000001,
+    "row_3": -0.02645,
+    "row_5": -0.0019199999999999773,
+    "row_6": -0.017390000000000003,
+    "side_1": -0.022019999999999998,
+    "side_2": -0.00358,
+    "side_3": -0.010610000000000001
+   },
+   "later_start_a": {
+    "back_2": 0.007980000000000001,
+    "back_3": 0.012259999999999993,
+    "row_2": -0.03834,
+    "row_3": 0.00244999999999998,
+    "row_5": 0.02309,
+    "row_6": -0.02373,
+    "side_2": -0.046319999999999986,
+    "side_3": -0.029090000000000005
+   }
+  },
+  "summary": {
+   "better": "lower",
+   "per_object": {
+    "back_2": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      -0.03909,
+      0.013290000000000003,
+      0.007980000000000001
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": -0.005939999999999998,
+     "median": 0.007980000000000001,
+     "sign": {
+      "gains": 1,
+      "losses": 2,
+      "ties": 0,
+      "p": 1.0
+     },
+     "interval": [
+      -0.03909,
+      0.013290000000000003
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "back_3": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      0.10292,
+      0.11488999999999999,
+      0.012259999999999993
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": 0.07669,
+     "median": 0.10292,
+     "sign": {
+      "gains": 0,
+      "losses": 3,
+      "ties": 0,
+      "p": 0.25
+     },
+     "interval": [
+      0.012259999999999993,
+      0.11488999999999999
+     ],
+     "gain": false,
+     "harm": true
+    },
+    "row_2": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      -0.02925,
+      -0.005350000000000001,
+      -0.03834
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": -0.024313333333333336,
+     "median": -0.02925,
+     "sign": {
+      "gains": 3,
+      "losses": 0,
+      "ties": 0,
+      "p": 0.25
+     },
+     "interval": [
+      -0.03834,
+      -0.005350000000000001
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "row_3": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      0.014880000000000004,
+      -0.02645,
+      0.00244999999999998
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": -0.003040000000000006,
+     "median": 0.00244999999999998,
+     "sign": {
+      "gains": 1,
+      "losses": 2,
+      "ties": 0,
+      "p": 1.0
+     },
+     "interval": [
+      -0.02645,
+      0.014880000000000004
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "row_5": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      -0.004819999999999991,
+      -0.0019199999999999773,
+      0.02309
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": 0.00545000000000001,
+     "median": -0.0019199999999999773,
+     "sign": {
+      "gains": 2,
+      "losses": 1,
+      "ties": 0,
+      "p": 1.0
+     },
+     "interval": [
+      -0.004819999999999991,
+      0.02309
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "row_6": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      -0.012520000000000003,
+      -0.017390000000000003,
+      -0.02373
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": -0.017880000000000004,
+     "median": -0.017390000000000003,
+     "sign": {
+      "gains": 3,
+      "losses": 0,
+      "ties": 0,
+      "p": 0.25
+     },
+     "interval": [
+      -0.02373,
+      -0.012520000000000003
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "side_1": {
+     "n": 2,
+     "better": "lower",
+     "diffs": [
+      -0.006359999999999998,
+      -0.022019999999999998
+     ],
+     "labels": [
+      "identity",
+      "noise_s0"
+     ],
+     "mean": -0.014189999999999998,
+     "median": -0.014189999999999998,
+     "sign": {
+      "gains": 2,
+      "losses": 0,
+      "ties": 0,
+      "p": 0.5
+     },
+     "interval": [
+      -0.022019999999999998,
+      -0.006359999999999998
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "side_2": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      -0.0009800000000000017,
+      -0.00358,
+      -0.046319999999999986
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": -0.016959999999999996,
+     "median": -0.00358,
+     "sign": {
+      "gains": 3,
+      "losses": 0,
+      "ties": 0,
+      "p": 0.25
+     },
+     "interval": [
+      -0.04631999999999999,
+      -0.0009800000000000017
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "side_3": {
+     "n": 3,
+     "better": "lower",
+     "diffs": [
+      0.013270000000000004,
+      -0.010610000000000001,
+      -0.029090000000000005
+     ],
+     "labels": [
+      "identity",
+      "noise_s0",
+      "later_start_a"
+     ],
+     "mean": -0.00881,
+     "median": -0.010610000000000001,
+     "sign": {
+      "gains": 2,
+      "losses": 1,
+      "ties": 0,
+      "p": 1.0
+     },
+     "interval": [
+      -0.029090000000000005,
+      0.013270000000000004
+     ],
+     "gain": false,
+     "harm": false
+    }
+   },
+   "pooled": {
+    "n": 26,
+    "mean": -0.0004919230769230766,
+    "interval": [
+     -0.011462500000000002,
+     0.0045400000000000015
+    ],
+    "sign": {
+     "gains": 17,
+     "losses": 9,
+     "ties": 0,
+     "p": 0.16863754391670227
+    }
+   },
+   "leave_one_out": {
+    "back_2": {
+     "mean": 0.0002186956521739132,
+     "interval": [
+      -0.014240000000000004,
+      0.009642500000000002
+     ]
+    },
+    "back_3": {
+     "mean": -0.010559130434782607,
+     "interval": [
+      -0.014851428571428574,
+      -0.008108749999999998
+     ]
+    },
+    "row_2": {
+     "mean": 0.0026152173913043483,
+     "interval": [
+      -0.007622857142857146,
+      0.008412500000000002
+     ]
+    },
+    "row_3": {
+     "mean": -0.00015956521739130328,
+     "interval": [
+      -0.013449999999999998,
+      0.008413750000000001
+     ]
+    },
+    "row_5": {
+     "mean": -0.0012669565217391314,
+     "interval": [
+      -0.016398571428571432,
+      0.00535875
+     ]
+    },
+    "row_6": {
+     "mean": 0.0017760869565217397,
+     "interval": [
+      -0.009710000000000002,
+      0.007281250000000002
+     ]
+    },
+    "side_1": {
+     "mean": 0.0006495833333333335,
+     "interval": [
+      -0.011462500000000002,
+      0.007860000000000002
+     ]
+    },
+    "side_2": {
+     "mean": 0.0016560869565217392,
+     "interval": [
+      -0.006482857142857147,
+      0.005555000000000002
+     ]
+    },
+    "side_3": {
+     "mean": 0.00059304347826087,
+     "interval": [
+      -0.008944285714285717,
+      0.006433750000000002
+     ]
+    }
+   },
+   "objects_better": [
+    "back_2",
+    "row_2",
+    "row_3",
+    "row_6",
+    "side_1",
+    "side_2",
+    "side_3"
+   ],
+   "objects_worse": [
+    "back_3",
+    "row_5"
+   ],
+   "rests_on": "row_2"
+  }
+ }
+}
