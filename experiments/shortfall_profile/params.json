@@ -1,0 +1,29 @@
+{
+ "comment": "Pre-declared before any measurement. Definitions: docs/shortfall-identifiability.md section 1.",
+ "run": "it001_baseline_dev11",
+ "grid": [-0.03, -0.02, -0.01, 0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10],
+ "time_fractions": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+ "configurations": {
+  "all_boxes": {"boxes": "all", "height_prior": true, "time_fractions": "all", "primary": true},
+  "clean_boxes": {"boxes": "clean", "height_prior": true, "time_fractions": [0.5, 1.0]},
+  "no_height_prior": {"boxes": "all", "height_prior": false, "time_fractions": [0.5, 1.0]}
+ },
+ "tracks": {"confirmed_only": true, "min_boxes": 3},
+ "clean_box": {"border_px": 3, "no_edge_flagged": true},
+ "optimiser": {"max_nfev": 200, "sweeps": 2, "quarter_turn_start": true},
+ "truth": {
+  "definition": "median over clean labelled boxes of (true silhouette bottom - box bottom) / true silhouette height",
+  "true_projection_inside_image_px": 1
+ },
+ "range_ratio_thresholds": [1.5, 2.0, 3.0],
+ "decision": {
+  "tolerance": 0.015,
+  "bracketed_minimum_required": true,
+  "must_pass": ["identity", "loop", "speed_1p5", "later_start_a", "no_bottom_bias"],
+  "noise_seeds_passing_min": 5,
+  "noise_seeds": ["noise_s0", "noise_s1", "noise_s2", "noise_s3", "noise_s4", "noise_s5"],
+  "approach_min_tracks": 3,
+  "class_agreement_tolerance": 0.015
+ },
+ "rebuild_check": {"max_abs_cost_difference": 0.05}
+}
