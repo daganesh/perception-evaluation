@@ -381,6 +381,29 @@ def lockin(v: Truth, result: dict | None, reference: dict, track_gid: dict, imag
     return out
 
 
+def final_estimates(v: Truth, results: dict, name: str) -> dict:
+    """DESCRIPTIVE, added after the results had been seen: the last estimate of each box
+    object (the track with most boxed steps that are of it) in every configuration."""
+    main_result = results['comb_proj', name]
+    counts: dict = {}
+    for r in judge(v, object_images(v, 'all'), main_result['estimates']):
+        counts.setdefault(r['gid'], {}).setdefault(r['tid'], []).append(r['t'])
+    out = {}
+    for gid, per in sorted(counts.items()):
+        tid, times = max(per.items(), key=lambda x: len(x[1]))
+        t = max(times)
+        o = v.truth[gid]
+        rows = {'truth': {'long_m': max(o['size_m'][:2]), 'short_m': min(o['size_m'][:2]), 'height_m': o['size_m'][2]}}
+        runs = {'it000': v.it000[t][tid]}
+        runs.update({c: results[c, n]['estimates'][t][tid] for c, n in results if n == name})
+        for key, p in runs.items():
+            pos, yaw = v.errors(gid, p)
+            rows[key] = {'long_m': float(max(p[3], p[4])), 'short_m': float(min(p[3], p[4])), 'height_m': float(p[5]),
+                         'position_error_m': pos, 'yaw_error_deg': yaw}
+        out[gid] = rows
+    return out
+
+
 def runtime(result: dict) -> dict:
     per = np.array([t['seg'] + t['fit'] for t in result['times'].values()])
     segm = np.array([t['seg'] for t in result['times'].values()])
@@ -591,6 +614,16 @@ def main(argv=None):
     L.append(table(['configuration', 'variant', 'images', 's per image mean', 'median', 'p95', 'segmentation s per image',
                     'fits', 's per fit', 'modes', 'gate zero / partial / full'], rows))
     write('runtime', run_t, L)
+    final = {name: final_estimates(Truth(args.run.resolve(), name), results, name) for name in VARIANTS}
+    L = ['# Mask-overlap fit: final size and error per object\n', 'DESCRIPTIVE, added after the results had been '
+         'seen. Last image of each object\'s main track. Cells: long x short x height m; position error m.\n']
+    for name, per in final.items():
+        keys = list(next(iter(per.values())))
+        L.append(f'## `{name}`\n')
+        L.append(table(['object', *keys], [[g, *[f'{r[k]["long_m"]:.2f} x {r[k]["short_m"]:.2f} x {r[k]["height_m"]:.2f}'
+                                                 + (f'; {r[k]["position_error_m"]:.3f}' if k != 'truth' else '')
+                                                 for k in keys]] for g, r in per.items()]))
+    write('final_sizes', final, L)
     print((RESULTS / 'mask_fit_criteria.md').read_text())
 
 
