@@ -1,0 +1,131 @@
+# All three suites after the phase 2 strategies were added, it031 included (solver one with REPRO_FULL=1 REPRO_JOBS=6),
+# python -m unittest discover -s <suite>/tests -v ; output tail per suite.
+
+== experiments {}
+
+test_categories (test_fit_cost.Pieces.test_categories) ... ok
+test_exact_boxes_of_a_container_prefer_its_true_orientation (test_fit_cost.Pieces.test_exact_boxes_of_a_container_prefer_its_true_orientation) ... ok
+test_long_axis_does_not_depend_on_the_labelling (test_fit_cost.Pieces.test_long_axis_does_not_depend_on_the_labelling) ... ok
+test_rebuilt_boxes_give_the_traced_costs (test_fit_cost.Rebuild.test_rebuilt_boxes_give_the_traced_costs) ... ok
+test_guardrail_regression_and_criteria (test_framework.Compare.test_guardrail_regression_and_criteria) ... ok
+test_markdown_renders (test_framework.Compare.test_markdown_renders) ... ok
+test_metrics_reproduced (test_framework.Compare.test_metrics_reproduced) ... ok
+test_object_checks (test_framework.Compare.test_object_checks) ... ok
+test_baseline_iteration_runs_the_released_settings (test_framework.Definitions.test_baseline_iteration_runs_the_released_settings) ... ok
+test_every_definition_is_valid (test_framework.Definitions.test_every_definition_is_valid) ... ok
+test_runnable_definitions_name_implemented_strategies (test_framework.Definitions.test_runnable_definitions_name_implemented_strategies) ... ok
+test_settings_diff (test_framework.Definitions.test_settings_diff) ... ok
+test_unknown_setting_is_rejected (test_framework.Definitions.test_unknown_setting_is_rejected) ... ok
+test_flat_reads_the_recorded_baseline (test_framework.Metrics.test_flat_reads_the_recorded_baseline) ... ok
+test_worse (test_framework.Metrics.test_worse) ... ok
+test_draft_from_parent (test_framework.NewIteration.test_draft_from_parent) ... refused: /var/folders/9m/jtc68dk55d75r2bsqbmcyf000000gn/T/tmp9cllxynv/zz_draft.json exists
+ok
+test_partial_run_end_to_end (test_framework.Runner.test_partial_run_end_to_end) ... ok
+test_refuses_a_recorded_iteration (test_framework.Runner.test_refuses_a_recorded_iteration) ... ok
+test_refuses_an_existing_folder (test_framework.Runner.test_refuses_an_existing_folder) ... ok
+test_refuses_an_unimplemented_strategy (test_framework.Runner.test_refuses_an_unimplemented_strategy) ... ok
+test_refuses_dropped (test_framework.Runner.test_refuses_dropped) ... ok
+test_refuses_planned (test_framework.Runner.test_refuses_planned) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 12.011s
+
+OK
+== experiments exit 0
+== benchmark {}
+
+test_fill_missing_adds_only_labelled_static_boxes_after_the_first (test_ceiling.Ceiling.test_fill_missing_adds_only_labelled_static_boxes_after_the_first) ... ok
+test_never_built_on_held_out_variants (test_ceiling.Ceiling.test_never_built_on_held_out_variants) ... ok
+test_noise_model_and_its_use_on_the_labelled_boxes (test_ceiling.Ceiling.test_noise_model_and_its_use_on_the_labelled_boxes) ... ok
+test_noisy_fill_is_deterministic (test_ceiling.Ceiling.test_noisy_fill_is_deterministic) ... ok
+test_noisy_fill_restores_the_boxes_of_the_perfect_fill_with_other_edges (test_ceiling.Ceiling.test_noisy_fill_restores_the_boxes_of_the_perfect_fill_with_other_edges) ... ok
+test_remove_false_boxes (test_ceiling.Ceiling.test_remove_false_boxes) ... ok
+test_true_box_of_an_object_behind_the_camera_is_none (test_ceiling.Ceiling.test_true_box_of_an_object_behind_the_camera_is_none) ... ok
+test_true_edges_close_to_detections (test_ceiling.Ceiling.test_true_edges_close_to_detections) ... ok
+test_visible_part_lies_inside_the_silhouette (test_ceiling.Ceiling.test_visible_part_lies_inside_the_silhouette) ... ok
+test_injected_faults_are_counted (test_variants.AllFrames.test_injected_faults_are_counted) ... ok
+test_perfect_answers_score_clean (test_variants.AllFrames.test_perfect_answers_score_clean) ... ok
+test_two_variants_are_held_out_and_skipped (test_variants.HeldOut.test_two_variants_are_held_out_and_skipped) ... ok
+test_evidence_is_unambiguous (test_variants.Identity.test_evidence_is_unambiguous) ... ok
+test_reproduces_the_original_files (test_variants.Identity.test_reproduces_the_original_files) ... ok
+test_clocks_agree (test_variants.Inputs.test_clocks_agree) ... ok
+test_input_folder_holds_no_answers (test_variants.Inputs.test_input_folder_holds_no_answers) ... ok
+test_interpolated_poses_follow_the_source_path (test_variants.Inputs.test_interpolated_poses_follow_the_source_path) ... ok
+test_pose_and_image_show_the_source_frame (test_variants.Inputs.test_pose_and_image_show_the_source_frame) ... ok
+test_time_is_source_time_travelled_over_speed (test_variants.Inputs.test_time_is_source_time_travelled_over_speed) ... ok
+test_timestamps_strictly_increase_from_zero (test_variants.Inputs.test_timestamps_strictly_increase_from_zero) ... ok
+test_boxes_stay_inside_the_image (test_variants.Labels.test_boxes_stay_inside_the_image) ... ok
+test_labels_stay_with_their_boxes (test_variants.Labels.test_labels_stay_with_their_boxes) ... ok
+test_one_label_per_box_in_order (test_variants.Labels.test_one_label_per_box_in_order) ... ok
+test_expected_orders (test_variants.Sequences.test_expected_orders) ... ok
+test_eligibility_follows_the_variant_boxes (test_variants.Truth.test_eligibility_follows_the_variant_boxes) ... ok
+test_evidence_bounds_are_ordered (test_variants.Truth.test_evidence_bounds_are_ordered) ... ok
+test_inputs_up_to_an_instant_ignore_what_follows (test_variants.Truth.test_inputs_up_to_an_instant_ignore_what_follows)
+The same for what a solver reads, perturbed variants included. ... ok
+test_per_image_facts_come_from_the_source_snapshot (test_variants.Truth.test_per_image_facts_come_from_the_source_snapshot) ... ok
+test_person_stays_within_walking_speed (test_variants.Truth.test_person_stays_within_walking_speed) ... ok
+test_premise_a_labelled_box_means_visible (test_variants.Truth.test_premise_a_labelled_box_means_visible) ... ok
+test_truth_up_to_an_instant_ignores_what_follows (test_variants.Truth.test_truth_up_to_an_instant_ignores_what_follows)
+Causality: cutting a variant short leaves the truth before the cut as it was. ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 29.583s
+
+OK
+== benchmark exit 0
+== solver {'REPRO_FULL': '1'}
+
+byte-identical: {
+ "session_a/official": true,
+ "session_a/all_frames": true,
+ "identity/official": true,
+ "identity/all_frames": true,
+ "loop/official": true,
+ "loop/all_frames": true,
+ "speed_1p5/official": true,
+ "speed_1p5/all_frames": true,
+ "later_start_a/official": true,
+ "later_start_a/all_frames": true,
+ "noise_s0/official": true,
+ "noise_s0/all_frames": true,
+ "noise_s1/official": true,
+ "noise_s1/all_frames": true,
+ "noise_s2/official": true,
+ "noise_s2/all_frames": true,
+ "noise_s3/official": true,
+ "noise_s3/all_frames": true,
+ "noise_s4/official": true,
+ "noise_s4/all_frames": true,
+ "noise_s5/official": true,
+ "noise_s5/all_frames": true,
+ "no_bottom_bias/official": true,
+ "no_bottom_bias/all_frames": true
+}
+
+test_every_input_identical (test_reproduction.FullReproduction.test_every_input_identical) ... ok
+test_held_out_variants_not_selected (test_reproduction.QuickReproduction.test_held_out_variants_not_selected) ... ok
+test_output_does_not_depend_on_the_folder_name (test_reproduction.QuickReproduction.test_output_does_not_depend_on_the_folder_name) ... ok
+test_prefixes_identical_in_process (test_reproduction.QuickReproduction.test_prefixes_identical_in_process) ... ok
+test_solver_source_never_touches_ground_truth_or_evaluation_code (test_reproduction.QuickReproduction.test_solver_source_never_touches_ground_truth_or_evaluation_code) ... ok
+test_tracing_changes_nothing (test_reproduction.QuickReproduction.test_tracing_changes_nothing) ... ok
+test_a_longer_input_changes_nothing_before (test_strategies.Causality.test_a_longer_input_changes_nothing_before) ... ok
+test_the_shortfall_estimate_is_used_and_traced (test_strategies.Causality.test_the_shortfall_estimate_is_used_and_traced) ... ok
+test_view_quality_changes_the_estimates (test_strategies.Causality.test_view_quality_changes_the_estimates) ... ok
+test_baseline_learns_nothing (test_strategies.OnlineShortfall.test_baseline_learns_nothing) ... ok
+test_estimate_is_the_median_shrunk_to_the_configured_value (test_strategies.OnlineShortfall.test_estimate_is_the_median_shrunk_to_the_configured_value) ... ok
+test_hidden_cut_and_unconfirmed_boxes_do_not_count (test_strategies.OnlineShortfall.test_hidden_cut_and_unconfirmed_boxes_do_not_count) ... ok
+test_needs_enough_boxes_and_tracks (test_strategies.OnlineShortfall.test_needs_enough_boxes_and_tracks) ... ok
+test_a_person_needs_three_boxes_within_the_window (test_strategies.PersonMinBoxes.test_a_person_needs_three_boxes_within_the_window) ... ok
+test_boxes_after_the_instant_do_not_count (test_strategies.PersonMinBoxes.test_boxes_after_the_instant_do_not_count) ... ok
+test_once_reported_it_stays (test_strategies.PersonMinBoxes.test_once_reported_it_stays) ... ok
+test_static_tracks_keep_the_baseline_rule (test_strategies.PersonMinBoxes.test_static_tracks_keep_the_baseline_rule) ... ok
+test_a_box_further_off_starts_a_track (test_strategies.SuppressNearTracked.test_a_box_further_off_starts_a_track) ... ok
+test_a_box_near_a_matched_person_starts_no_track (test_strategies.SuppressNearTracked.test_a_box_near_a_matched_person_starts_no_track) ... ok
+test_nothing_is_suppressed_without_a_matched_person (test_strategies.SuppressNearTracked.test_nothing_is_suppressed_without_a_matched_person) ... ok
+test_scales (test_strategies.ViewQuality.test_scales) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 795.012s
+
+OK
+== solver exit 0

@@ -1,0 +1,175 @@
+{
+  "name": "it001_baseline_dev11",
+  "status": "done",
+  "decision": "accepted",
+  "created": "2026-12-05",
+  "parent": "it000_baseline_refactor",
+  "hypothesis": "The baseline settings on the 11 development variants (the 8 old ones and noise_s3..s5) change nothing on the old 8: the solver is deterministic and the old variants are built unchanged.",
+  "change": "No solver change and no settings change. benchmark/variants.json gains noise_s3, noise_s4 and noise_s5 (the recipe of noise_s0..s2, seeds 3..5).",
+  "expected_effect": "Every non-time metric of the 8 old variants equals it000's; byte-identical to baseline/solve.py on all 11. The six-seed spread is at least the three-seed spread. Serves as the baseline of every phase 2 comparison.",
+  "interfaces": [],
+  "inputs": {
+    "set": "dev"
+  },
+  "solver": "solver/solve.py",
+  "settings": {
+    "params": {
+      "px_sigma": 1.0,
+      "rel_sigma": 0.05,
+      "shrink": [
+        0.0,
+        0.0,
+        0.0,
+        0.055
+      ],
+      "f_scale": 2.0,
+      "yaw_sigma": 0.6,
+      "multistart_hits": 6,
+      "flip_every": 2,
+      "switch_margin": 1.0,
+      "snap_start": true,
+      "max_obs": 300,
+      "occ_margin_px": 2.0,
+      "occ_margin_rel": 0.06,
+      "occ_frac": 0.8,
+      "occ_frac_side": 0.6,
+      "gate": 0.25,
+      "gate_young": 0.12,
+      "young_hits": 10,
+      "confirm_hits": 3,
+      "tentative_ttl": 6,
+      "report_hits": 2,
+      "report_conf": 0.8,
+      "dup_iou": 0.5,
+      "merge_dist": 0.5,
+      "person_acc": 0.5,
+      "person_shoulder": 1.4,
+      "person_cut_sigma": 1.5,
+      "person_coast": 0.5,
+      "person_chi2": 16.0,
+      "person_slack": 0.3,
+      "person_gate": 1.0,
+      "person_fresh": 1.0,
+      "person_return_hits": 3,
+      "person_return_s": 0.6,
+      "person_confirm": 4,
+      "person_merge": 1.0
+    },
+    "priors": {
+      "pallet": {
+        "l": [
+          1.08,
+          0.2
+        ],
+        "w": [
+          1.08,
+          0.2
+        ],
+        "h": [
+          0.8,
+          0.35
+        ]
+      },
+      "container": {
+        "l": [
+          1.2,
+          0.05
+        ],
+        "w": [
+          1.0,
+          0.05
+        ],
+        "h": [
+          0.77,
+          0.2
+        ]
+      },
+      "case": {
+        "l": [
+          0.7,
+          0.12
+        ],
+        "w": [
+          0.43,
+          0.05
+        ],
+        "h": [
+          0.31,
+          0.08
+        ]
+      },
+      "drum": {
+        "l": [
+          0.6,
+          0.07
+        ],
+        "w": [
+          0.6,
+          0.07
+        ],
+        "h": [
+          0.9,
+          0.15
+        ]
+      }
+    },
+    "algorithms": {
+      "observation_model": {
+        "name": "baseline",
+        "params": {}
+      },
+      "static_association": {
+        "name": "baseline",
+        "params": {}
+      },
+      "start_generation": {
+        "name": "baseline",
+        "params": {}
+      },
+      "yaw_selection": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_measurement": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_tracks": {
+        "name": "baseline",
+        "params": {}
+      },
+      "reporting": {
+        "name": "baseline",
+        "params": {}
+      }
+    }
+  },
+  "checks": {
+    "byte_identical_to": "baseline/solve.py"
+  },
+  "acceptance": [
+    {
+      "id": "B1",
+      "text": "Byte-identical to baseline/solve.py on every dev variant.",
+      "check": "reproduction_passed"
+    },
+    {
+      "id": "B2",
+      "text": "The identity variant reproduces session_a and the recorded baseline summary.",
+      "check": "identity_validation_passed"
+    },
+    {
+      "id": "B3",
+      "text": "Every non-time metric, per-object record and episode of the variants shared with the parent is equal.",
+      "check": "metrics_reproduced",
+      "against": "parent"
+    }
+  ],
+  "rejection": [],
+  "depends_on": [
+    "it000_baseline_refactor"
+  ],
+  "decision_gate": "If any of B1-B3 fails, stop: no solution iteration may run on an unreproduced baseline.",
+  "overfitting_risk": "Three more seeds of the same synthetic noise on the same scene; they narrow the estimate of the seed noise, not the scene dependence.",
+  "notes": "Phase 2 baseline."
+}

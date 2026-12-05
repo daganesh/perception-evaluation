@@ -26,6 +26,13 @@ Oracles (``type`` in benchmark/ceilings.json):
   ``max_gap_images`` images between two boxes of it. The box is the ``true_edges``
   box, with ``confidence``. People are not filled (their position is known only at
   snapshots).
+* ``fill_missing_noisy``: the same boxes as ``fill_missing`` (same objects, same
+  images, same confidence) with detector-like edges instead of perfect ones: the box
+  of the part of the true prism that shows, with the bottom shortfall, per-edge
+  jitter and occlusion behaviour estimated from the labelled detections
+  (benchmark/detector_noise.py), then the base variant's own box perturbations
+  (everything but ``drop``). Deterministic: every added box has its own random
+  stream, seeded by ``seed``, the base variant, the output image and the object.
 
 Oracles compose in the order given. A ceiling variant is a base variant of
 benchmark/variants.json (held-out ones are never used) plus one oracle set, named
@@ -37,6 +44,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import random
 import sys
 
 import numpy as np
@@ -162,9 +170,11 @@ def _pose(source: bv.Source, i: int) -> tuple:
     return p["position_m"][0], p["position_m"][1], bv.quat_yaw(*p["orientation_xyzw"])
 
 
-def apply(source: bv.Source, steps: list[dict], frames: list[int], per_frame: list, calibration: dict):
+def apply(source: bv.Source, steps: list[dict], frames: list[int], per_frame: list, calibration: dict,
+          spec: dict | None = None):
     """Apply the oracle ``steps`` to a variant's ``[(boxes, labels)]`` per output image.
-    Returns the new list and a record of what changed."""
+    ``spec``: the variant's definition (``fill_missing_noisy`` needs it). Returns the
+    new list and a record of what changed."""
     statics = _statics(source)
     record = {}
     for step in steps:
@@ -194,12 +204,16 @@ def apply(source: bv.Source, steps: list[dict], frames: list[int], per_frame: li
         elif kind == "fill_missing":
             per_frame, added = _fill(source, statics, step, frames, per_frame, calibration)
             record[kind] = {"boxes_added": added}
+        elif kind == "fill_missing_noisy":
+            make, note = _noisy_boxes(source, step, calibration, spec or {})
+            per_frame, added = _fill(source, statics, step, frames, per_frame, calibration, make)
+            record[kind] = {"boxes_added": added, **note}
         else:
             raise ValueError(f"unknown oracle {kind!r}")
     return per_frame, record
 
 
-def _fill(source, statics, step, frames, per_frame, calibration):
+def _fill(source, statics, step, frames, per_frame, calibration, make=None):
     in_view = {i: {o["gt_id"] for o in g["objects"] if o["in_view"]} for i, g in source.snapshots.items()}
     boxed = [{g for g in ids if g is not None} for _, ids in per_frame]
     gap = step["max_gap_images"]
@@ -221,11 +235,49 @@ def _fill(source, statics, step, frames, per_frame, calibration):
             tb = true_box(calibration, pose, obj, step["bottom_shrink"])
             if tb is None:
                 continue
+            if make is not None:    # the same boxes, other edges
+                tb = make(k, i, gid)
             boxes.append({"class": obj["class"], "bbox": tb, "confidence": step["confidence"]})
             ids.append(gid)
             added += 1
         out.append((boxes, ids))
     return out, added
+
+
+_SCENES: dict = {}
+
+
+def _scene(source, calibration):
+    """The depth-tested scene of a source recording and the noise model estimated from
+    its labels: the same for every variant built from it, so computed once."""
+    import detector_noise as dn
+    key = (str(source.session.resolve()), json.dumps(calibration, sort_keys=True))
+    if key not in _SCENES:
+        scene = dn.Scene(source, calibration)
+        _SCENES[key] = scene, dn.estimate(scene)
+    return _SCENES[key]
+
+
+def _noisy_boxes(source, step, calibration, spec):
+    """``make(output image, source image, object) -> bbox`` of ``fill_missing_noisy``,
+    and the record of the noise model it used (counts are filled in as it is called)."""
+    import detector_noise as dn
+    scene, model = _scene(source, calibration)
+    width, height = calibration["image"]["width"], calibration["image"]["height"]
+    name = spec.get("base_variant") or spec.get("name", "")
+    extra = [p for p in spec.get("perturbations", []) if p["type"] != "drop"]
+    note = {"boxes_with_a_hidden_edge": 0, "boxes_with_nothing_visible": 0, "noise_model": model}
+
+    def make(k, i, gid):
+        rng = random.Random(f"{step['seed']}:{name}:{k}:{gid}")
+        seen = scene.boxes(i, gid)
+        full, visible, _ = seen
+        box, hidden = dn.sample(model, full, visible, rng, width, height)
+        note["boxes_with_a_hidden_edge"] += hidden > 0
+        note["boxes_with_nothing_visible"] += visible is None
+        shaped, _ = bv.perturb([{"bbox": box}], [gid], extra, rng, width, height)
+        return shaped[0]["bbox"]
+    return make, note
 
 
 # ---- ceiling variant definitions -------------------------------------------------------

@@ -1,8 +1,10 @@
 # Architecture: the restructured solver and the experiment framework
 
-Status: the solver in `solver/` is the baseline algorithm, restructured; it produces byte-identical
-output to `baseline/solve.py` on every non-held-out input (`solver/tests/test_reproduction.py`,
-iteration `it000_baseline_refactor`). No algorithm has changed yet. This note explains the
+Status: with `solver/settings.json` the solver in `solver/` is the baseline algorithm, restructured; it
+produces byte-identical output to `baseline/solve.py` on every non-held-out input
+(`solver/tests/test_reproduction.py`, iterations `it000_baseline_refactor` and `it001_baseline_dev11`).
+Phase 2 added alternative strategies behind three seams; none is selected in `solver/settings.json`
+(promotion is gate G3, [phase 2 results](phase2-results.md)). This note explains the
 responsibilities, the interfaces ("seams") that the [experiment plan](experiment-plan.md) varies, and
 how runs are recorded.
 
@@ -28,7 +30,7 @@ tools, and in ceiling experiments only as modified *input files* (section 6).
 ```
 solver/worldmodel/
   geometry.py     Camera (pinhole, T_robot_camera), prism projection with near-plane and image clipping, IoU
-  observation.py  occlusion flags, occluder boxes; seam observation_model
+  observation.py  occlusion flags, edge noise, detector shrink; seam observation_model
   static.py       StaticTrack (prism fit by robust least squares); seams start_generation, yaw_selection
   person.py       PersonTrack (constant-velocity Kalman filter); seams person_measurement, person_tracks
   world.py        WorldModel.step / snapshot; seams static_association, reporting
@@ -57,6 +59,7 @@ makes byte identity possible (floating-point results depend on it).
 6. Static merge: two confirmed tracks of a class closer than `merge_dist` that never shared an image.
 7. Person merge (seam `person_tracks.merge`).
 8. Confirm or drop tentative tracks.
+9. The observation model learns what it learns for later steps (`update`; nothing in the baseline).
 
 A snapshot reports the tracks that seam `reporting` admits, in the robot frame at that instant.
 
@@ -72,27 +75,36 @@ this never changes an output here (the trace footer counts `lookups_without_pose
 
 A seam is a decision that experiments vary. A strategy is a class registered with
 `@register(seam, name)`, built as `Strategy(cfg, params)` where `cfg` is the shared parameter dictionary
-(`settings["params"]`) and `params` its own (`settings["algorithms"][seam]["params"]`). Only `baseline`
-strategies exist now; the plan names the others. Unknown strategy names are an error, so a planned
-iteration cannot run before its strategy exists.
+(`settings["params"]`) and `params` its own (`settings["algorithms"][seam]["params"]`). Implemented besides
+`baseline`: `view_quality` and `online_shortfall` (observation_model), `suppress_near_tracked`
+(person_tracks) and `person_min_boxes` (reporting).
+Unknown strategy names are an error, so a planned iteration cannot run before its strategy exists.
 
 | Seam | Contract | Baseline behaviour | Parameters used | Planned alternatives |
 |---|---|---|---|---|
-| `observation_model` | `flags(box, others) -> [bool]*4` edges that may be hidden (one-sided in the fit); `sigmas(boxes, flags, confidences) -> (N,4)` pixel noise per edge | nearer box (lower bottom edge) covering most of an edge flags it; sigma = hypot(1 px, 5% of box size); confidence unused | `occ_*`, `px_sigma`, `rel_sigma` | `view_quality` (it020), `confidence` (it021), `online_shortfall` (it022) |
+| `observation_model` | `flags(box, others) -> [bool]*4` edges that may be hidden (one-sided in the fit); `sigmas(boxes, flags, confidences, cam) -> (N,4)` pixel noise per edge; `shrink() -> [float]*4` detector model of every predicted box; `update(model) -> dict or None` called at the end of each step | nearer box (lower bottom edge) covering most of an edge flags it; sigma = hypot(1 px, 5% of box size); shrink = `shrink`; learns nothing | `occ_*`, `px_sigma`, `rel_sigma`, `shrink` | implemented: `view_quality` (it020), `online_shortfall` (it022); `confidence` (it021, dropped) |
 | `static_association` | `associate(tracks, preds, dets, boxes, classes) -> (matched {track id: det index}, log)` | per class, Hungarian on max(IoU, 0.6 x containment), x0.9 if unconfirmed; gate 0.25, 0.12 while young | `gate`, `gate_young`, `young_hits` | `border_containment` (it051) |
 | `start_generation` | `starts(track, obs, res, lo, hi) -> [(kind, p0)]`, first = current estimate | current; while young or border-cut, the 2 cheapest of a fan of ranges; every 2nd box the quarter-turned footprint (two ways) and the snapped yaw | `multistart_hits`, `flip_every`, `snap_start` | `both_orientations` (it010) |
 | `yaw_selection` | `select(track, fits) -> index or None`, `fits = [(kind, p0, result or None)]` | lowest cost; past `multistart_hits` boxes another start must win by `switch_margin` | `switch_margin`, `multistart_hits` | `evidence_hysteresis` (it010); margin probes (it011a/b) |
 | `person_measurement` | `measure(cam, pose, box, prior_xy=None) -> (xy, R) or None` | floor point under the bottom edge, corrected for the arm tips; feet cut: bearing at the prior's range | `px_sigma`, `rel_sigma`, `person_shoulder`, `person_cut_sigma` | `relative_cut_margin` (it040) |
-| `person_tracks` | `associate(model, people, dets, boxes, Dn, meas, used, matched, t, pose) -> log`; `merge(tracks, t, matched) -> (removed ids, pairs)` | fresh tracks first (Mahalanobis and reach gates), stale tracks get what is left; a return is held until 3 boxes; confirmed tracks within 1 m never boxed together lately merge | `person_*`, `dup_iou` | `suppress_near_tracked` (it031) |
-| `reporting` | `include(track, t) -> bool` | confirmed, or 2 boxes, or the birth image with confidence >= 0.8 | `report_hits`, `report_conf` | `person_min_boxes` (it030), `no_instant_cut` (it050) |
+| `person_tracks` | `associate(model, people, dets, boxes, Dn, meas, used, matched, t, pose) -> log`; `merge(tracks, t, matched) -> (removed ids, pairs)` | fresh tracks first (Mahalanobis and reach gates), stale tracks get what is left; a return is held until 3 boxes; confirmed tracks within 1 m never boxed together lately merge | `person_*`, `dup_iou` | implemented: `suppress_near_tracked` (it031) |
+| `reporting` | `include(track, t) -> bool` | confirmed, or 2 boxes, or the birth image with confidence >= 0.8 | `report_hits`, `report_conf` | implemented: `person_min_boxes` (it030); `no_instant_cut` (it050) |
 
 Not seams (left in place because no planned experiment varies them): the residual and robust loss of
 the static fit, the class size priors (they are settings), static merging, confirm/drop, the Kalman
 filter itself. Parameter-only experiments (it011a/b, it012) need no seam.
 
-A strategy may keep state per track (e.g. two orientation hypotheses) on the track object it is given;
-`it022` will need the observation model to supply the bottom shortfall to the projection, a small
-contract change to make when that strategy is written.
+A strategy may keep state per track (e.g. two orientation hypotheses) on the track object it is given, and
+state of its own (one instance per world model).
+
+**Contract change in phase 2** (observation model). `it022` needs the detector model of the projection to
+come from the strategy, so `StaticTrack.predict` and `StaticTrack.fit` take it from `shrink()`, and
+`WorldModel.step` calls `update(model)` after confirm/drop; `sigmas` also gets the camera (image size,
+for `view_quality`). The baseline returns the configured `shrink` and learns nothing, with the same
+arithmetic, so its output stays byte-identical. `update` sees tracks and boxes up to that step only and
+is never called at output instants, so what a strategy learns is causal and does not depend on the
+evaluation timestamps; `solver/tests/test_strategies.py` checks that a longer input changes nothing
+before.
 
 ### Settings
 
@@ -159,7 +171,9 @@ outputs folder (`viewer/<variant>/<a>.jsonl`, `<b>.jsonl`).
 `benchmark/ceiling.py` turns a variant into a modified input with ground truth: false boxes removed;
 static boxes replaced by the projection of the true prism (with the solver's assumed bottom shortfall,
 occlusion ignored); missing static boxes filled in short gaps and at snapshots where the object is in
-view. The solver runs unchanged on those files. Persons are left as detected. The transforms live in the
+view; or the same boxes filled with detector-like edges (`fill_missing_noisy`: visible part of the prism
+from a depth test, jitter and shortfall estimated from the labelled detections,
+`benchmark/detector_noise.py`). The solver runs unchanged on those files. Persons are left as detected. The transforms live in the
 evaluation tooling and are built through the same variant builder (`oracle` hook), which leaves every
 existing variant byte-identical (the builder's identity test still passes).
 

@@ -69,6 +69,21 @@ class BaselineReporting:
         return k.confirmed or k.hits >= self.cfg['report_hits'] or (k.born == t and k.conf0 >= self.cfg['report_conf'])
 
 
+@register('reporting', 'person_min_boxes')
+class PersonMinBoxesReporting(BaselineReporting):
+    """Static tracks as the baseline. A person track is reported once confirmed, or from
+    the moment ``min_boxes`` of its boxes fell within ``window_s`` seconds (and from
+    then on): neither two boxes nor one confident box are enough.
+    """
+
+    def include(self, k, t):
+        if k.cls != 'person' or k.confirmed:
+            return super().include(k, t)
+        n, window = self.params['min_boxes'], self.params['window_s'] * 1e9
+        times = [p[0] for p in k.path if p[0] <= t]
+        return any(times[i + n - 1] - times[i] <= window for i in range(len(times) - n + 1))
+
+
 class WorldModel:
     def __init__(self, cam, settings, trace=None):
         self.cam = cam
@@ -181,9 +196,13 @@ class WorldModel:
             keep.append(k)
         self.tracks = keep
         self.matched_now = set(matched)
+        # --- what the observation model learns for the steps to come ----------------
+        learned = obs_model.update(self)
         if trace is not None:
             trace.step(self, t, pose, dets, matched, static_log, person_log, births, doubles,
                        merges + person_merges, dropped)
+            if learned is not None:
+                trace.annotate(observation_model=learned)
 
     def snapshot(self, t, pose):
         c, s = math.cos(pose[2]), math.sin(pose[2])

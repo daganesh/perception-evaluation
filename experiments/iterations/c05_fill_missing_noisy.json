@@ -1,0 +1,240 @@
+{
+  "name": "c05_fill_missing_noisy",
+  "status": "done",
+  "decision": null,
+  "created": "2026-12-05",
+  "parent": "it001_baseline_dev11",
+  "hypothesis": "c03's gain is partly more views and partly perfect views. Restoring the same boxes with detector-like edges still lowers static position error and the wrong-yaw share materially, and keeps at least half of c03's gain. The duplicate tracks of c03 come from the extra boxes feeding tracks born from false boxes, not from the perfect edges, so they persist.",
+  "change": "No solver change (it000/it001 settings). Inputs: every dev variant with the oracle set 'fill_missing_noisy' of benchmark/ceilings.json (benchmark/ceiling.py, benchmark/detector_noise.py): exactly the boxes c03 adds (same objects, images, confidence 0.9), their edges drawn from a detector model estimated from the 999 labelled static boxes of session_a that have a visible part: edges of the visible part of the true prism (depth test against the other static prisms and a body column for the person), bias and Gaussian jitter per edge relative to box size (bottom bias -5.1% of the height, jitter 7.6-9.5%), hidden edges following the visible part with the measured share (xmin 0.78, xmax 0.51, ymin 0.71, ymax 0.35), image-border edges reported at the border with the measured share (0.60-0.63), then the variant's own box perturbations (edge jitter on the noise seeds, bottom shift on no_bottom_bias). Deterministic (seed 0, one random stream per variant, image and object). Ground truth shapes only the input files; the solver never reads it.",
+  "expected_effect": "Static position error and wrong-yaw share between the baseline's and c03's, nearer to c03's than half way; duplicate object-images far above the baseline's.",
+  "interfaces": [],
+  "inputs": {
+    "set": "ceiling",
+    "oracle": "fill_missing_noisy"
+  },
+  "solver": "solver/solve.py",
+  "settings": {
+    "params": {
+      "px_sigma": 1.0,
+      "rel_sigma": 0.05,
+      "shrink": [
+        0.0,
+        0.0,
+        0.0,
+        0.055
+      ],
+      "f_scale": 2.0,
+      "yaw_sigma": 0.6,
+      "multistart_hits": 6,
+      "flip_every": 2,
+      "switch_margin": 1.0,
+      "snap_start": true,
+      "max_obs": 300,
+      "occ_margin_px": 2.0,
+      "occ_margin_rel": 0.06,
+      "occ_frac": 0.8,
+      "occ_frac_side": 0.6,
+      "gate": 0.25,
+      "gate_young": 0.12,
+      "young_hits": 10,
+      "confirm_hits": 3,
+      "tentative_ttl": 6,
+      "report_hits": 2,
+      "report_conf": 0.8,
+      "dup_iou": 0.5,
+      "merge_dist": 0.5,
+      "person_acc": 0.5,
+      "person_shoulder": 1.4,
+      "person_cut_sigma": 1.5,
+      "person_coast": 0.5,
+      "person_chi2": 16.0,
+      "person_slack": 0.3,
+      "person_gate": 1.0,
+      "person_fresh": 1.0,
+      "person_return_hits": 3,
+      "person_return_s": 0.6,
+      "person_confirm": 4,
+      "person_merge": 1.0
+    },
+    "priors": {
+      "pallet": {
+        "l": [
+          1.08,
+          0.2
+        ],
+        "w": [
+          1.08,
+          0.2
+        ],
+        "h": [
+          0.8,
+          0.35
+        ]
+      },
+      "container": {
+        "l": [
+          1.2,
+          0.05
+        ],
+        "w": [
+          1.0,
+          0.05
+        ],
+        "h": [
+          0.77,
+          0.2
+        ]
+      },
+      "case": {
+        "l": [
+          0.7,
+          0.12
+        ],
+        "w": [
+          0.43,
+          0.05
+        ],
+        "h": [
+          0.31,
+          0.08
+        ]
+      },
+      "drum": {
+        "l": [
+          0.6,
+          0.07
+        ],
+        "w": [
+          0.6,
+          0.07
+        ],
+        "h": [
+          0.9,
+          0.15
+        ]
+      }
+    },
+    "algorithms": {
+      "observation_model": {
+        "name": "baseline",
+        "params": {}
+      },
+      "static_association": {
+        "name": "baseline",
+        "params": {}
+      },
+      "start_generation": {
+        "name": "baseline",
+        "params": {}
+      },
+      "yaw_selection": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_measurement": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_tracks": {
+        "name": "baseline",
+        "params": {}
+      },
+      "reporting": {
+        "name": "baseline",
+        "params": {}
+      }
+    }
+  },
+  "acceptance": [
+    {
+      "id": "NA1",
+      "text": "More views are material for position: all-images static position mean falls by 1 cm or more (mean over the 11 variants).",
+      "metric": "af_pos_mean",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "baseline",
+      "max_delta": -0.01
+    },
+    {
+      "id": "NA2",
+      "text": "More views are material for yaw: wrong-yaw share falls by 0.03 or more (mean over the 11 variants).",
+      "metric": "af_yaw45_share",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "baseline",
+      "max_delta": -0.03
+    },
+    {
+      "id": "NA3",
+      "text": "At least half of c03's position gain survives noisy boxes: all-images position mean over the 8 variants c03 ran at most 0.0996 m (baseline 0.1138, c03 0.0853).",
+      "metric": "af_pos_mean",
+      "variants": [
+        "identity",
+        "loop",
+        "speed_1p5",
+        "later_start_a",
+        "noise_s0",
+        "noise_s1",
+        "noise_s2",
+        "no_bottom_bias"
+      ],
+      "aggregate": "mean",
+      "against": "absolute",
+      "max": 0.0996
+    },
+    {
+      "id": "NA4",
+      "text": "At least half of c03's wrong-yaw gain survives: share over the same 8 variants at most 0.1133 (baseline 0.1476, c03 0.0790).",
+      "metric": "af_yaw45_share",
+      "variants": [
+        "identity",
+        "loop",
+        "speed_1p5",
+        "later_start_a",
+        "noise_s0",
+        "noise_s1",
+        "noise_s2",
+        "no_bottom_bias"
+      ],
+      "aggregate": "mean",
+      "against": "absolute",
+      "max": 0.1133
+    },
+    {
+      "id": "NA5",
+      "text": "The duplicate-object problem persists: at least 50 static duplicate object-images summed over the 8 variants c03 ran (baseline 5, c03 211).",
+      "metric": "af_static_dup",
+      "variants": [
+        "identity",
+        "loop",
+        "speed_1p5",
+        "later_start_a",
+        "noise_s0",
+        "noise_s1",
+        "noise_s2",
+        "no_bottom_bias"
+      ],
+      "aggregate": "sum",
+      "against": "absolute",
+      "min": 50
+    }
+  ],
+  "rejection": [
+    {
+      "id": "NR1",
+      "text": "Restored noisy boxes make position worse: all-images position mean up by more than 5 mm (mean over the 11 variants).",
+      "metric": "af_pos_mean",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "baseline",
+      "min_delta": 0.005
+    }
+  ],
+  "depends_on": [
+    "it001_baseline_dev11",
+    "c03_ceiling_fill_missing"
+  ],
+  "decision_gate": "A ceiling: the criteria say what the lever is made of; nothing is adopted. If NA1 or NA2 fails, c03's gain was mostly perfect views and gives no case for work that only adds boxes. If NA5 holds, work that keeps more boxes needs a guard against tracks born from false boxes.",
+  "overfitting_risk": "The noise model is estimated from and applied to the same recording; offsets are Gaussian and independent (no rare large errors, no image-to-image correlation); which boxes are restored still uses ground truth; static objects only.",
+  "notes": "For a ceiling, compare.py's 'meets acceptance criteria' means that all statements hold. NA3-NA5 use the 8 shared variants because c03 was not run on noise_s3..s5."
+}

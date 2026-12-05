@@ -42,7 +42,7 @@ identity check. `--include-held-out` is needed to run or score a held-out varian
 | `speed_1p5` | 101 frames kept, time divided by 1.5 | 101 | 30 | |
 | `later_start_a` | Frames 45-150 (starts at 4.5 s) | 106 | 21 | |
 | `later_start_b` | Frames 90-150 (starts at 9.0 s) | 61 | 12 | **yes** |
-| `noise_s0`, `_s1`, `_s2` | Each box dropped with p = 0.3, then edge jitter with sigma 5% of box size; seeds 0-2 | 151 | 30 | |
+| `noise_s0` ... `noise_s5` | Each box dropped with p = 0.3, then edge jitter with sigma 5% of box size; seeds 0-5 (3-5 added in phase 2; the baseline tables below cover 0-2) | 151 | 30 | |
 | `no_bottom_bias` | Bottom edges moved down by 0.055/0.945 of box height, unless the box touches the image bottom | 151 | 30 | |
 
 No solver has been run or scored on `reversed` or `later_start_b`. Their data are built and pass the
