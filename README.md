@@ -119,3 +119,7 @@ The simulator's people move in a fixed arms-out pose; do not assume animated gai
   Identify this file in your README. Diagrams are optional.
 
 Do not submit credentials, virtual environments or dependency caches.
+
+## Project documents
+
+[Record of every experiment, measurement and result so far](docs/experiments-record.md).
