@@ -222,7 +222,8 @@ change smaller than that on one noise variant is not evidence") applied with six
 **Acceptance under R1**: every applicable criterion that is not a gain criterion holds; no gain
 criterion is worse on the mean; **at least one** gain criterion shows a consistent gain; no rejection
 criterion holds; no guardrail breach. Requiring one consistent gain rather than every pre-registered
-effect size is itself a loosening, chosen with the results known. The output lists every gain criterion
+effect size is itself a loosening, chosen with the results known. **Confirmed by the owner on 2026-12-05, after
+the re-judgement was reported** ("one criterion gain is enough"); that confirmation is post hoc as well. The output lists every gain criterion
 that showed no consistent gain.
 
 **Guardrails with tolerances.** Checked against the parent (and the baseline if different). A breach is

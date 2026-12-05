@@ -25,7 +25,8 @@ gain from one object needs generated scenes first.
 
 Two choices in R1 decide `it060`'s verdict, and both were made with its results known (section 5):
 requiring **one** consistent gain rather than all pre-registered effects, and **adding** false positives
-and duplicates in the guardrails. With either choice reversed, `it060` is not accepted.
+and duplicates in the guardrails. With either choice reversed, `it060` is not accepted. The owner has since
+confirmed the first (one gain is enough); the second is still open (section 7).
 
 ## 1. What was wrong with the rules, measured
 
@@ -206,7 +207,8 @@ variants; nothing here is a test.
 | Recorded decisions (`decision` in each definition) | unchanged: they record the pre-registered outcome. An R1 decision, if taken, should be recorded as post hoc |
 | `it060` | R1 post hoc: meets revised criteria. Open before adopting: single-object dependence (plan section 6), `side_3`, the unjudged run time |
 | `it022` | "inconclusive" under R1 instead of "rejected"; no practical difference |
-| The two choices of section 5 | made here; confirm or reverse them. Reversing either leaves `it060` unaccepted |
+| One consistent gain is enough (section 5, first choice) | **confirmed by the owner on 2026-12-05**, after this re-judgement was reported, so the confirmation is post hoc too |
+| False positives and duplicates added in the guardrails (section 5, second choice) | made here; confirm or reverse. Reversing it leaves `it060` blocked by a guardrail |
 | Floors of the guardrail tolerances (1 event, 5 object-images) | judgements, not measurements; confirm |
 | Real-time flag | `revised_rules.real_time()` guesses where the record will carry it; align once the `--rt` session lands |
 | First pre-registered use of R1 | the next iteration run after 2026-12-05 |
