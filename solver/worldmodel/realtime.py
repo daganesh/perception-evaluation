@@ -26,6 +26,8 @@ class RtPathSelection:
     def __init__(self, inner, cfg, rt):
         self.inner, self.cfg, self.rt = inner, cfg, rt
         self.projections = 0     # innovation projections (one pose each), for the work count
+        if rt.get('cheap_fits'):   # the wrapped strategy with a shorter fan phase, for young tracks
+            self.young = type(inner)({**cfg, 'multistart_hits': rt['fan_boxes']}, dict(inner.params))
 
     # --- signals -----------------------------------------------------------------------
     def innovation(self, track, o):
@@ -99,6 +101,7 @@ class RtPathSelection:
 
     # --- the start_generation contract ----------------------------------------------------
     def starts(self, track, obs, res, lo, hi):
+        rt = self.rt
         path, reason, innovation = self.decide(track, obs)
         track.rt_decision = (path, reason, innovation)
         track.rt_frozen = False
@@ -106,10 +109,15 @@ class RtPathSelection:
             return []
         if path == 'refine':
             p0 = np.clip(track.p, np.array(lo) + 1e-6, np.array(hi) - 1e-6)
+            options = {}
             track.rt_frozen = self.freeze(track)
             if track.rt_frozen:     # position (and yaw) only; the sizes stay
-                return [('current', p0, [0, 1] if track.cls == 'drum' else [0, 1, 2])]
-            return [('current', p0)]
+                options['free'] = [0, 1] if track.cls == 'drum' else [0, 1, 2]
+            if rt['cheap_fits']:    # a warm start of a settled track: centimetres, not eight digits
+                options.update(tol=rt['refine_tol'], max_nfev=rt['refine_max_nfev'])
+            return [('current', p0, options)] if options else [('current', p0)]
+        if rt['cheap_fits'] and reason == 'young':     # the fan on the first fan_boxes boxes only
+            return self.young.starts(track, obs, res, lo, hi)
         return self.inner.starts(track, obs, res, lo, hi)
 
     def fitted(self, track, fits, chosen):

@@ -69,6 +69,10 @@
     "freeze_window": 3,
     "freeze_bearing_deg": 20.0,
     "freeze_max_run": 4,
-    "batched_jacobian": false
+    "batched_jacobian": false,
+    "cheap_fits": false,
+    "refine_tol": 1e-4,
+    "refine_max_nfev": 15,
+    "fan_boxes": 3
   }
 }

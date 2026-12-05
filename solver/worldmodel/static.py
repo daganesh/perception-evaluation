@@ -137,13 +137,11 @@ class StaticTrack:
         start_gen = self.model.seams['start_generation']
         starts = start_gen.starts(self, obs, res, lo, hi)     # may be empty (real-time mode: no refit)
         fits = []
-        for kind, p0, *free in starts:
+        for kind, p0, *options in starts:
             try:
-                if free:    # a start may name the parameters to fit; the others stay at p0
-                    sol = _fit_some(res, p0, free[0], lo, hi, many)
-                elif many is not None:
-                    sol = least_squares(res, p0, jac=_batched_jacobian(many, p0, None, lo, hi), bounds=(lo, hi),
-                                        x_scale='jac', max_nfev=40)
+                if options or many is not None:
+                    # a start may carry options: the parameters to fit, tolerances, steps
+                    sol = _solve(res, p0, lo, hi, many, **(options[0] if options else {}))
                 else:
                     sol = least_squares(res, p0, bounds=(lo, hi), x_scale='jac', max_nfev=40)
             except Exception:
@@ -203,8 +201,14 @@ class _Partial:
         self.x, self.cost, self.nfev = x, cost, nfev
 
 
-def _fit_some(res, p0, free, lo, hi, many=None):
-    """Least squares over the parameters ``free`` (indices) of ``p0``; the rest are kept."""
+def _solve(res, p0, lo, hi, many=None, free=None, tol=None, max_nfev=40):
+    """Least squares from ``p0`` with options: ``free`` (indices of the parameters to fit,
+    the rest are kept), ``tol`` (ftol and xtol; None: scipy's), ``max_nfev``, and ``many``
+    (a batched residual function: the Jacobian's columns from one call)."""
+    more = {} if tol is None else {'ftol': tol, 'xtol': tol}
+    if free is None:
+        jac = '2-point' if many is None else _batched_jacobian(many, p0, None, lo, hi)
+        return least_squares(res, p0, jac=jac, bounds=(lo, hi), x_scale='jac', max_nfev=max_nfev, **more)
     free = np.asarray(free)
 
     def sub(q):
@@ -214,7 +218,7 @@ def _fit_some(res, p0, free, lo, hi, many=None):
 
     jac = '2-point' if many is None else _batched_jacobian(many, p0, free, lo, hi)
     sol = least_squares(sub, np.asarray(p0, float)[free], jac=jac,
-                        bounds=(np.asarray(lo)[free], np.asarray(hi)[free]), x_scale='jac', max_nfev=40)
+                        bounds=(np.asarray(lo)[free], np.asarray(hi)[free]), x_scale='jac', max_nfev=max_nfev, **more)
     x = np.array(p0, float)
     x[free] = sol.x
     return _Partial(x, sol.cost, sol.nfev)
