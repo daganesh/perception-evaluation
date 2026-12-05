@@ -63,7 +63,7 @@ def validate(settings, reference=None):
 # the value that leaves the mode as it was then. A settings file lacking one gets this
 # value, not the released one, so that an older definition still reproduces its run.
 RT_ADDED_LATER = {'freeze_size': False, 'batched_jacobian': False, 'cheap_fits': False, 'lean': False,
-                  'explore_innovation_boxes': 1}
+                  'explore_innovation_boxes': 1, 'fit_workers': 0}
 
 
 def rt_of(settings):

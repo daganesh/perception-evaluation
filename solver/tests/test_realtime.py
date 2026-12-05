@@ -279,6 +279,38 @@ class CheapFits(unittest.TestCase):
             self.assertEqual(text(run(str(inp), settings)[0]), text(out))
 
 
+class ParallelFits(unittest.TestCase):
+    """``fit_workers``: independent fits in worker processes, same result as in turn."""
+
+    def test_same_output_and_trace_as_sequential_and_fallbacks(self):
+        from worldmodel import parallel
+        with tempfile.TemporaryDirectory() as tmp:
+            inp = prefix_input(REPO / 'session_a' / 'input', 24, Path(tmp) / 'prefix')
+            base = settings_mod.with_rt(settings_mod.load())
+            rows = {}
+            for workers in (0, 2):
+                settings = copy.deepcopy(base)
+                settings['rt']['fit_workers'] = workers
+                path = Path(tmp) / f'trace{workers}.gz'
+                trace = Trace(path, {})
+                out, model = run(str(inp), settings, trace)
+                trace.close()
+                self.assertIsNone(model.pool, 'the runner stops the workers')
+                steps = [r for r in read_trace(path) if r['type'] == 'step']
+                rows[workers] = (text(out), [(r['fits'], r['tracks']) for r in steps])
+            self.assertEqual(rows[2], rows[0])
+            self.assertEqual(parallel.usable(base, 2), parallel.cpus() >= 2)
+            self.assertFalse(parallel.usable(base, 1))
+            other = copy.deepcopy(base)
+            other['algorithms']['observation_model'] = {'name': 'view_quality', 'params': {}}
+            self.assertFalse(parallel.usable(other, 4), 'only with seams that keep no state and read no other track')
+            cpus, parallel.cpus = parallel.cpus, lambda: 1      # no spare CPU: the sequential path
+            try:
+                self.assertFalse(parallel.usable(base, 4))
+            finally:
+                parallel.cpus = cpus
+
+
 class Signals(unittest.TestCase):
     def test_same_minimum_treats_a_swapped_footprint_as_one_state(self):
         class Track:
