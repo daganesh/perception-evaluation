@@ -14,6 +14,17 @@ def footprint(cls):
     return np.array([[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]])
 
 
+_EDGES = {}
+
+
+def _edges(n):
+    """Edge table (3n,2) of a prism over an n-sided ring: floor, top and vertical edges."""
+    if n not in _EDGES:
+        idx = np.arange(n)
+        _EDGES[n] = np.concatenate([np.c_[idx, (idx + 1) % n], np.c_[idx + n, (idx + 1) % n + n], np.c_[idx, idx + n]])
+    return _EDGES[n]
+
+
 class Camera:
     def __init__(self, cal):
         k = cal['intrinsics']
@@ -60,10 +71,26 @@ class Camera:
         """ring (n,2) world footprint polygon, height h -> boxes (N,4) clipped to the
         image, nan where nothing is in front of the camera or in the image."""
         n = len(ring)
-        P = np.concatenate([np.c_[ring, np.zeros(n)], np.c_[ring, np.full(n, h)]])  # 2n,3
-        idx = np.arange(n)
-        E = np.concatenate([np.c_[idx, (idx + 1) % n], np.c_[idx + n, (idx + 1) % n + n], np.c_[idx, idx + n]])
+        P = np.zeros((2 * n, 3))                                         # 2n,3: floor ring, top ring
+        P[:n, :2] = ring
+        P[n:, :2] = ring
+        P[n:, 2] = h
         Pc = P @ np.transpose(Rcw, (0, 2, 1)) + tcw[:, None, :]          # N,2n,3
+        return self._boxes(Pc, _edges(n), shrink)
+
+    def project_prisms(self, Rcw, tcw, rings, heights, shrink=None):
+        """Several prisms at once: rings (K,n,2), heights (K,) -> boxes (K,N,4). One pass
+        over a K times larger array instead of K calls of ``project_prism``."""
+        K, n = rings.shape[0], rings.shape[1]
+        P = np.zeros((K, 2 * n, 3))
+        P[:, :n, :2] = rings
+        P[:, n:, :2] = rings
+        P[:, n:, 2] = heights[:, None]
+        Pc = P[:, None] @ np.transpose(Rcw, (0, 2, 1))[None] + tcw[None, :, None, :]     # K,N,2n,3
+        return self._boxes(Pc.reshape(-1, 2 * n, 3), _edges(n), shrink).reshape(K, len(tcw), 4)
+
+    def _boxes(self, Pc, E, shrink):
+        """Camera-frame prism vertices (M,2n,3) and the edge table -> boxes (M,4)."""
         A, B = Pc[:, E[:, 0]], Pc[:, E[:, 1]]                           # N,E,3
         za, zb = A[..., 2], B[..., 2]
         with np.errstate(divide='ignore', invalid='ignore'):

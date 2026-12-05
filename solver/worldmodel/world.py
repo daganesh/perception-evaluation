@@ -93,6 +93,7 @@ class WorldModel:
         self.priors = settings['priors']
         self.seams = build(settings['algorithms'], self.cfg)
         rt = rt_of(settings)
+        self.rt = rt     # None: real-time mode off
         if rt is not None:     # real-time mode: gate the starts of the static fit
             self.seams['start_generation'] = RtPathSelection(self.seams['start_generation'], self.cfg, rt)
         self.trace = trace

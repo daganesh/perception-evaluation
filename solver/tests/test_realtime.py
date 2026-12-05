@@ -201,6 +201,46 @@ class FrozenSizes(unittest.TestCase):
         self.assertEqual(text(run(str(self.inp), self.settings)[0]), text(self.out))
 
 
+class BatchedJacobian(unittest.TestCase):
+    """``batched_jacobian``: scipy's forward difference, all columns from one projection."""
+
+    def test_same_jacobian_as_scipy_and_same_output(self):
+        from scipy.optimize._numdiff import approx_derivative
+        from worldmodel import static
+        with tempfile.TemporaryDirectory() as tmp:
+            inp = prefix_input(REPO / 'session_a' / 'input', 24, Path(tmp) / 'prefix')
+            plain = settings_mod.with_rt(settings_mod.load())
+            batched = copy.deepcopy(plain)
+            batched['rt']['batched_jacobian'] = True
+            worst, count = [0.0], [0]
+            original = static._batched_jacobian
+
+            def checked(many, p0, free, lo, hi):
+                jac = original(many, p0, free, lo, hi)
+                idx = np.arange(len(p0)) if free is None else np.asarray(free)
+
+                def fun(q):
+                    p = np.array(p0, float)
+                    p[idx] = q
+                    return many(p[None])[0]
+
+                def both(q):
+                    ours = jac(q)
+                    ref = approx_derivative(fun, q, method='2-point', bounds=(np.asarray(lo)[idx], np.asarray(hi)[idx]))
+                    worst[0] = max(worst[0], float(np.max(np.abs(ours - ref) / (1 + np.abs(ref)))))
+                    count[0] += 1
+                    return ours
+                return both
+            static._batched_jacobian = checked
+            try:
+                out, _ = run(str(inp), batched)
+            finally:
+                static._batched_jacobian = original
+            self.assertGreater(count[0], 1000)
+            self.assertLess(worst[0], 1e-9)
+            self.assertEqual(text(out), text(run(str(inp), plain)[0]))
+
+
 class Signals(unittest.TestCase):
     def test_same_minimum_treats_a_swapped_footprint_as_one_state(self):
         class Track:

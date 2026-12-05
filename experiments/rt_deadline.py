@@ -51,7 +51,7 @@ class Work:
     def __init__(self):
         self.nres = 0
 
-    def fit(self, track, n_obs, fits, chosen, nres=None, info=None):
+    def fit(self, track, n_obs, fits, chosen, nres=None, info=None, ncalls=None):
         self.nres += nres
 
     def step(self, *args):

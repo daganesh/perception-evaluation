@@ -48,13 +48,14 @@ def pct(values, q):
 def work(trace_path: Path) -> dict:
     """Per-step work of one traced run, and the path rows of a real-time run."""
     steps = [r for r in read_trace(trace_path) if r['type'] == 'step']
-    nres, runs, fitted, boxes, ms = [], [], [], [], []
+    nres, runs, fitted, boxes, ms, ncalls = [], [], [], [], [], []
     paths, reasons, kinds = Counter(), Counter(), Counter()
     projections = 0
     rows = []
     for s in steps:
         fits = s['fits']
         nres.append(sum(f['nres'] for f in fits))
+        ncalls.append(sum(f.get('ncalls') or f['nres'] for f in fits))     # older traces: one vector per call
         runs.append(sum(len(f['starts']) for f in fits))
         fitted.append(sum(1 for f in fits if f['starts']))
         boxes.append(len(fits))
@@ -77,7 +78,7 @@ def work(trace_path: Path) -> dict:
     n = len(steps)
     return {
         'steps': n, 'fits': sum(boxes), 'nres_total': sum(nres), 'runs_total': sum(runs), 'fitted_total': sum(fitted),
-        'nres_per_step': sum(nres) / n, 'runs_per_step': sum(runs) / n, 'fitted_per_step': sum(fitted) / n,
+        'nres_per_step': sum(nres) / n, 'ncalls_per_step': sum(ncalls) / n, 'ncalls_total': sum(ncalls), 'runs_per_step': sum(runs) / n, 'fitted_per_step': sum(fitted) / n,
         'boxes_per_step': sum(boxes) / n, 'nres_step_p50': pct(nres, 50), 'nres_step_p95': pct(nres, 95),
         'nres_step_max': max(nres), 'ms_p50': pct(ms, 50), 'ms_p95': pct(ms, 95), 'ms_max': max(ms),
         'ms_mean': sum(ms) / n, 'steps_within_budget': sum(1 for m in ms if m <= BUDGET_MS),
@@ -110,6 +111,7 @@ def main(argv=None) -> int:
         path_rows[v] = r.pop('_rows')
         d.pop('_rows')
         row = {'default': d, 'rt': r, 'nres_ratio': r['nres_total'] / d['nres_total'],
+               'ncalls_ratio': r['ncalls_total'] / d['ncalls_total'],
                'runs_ratio': r['runs_total'] / d['runs_total'], 'fitted_ratio': r['fitted_total'] / d['fitted_total']}
         if args.repeat:
             rep = {}
@@ -133,7 +135,9 @@ def main(argv=None) -> int:
         'git': {k: s['git']['commit'] for k, s in summaries.items()},
         'load_average': {k: [s['environment'].get('load_average_at_start'), s['environment'].get('load_average_at_end')]
                          for k, s in summaries.items()},
-        'mean_nres_ratio': ratio, 'mean_runs_ratio': mean(lambda x: x['runs_ratio']),
+        'mean_nres_ratio': ratio, 'mean_ncalls_ratio': mean(lambda x: x['ncalls_ratio']),
+        'mean_ncalls_per_step': {k: mean(lambda x, k=k: x[k]['ncalls_per_step']) for k in ('default', 'rt')},
+        'mean_runs_ratio': mean(lambda x: x['runs_ratio']),
         'mean_fitted_ratio': mean(lambda x: x['fitted_ratio']),
         'paths': dict(paths), 'full_reasons': dict(reasons),
         'frozen_refine_fits': sum(per[v]['rt']['paths'].get('frozen', 0) for v in variants),
@@ -167,6 +171,9 @@ def main(argv=None) -> int:
                f'{mean(lambda x: x["default"]["fitted_per_step"]):.1f} | {mean(lambda x: x["rt"]["fitted_per_step"]):.1f} | '
                f'{mean(lambda x: x["rt"]["boxes_per_step"]):.1f} | | |')
     frozen = paths.pop('frozen', 0)
+    out += ['', f'Projection calls per step (a batched Jacobian evaluates several parameter vectors per call): '
+            f'{record["mean_ncalls_per_step"]["default"]:.0f} -> {record["mean_ncalls_per_step"]["rt"]:.0f}, '
+            f'mean ratio {record["mean_ncalls_ratio"]:.3f}.']
     total = sum(paths.values())
     out += ['', '## Paths (every box attributed to a static track)', '',
             '| variant | boxes | skip | refine | full | full, by reason |', '|---|---|---|---|---|---|']
@@ -197,16 +204,22 @@ def main(argv=None) -> int:
         same = all(per[v]['repeat'][k]['same_work_as_run'] for v in variants for k in ('default', 'rt'))
         out += ['', f'## Paired repeat (`{args.repeat}`): both settings side by side under one load', '',
                 f'Work per step identical to the recorded runs on every variant and both settings: **{same}**.', '',
-                '| variant | p50 ms: default | rt | ratio | p95 ms: default | rt | steps <= 100 ms: default | rt |',
-                '|---|---|---|---|---|---|---|---|']
+                '| variant | p50 ms: default | rt | ratio | p95 ms: default | rt | steps <= 100 ms: default | rt | '
+                'mean ms: default | rt | ratio |', '|---|---|---|---|---|---|---|---|---|---|---|']
         for v in variants:
             d, r = per[v]['repeat']['default'], per[v]['repeat']['rt']
             out.append(f'| {v} | {d["ms_p50"]:.0f} | {r["ms_p50"]:.0f} | {r["ms_p50"] / d["ms_p50"]:.2f} | {d["ms_p95"]:.0f} | '
-                       f'{r["ms_p95"]:.0f} | {d["steps_within_budget"]}/{d["steps"]} | {r["steps_within_budget"]}/{r["steps"]} |')
+                       f'{r["ms_p95"]:.0f} | {d["steps_within_budget"]}/{d["steps"]} | {r["steps_within_budget"]}/{r["steps"]} | '
+                       f'{d["ms_mean"]:.0f} | {r["ms_mean"]:.0f} | {r["ms_mean"] / d["ms_mean"]:.2f} |')
+        record['repeat_mean_step_ms'] = {k: mean(lambda x, k=k: x['repeat'][k]['ms_mean']) for k in ('default', 'rt')}
+        record['repeat_mean_step_ratio'] = mean(lambda x: x['repeat']['rt']['ms_mean'] / x['repeat']['default']['ms_mean'])
+        Path(f'{stem}.json').write_text(json.dumps(record, indent=1) + '\n')
         out.append(f'| **mean** | {mean(lambda x: x["repeat"]["default"]["ms_p50"]):.0f} | '
                    f'{mean(lambda x: x["repeat"]["rt"]["ms_p50"]):.0f} | '
                    f'{mean(lambda x: x["repeat"]["rt"]["ms_p50"] / x["repeat"]["default"]["ms_p50"]):.2f} | '
-                   f'{mean(lambda x: x["repeat"]["default"]["ms_p95"]):.0f} | {mean(lambda x: x["repeat"]["rt"]["ms_p95"]):.0f} | | |')
+                   f'{mean(lambda x: x["repeat"]["default"]["ms_p95"]):.0f} | {mean(lambda x: x["repeat"]["rt"]["ms_p95"]):.0f} | | | '
+                   f'{record["repeat_mean_step_ms"]["default"]:.0f} | **{record["repeat_mean_step_ms"]["rt"]:.0f}** | '
+                   f'{record["repeat_mean_step_ratio"]:.2f} |')
     Path(f'{stem}.md').write_text('\n'.join(out) + '\n')
     print('\n'.join(out))
     return 0
