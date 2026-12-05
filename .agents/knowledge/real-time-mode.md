@@ -48,10 +48,13 @@ Full description, thresholds, criteria and results: `docs/rt-mode.md`.
   on the same machine: `compare.py <it> --parent experiments/runs/<default>/summary.json`.
 - The runner refuses to re-run a recorded iteration and a dirty tree. To regenerate a run folder, move
   `experiments/results/<name>.json` aside, run with `--allow-dirty`, then `git checkout` the file.
-- State: `--rt` = path selection + batched Jacobian + cheap refine fits + short fan phase
-  (`it070`, `it072`-`it074`): mean step 90 ms on this machine (default 409 ms), means within budget;
-  `identity` is at 119 ms and p95 about 240 ms, so not hard real-time. Rejected: `freeze_size`
-  (`it071`), `explore_innovation_boxes = 2` (`it075`, a guardrail regression).
+- State: `--rt` = path selection + batched Jacobian + cheap refine fits + short fan phase +
+  parallel fits (`it070`, `it072`-`it074`, `it076`): mean step 58 ms with four free CPUs, 90 ms on
+  one (default 409 ms), means within budget; p95 140 / 240 ms, so not hard real-time. Rejected:
+  `freeze_size` (`it071`), `explore_innovation_boxes = 2` (`it075`).
+- Parallel fits: `worldmodel/parallel.py` (`FitPool`); only with baseline `observation_model`,
+  `start_generation`, `yaw_selection` and two or more usable CPUs; output identical to sequential.
+  Time it with `repeat_step_time.py --jobs 1` only; prefix `taskset -c 0` for the one-CPU case.
 - A start may be `(kind, p0, options)` with `free`, `tol`, `max_nfev`; `StaticTrack.fit` passes them
   to `static._solve`. `rt` keys an older definition lacks take `settings.RT_ADDED_LATER` (neutral).
 - Step time is now driven by projection calls and array size (`ncalls` in the trace), not by `nres`.
