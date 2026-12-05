@@ -50,3 +50,6 @@ Full description, thresholds, criteria and results: `docs/rt-mode.md`.
   `experiments/results/<name>.json` aside, run with `--allow-dirty`, then `git checkout` the file.
 - Result so far (`it070`): half the residual evaluations, means within tolerance, one per-object
   criterion failed; verdict inconclusive. The mode is not the default.
+- `rt.freeze_size` (`it071`, rejected, off): a refine fit that keeps `l, w, h`. A start may be
+  `(kind, p0, free_indices)`; `StaticTrack.fit` then fits only those parameters. `rt` keys missing
+  from a settings file take the value in `solver/settings.json` (`settings.rt_of`).
