@@ -1,7 +1,7 @@
 {
  "name": "it070_rt_path_selection",
- "status": "ready",
- "decision": null,
+ "status": "done",
+ "decision": "inconclusive",
  "created": "2026-12-05",
  "parent": "it001_baseline_dev11",
  "hypothesis": "When a static track is confident, most of the fitting the default does on a new box is not needed: extra starts are 64% of optimiser runs and the previous estimate wins 99% of fits past 6 boxes. Choosing per track and image between no refit, a refit from the previous estimate and the full multi-start removes at least half of the residual evaluations at a cost of at most 5 mm of mean position error and one point of wrong-yaw share.",
@@ -230,5 +230,5 @@
  ],
  "decision_gate": "Decides whether --rt can be offered as the mode for a time-limited run. It does not change the default settings whatever the outcome. RA1 (work ratio at most 0.50), RA7 (no guardrail regression) and RR3 (work ratio above 0.67) are not expressible here: docs/rt-mode.md section 4, evaluated by experiments/rt_report.py and the guardrail section of the compare tool.",
  "overfitting_risk": "Thresholds were chosen from the default solver's trace on session_a (the identity variant) and from first principles, none by running the mode. All 11 variants share one scene and one trajectory family, so how often a track is settled, and so the saving, may not carry over.",
- "notes": "Pre-declaration: docs/rt-mode.md sections 1-4 (commit f2ca86c). Work is measured as residual evaluations per step from the traces; wall time is reported next to it and decides nothing."
+ "notes": "Pre-declaration: docs/rt-mode.md sections 1-4 (commit f2ca86c). Work is measured as residual evaluations per step from the traces; wall time is reported next to it and decides nothing. Result: docs/rt-mode.md section 5. RA1 met (0.497), RA2-RA5 and RA7 met, RA6 not (three objects gain more than 10 wrong-yaw images; others lose as many or more); no rejection criterion. Compared against it001 regenerated on the same machine, because the recorded it001 (another machine) differs slightly."
 }

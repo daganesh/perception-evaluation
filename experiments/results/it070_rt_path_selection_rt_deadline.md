@@ -4,7 +4,7 @@ Step time model: 99.7 ms + 0.25 ms x residual evaluations, times the scale. Imag
 
 | scale | settings | images processed of 151 | step ms mean | state age ms | af_pos_mean | af_yaw45_share | af_static_missed | af_static_fp | af_static_dup | af_person_images_missing | af_id_switches | off_recall | off_pos_mean | off_yaw_mean | off_fp |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| no deadline | default | 151 | - | 0 | 0.120 | 0.182 | 9.545 | 1.273 | 0.636 | 0.364 | 0.182 | 0.995 | 0.141 | 0.321 | 1.182 |
+| no deadline | default | 151 | - | 0 | 0.121 | 0.183 | 9.545 | 1.273 | 0.636 | 0.364 | 0.182 | 0.995 | 0.141 | 0.322 | 1.182 |
 | no deadline | rt | 151 | - | 0 | 0.118 | 0.177 | 9.545 | 1.273 | 0.636 | 0.364 | 0.182 | 0.995 | 0.140 | 0.327 | 1.182 |
 | 1.0 | default | 25.8 | 586 | 948 | 0.180 | 0.169 | 1075.818 | 8.273 | 0.000 | 134.545 | 2.091 | 0.353 | 0.206 | 0.370 | 2.545 |
 | 1.0 | rt | 28.2 | 546 | 913 | 0.180 | 0.163 | 1069.273 | 7.636 | 0.000 | 126.455 | 2.818 | 0.365 | 0.204 | 0.362 | 2.364 |
