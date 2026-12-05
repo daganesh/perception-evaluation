@@ -1,7 +1,7 @@
 {
  "name": "it074_rt_no_redundant_work",
- "status": "ready",
- "decision": null,
+ "status": "done",
+ "decision": "accepted",
  "created": "2026-12-05",
  "parent": "it073_rt_cheap_fits",
  "hypothesis": "Two pieces of work are redundant: the base row of every batched Jacobian (the optimiser has just computed that residual) and the one-at-a-time costs of the range fan's candidates.",
@@ -196,5 +196,5 @@
  ],
  "decision_gate": "Stage 3a of docs/rt-mode.md section 9: accepted if outputs are byte-identical to it073 on all 11 variants and the mean step time in the one-job paired repeat is not higher.",
  "overfitting_risk": "None: no threshold, no change of result.",
- "notes": "Pre-declaration: docs/rt-mode.md section 9, stage 3."
+ "notes": "Pre-declaration: docs/rt-mode.md section 9, stage 3. Result: outputs byte-identical to it073 on all 11 variants; mean step 99 -> 90 ms in the one-job paired repeat. Target T (mean 100 ms over the variants) met; four variants individually above 100 ms (identity 119, loop 121, no_bottom_bias 105, speed_1p5 104)."
 }

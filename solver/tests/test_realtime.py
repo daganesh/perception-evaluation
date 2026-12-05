@@ -67,6 +67,9 @@ class RealTimeMode(unittest.TestCase):
             del older['rt'][key]
         settings_mod.validate(older)
         self.assertFalse(settings_mod.rt_of(older)['freeze_size'])
+        bare = {**older, 'rt': {k: v for k, v in older['rt'].items() if k not in settings_mod.RT_ADDED_LATER}}
+        self.assertEqual({k: settings_mod.rt_of(bare)[k] for k in settings_mod.RT_ADDED_LATER},
+                         settings_mod.RT_ADDED_LATER, 'an older definition keeps the mode as it was')
         self.assertIsNone(settings_mod.rt_of(self.default))
         cut = prefix_input(self.inp, 24, self.root / 'older')
         self.assertEqual(text(run(str(cut), older)[0]), text(self.out[:24]))
@@ -101,6 +104,7 @@ class RealTimeMode(unittest.TestCase):
         for f in self.fits:
             if f['hits'] <= young:
                 self.assertEqual((f['rt']['path'], f['rt']['reason']), ('full', 'young'))
+            if f['hits'] <= self.rt['rt']['fan_boxes']:      # the fan phase (cheap_fits; else all young boxes)
                 self.assertIn('fan', [s['kind'] for s in f['starts']])
 
     def test_skip_rules(self):
@@ -210,6 +214,7 @@ class BatchedJacobian(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             inp = prefix_input(REPO / 'session_a' / 'input', 24, Path(tmp) / 'prefix')
             plain = settings_mod.with_rt(settings_mod.load())
+            plain['rt'].update(batched_jacobian=False, lean=False)
             batched = copy.deepcopy(plain)
             batched['rt']['batched_jacobian'] = True
             lean = copy.deepcopy(batched)
