@@ -150,7 +150,10 @@ experiments/
   iterations/<name>.json   one complete definition per iteration (status planned | ready | done)
   run_iteration.py         one command: build inputs, run, score, record
   metrics.py               named scalar metrics with a direction; guardrails
-  compare.py               iteration vs parent and vs baseline
+  compare.py               iteration vs parent and vs baseline: the pre-registered verdict and the revised one (R1)
+  paired.py                paired statistics: sign test, bootstrap interval, per variant and per object-variant
+  revised_rules.py         rules revision R1 (plan section 5.2): criteria re-read, guardrail tolerances, real-time check
+  records.py               helpers on recorded results
   new_iteration.py         draft a definition from a parent
   fit_cost.py              diagnostic: the solver's own fit cost at the right and quarter-turned yaw
   iterations.py            load / validate definitions, settings diff

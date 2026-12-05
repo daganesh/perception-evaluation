@@ -202,7 +202,7 @@ and that mean **with each object left out in turn**.
 
 A gain needs both tests and a harm either one. With 11 variants of one scene the tests have little
 power; the asymmetry makes the rules err against a change in both directions. It does not remove the
-low power: a harm on four or fewer variants with the rest unchanged can pass both tests.
+low power: a harm on three or fewer variants with the rest unchanged passes both tests.
 
 **How each kind of criterion is read under R1** (the definitions' own criteria; nothing is edited in them):
 

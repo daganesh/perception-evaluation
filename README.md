@@ -123,3 +123,7 @@ Do not submit credentials, virtual environments or dependency caches.
 ## Project documents
 
 [Record of every experiment, measurement and result so far](docs/experiments-record.md).
+
+[Rules revision R1](docs/rules-revision-r1.md): the acceptance rules were revised after seeing results (paired
+statistics, guardrail tolerances, run time judged only in real-time mode) and the earlier iterations re-judged
+post hoc; the pre-registered verdicts are kept beside the new ones.
