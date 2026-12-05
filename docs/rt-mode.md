@@ -1,13 +1,15 @@
 # Real-time mode (`--rt`): path selection per track and image
 
-Status: **`--rt` averages 90 ms per step on this machine (default: 409 ms), with no loss in any mean
-accuracy metric** (section 10). Four of the eleven variants, among them the original recording at
-119 ms, are still above 100 ms; the 95th-percentile step is about 240 ms, so this is 10 Hz on average,
+Status: **`--rt` averages 58 ms per step (about 17 images per second) with four free CPUs, and 90 ms
+(about 11 per second) on one CPU; the default takes 409 ms. No loss in any mean accuracy metric**
+(sections 10, 11). With four CPUs every development variant is under 100 ms on average (the original
+recording: 70 ms); on one CPU four variants are above it (the original recording: 119 ms). The
+95th-percentile step is about 140 ms with four CPUs and 240 ms with one, so this is 10 Hz on average,
 not a hard real-time guarantee. The mode stays off unless `--rt` is given. History: path selection alone
 (section 5) halved the work but was inconclusive on one per-object criterion and did not help under a
-hard deadline; frozen sizes (sections 7, 8) were rejected; the push to 10 Hz (sections 9, 10) added a
-batched Jacobian, cheaper refine fits and a shorter fan phase. Every definition was committed before its
-measurement.
+hard deadline; frozen sizes (sections 7, 8) were rejected; the push to 10 Hz (sections 9 to 11) added a
+batched Jacobian, cheaper refine fits, a shorter fan phase and parallel fitting. Every definition was
+committed before its measurement.
 
 `python solver/solve.py <input_folder> <submission_file> --rt` turns the mode on. Without the flag the
 program is unchanged and its output stays byte-identical to `baseline/solve.py`
@@ -602,3 +604,26 @@ identical and the mean step time within 5% of `it074`'s under the same restricti
 spare CPUs). Expectation: 1.5 to 2.5 times faster on four free CPUs, less than the CPU count because one
 expensive fit often dominates a step. Under the experiment runner's four parallel jobs the workers
 compete for the same four CPUs, so only the one-job repeat says anything about time.
+
+### Result of stage 4 (`it076`): accepted
+
+| Criterion | Result |
+|---|---|
+| P1 outputs byte-identical to `it074` | yes, all 11 variants, official instants and every image; traces equal on `identity` |
+| P2 mean step, one-job paired repeat, four CPUs | 90 -> **58 ms** (ratio 0.64; per variant 0.58 to 0.72) |
+| P3 restricted to one CPU (`taskset -c 0`) | 91 -> 91 ms (ratio 1.00), outputs identical: the sequential path is taken |
+
+With four CPUs: median step 67 -> 46 ms, 95th percentile 241 -> 139 ms. Mean per variant: `identity` 70,
+`loop` 76, `no_bottom_bias` 75, `speed_1p5` 61, `later_start_a` 52, noise seeds 46 to 54 ms; steps within
+100 ms: 78% on `identity` (118 of 151), 85% to 88% on the noise seeds. The gain is 1.6 times, not 4,
+because one expensive fit often dominates a step and the association, births and merging stay in the
+main process.
+
+`fit_workers` is 4 in the released `rt` section, so `--rt` uses the pool when CPUs are free. The
+accuracy is that of section 10 (same outputs). The default's byte identity with `baseline/solve.py`
+after all of this: `experiments/results/rt_ten_hz_reproduction_test.txt` (24 of 24 identical).
+
+Caveats specific to this stage: the timing was taken with nothing else running; the experiment runner's
+parallel jobs share the same CPUs, so its recorded step times for `it076` are not a measure. Worker
+start-up (once per run) is outside the step times. On a platform without `fork` the workers are spawned,
+which was not tested here.

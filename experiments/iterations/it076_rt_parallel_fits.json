@@ -1,7 +1,7 @@
 {
  "name": "it076_rt_parallel_fits",
- "status": "ready",
- "decision": null,
+ "status": "done",
+ "decision": "accepted",
  "created": "2026-12-05",
  "parent": "it074_rt_no_redundant_work",
  "hypothesis": "The fits of different static tracks in one image are independent with the baseline seams, so they can run in worker processes without changing any result.",
@@ -197,5 +197,5 @@
  ],
  "decision_gate": "Stage 4 of docs/rt-mode.md section 11: P1 byte-identical outputs on all 11 variants; P2 lower mean step time in the one-job paired repeat; P3 restricted to one CPU, identical outputs and mean step time within 5% of it074.",
  "overfitting_risk": "None: no threshold, no change of result. The gain depends on free CPUs.",
- "notes": "Pre-declaration: docs/rt-mode.md section 11."
+ "notes": "Pre-declaration: docs/rt-mode.md section 11. Result: outputs byte-identical to it074 on all 11 variants (both instant sets); mean step 90 -> 58 ms in the one-job paired repeat with four CPUs (p95 241 -> 139 ms); restricted to one CPU 91 -> 91 ms with identical outputs."
 }

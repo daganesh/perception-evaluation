@@ -76,6 +76,6 @@
     "fan_boxes": 3,
     "lean": true,
     "explore_innovation_boxes": 1,
-    "fit_workers": 0
+    "fit_workers": 4
   }
 }

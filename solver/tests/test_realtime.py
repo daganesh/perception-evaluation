@@ -214,7 +214,7 @@ class BatchedJacobian(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             inp = prefix_input(REPO / 'session_a' / 'input', 24, Path(tmp) / 'prefix')
             plain = settings_mod.with_rt(settings_mod.load())
-            plain['rt'].update(batched_jacobian=False, lean=False)
+            plain['rt'].update(batched_jacobian=False, lean=False, fit_workers=0)     # counted in this process
             batched = copy.deepcopy(plain)
             batched['rt']['batched_jacobian'] = True
             lean = copy.deepcopy(batched)
