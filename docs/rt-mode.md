@@ -133,3 +133,24 @@ selection alone; the share of steps under 100 ms is reported, not required.
 Known limits before any result: the thresholds come from one recording; the 11 variants share one scene;
 the innovation uses the unoccluded projection also when another observation model (`predicted_occlusion`)
 is configured.
+
+## 6. Deadline-aware replay (optional; defined before it was run)
+
+Sections 1 to 5 treat every image as processed however long a step takes. A robot cannot: while a step
+runs, new images arrive. `experiments/rt_deadline.py` replays each variant against a clock, for the
+default and for `--rt`:
+
+* an image that arrives while a step is still running is dropped;
+* a step that starts at image time `t` ends at `t + F + C x (residual evaluations of the step)`;
+* a snapshot shows the state after the last step that had ended by its instant (people advanced to the
+  instant, robot frame of the instant). The step that an image starts is therefore never visible at that
+  image's own instant.
+
+The clock is a cost model, not the wall clock, so the replay is deterministic. `C` and `F` are the slope
+and intercept of a least-squares line of step time on residual evaluations over all steps of the default
+in the one-job paired repeat (measured after sections 1 to 4, before this replay is run; the values are
+recorded with the result). The replay is also run with the cost scaled by 0.5 and 0.25, to show what a
+proportionally cheaper step would give. Snapshots at every image are scored with both metric sets. There
+is no criterion: the replay expresses the saving as accuracy and is reported whatever it shows. Expected:
+the default, at about five image periods per step, loses objects that need three boxes within 0.65 s to
+be confirmed; `--rt` processes more images and should lose fewer.
