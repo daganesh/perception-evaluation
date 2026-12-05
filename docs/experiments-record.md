@@ -1,7 +1,7 @@
 # Record of experiments, measurements and results
 
 State of the project at commit `02ffff9` (pull requests #1 to #11 merged), plus the second mask-overlap
-round (section 4.10), added with its own pull request. This document only collects what is committed. No
+round (section 4.10, pull request #18). This document only collects what is committed. No
 experiment was run to write it. Where a number is not quoted from
 a document, it was added up from committed per-variant result files, and the text says so. Disagreements
 between sources are listed in [section 10](#10-disagreements-between-sources-and-numbers-not-traced).
