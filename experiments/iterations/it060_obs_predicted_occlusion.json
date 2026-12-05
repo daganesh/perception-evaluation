@@ -3,7 +3,7 @@
  "status": "planned",
  "decision": null,
  "created": "2026-12-05",
- "parent": "it000_baseline_refactor",
+ "parent": "it001_baseline_dev11",
  "hypothesis": "A hidden edge that is only made one-sided leaves the fit free to turn or narrow the footprint behind the occluder (row_5 behind a drum). Predicting the occluder silhouette from the world model itself and comparing the box edge with the predicted VISIBLE box keeps that edge informative. Offline (identity, docs/image-feasibility.md): on every fifth image the cheaper candidate was right on 20/30 bad-set object-images against 5/30 for the current cost and wrong on 13/187 good ones against 14/187; row_5 position 0.214 -> 0.137 m. It did not meet the pre-declared selector thresholds.",
  "change": "observation_model 'predicted_occlusion': when a box is stored, the confirmed tracks nearer to the camera than the target's estimate are projected as convex silhouettes (a person as a body cylinder) and stored with the box. An edge that they move by more than `moved_edge_px` at the target's estimate of that time is compared two-sided with the bounding box of the target silhouette minus those silhouettes (exact polygon clipping, bottom shortfall applied to that box). All other edges, including those flagged from detection boxes alone, are treated as now. The occluder set and the moved edges are fixed per box.",
  "expected_effect": "row_5 wrong-yaw images and position error down; row_2, side_1, side_2 unchanged (no predicted occluder moves their edges offline); run time up (offline, unoptimised Python: seconds per fit with many occluded boxes).",
@@ -153,7 +153,7 @@
  "acceptance": [
   {
    "id": "OA1",
-   "text": "Wrong-yaw share (all images, over 45 deg) falls by at least 0.03 on the mean over the 8 dev variants.",
+   "text": "Wrong-yaw share (all images, over 45 deg) falls by at least 0.03 on the mean over the 11 dev variants.",
    "metric": "af_yaw45_share",
    "variants": "dev",
    "aggregate": "mean",
@@ -162,7 +162,7 @@
   },
   {
    "id": "OA2",
-   "text": "Static position mean (all images) falls by at least 5 mm on the mean over variants.",
+   "text": "Static position mean (all images) falls by at least 5 mm on the mean over the 11 dev variants.",
    "metric": "af_pos_mean",
    "variants": "dev",
    "aggregate": "mean",
@@ -171,7 +171,7 @@
   },
   {
    "id": "OA3",
-   "text": "In-view position mean (official) not worse by more than 5 mm on the mean over variants.",
+   "text": "In-view position mean (official) not worse by more than 5 mm on the mean over the 11 dev variants.",
    "metric": "off_pos_mean",
    "variants": "dev",
    "aggregate": "mean",
@@ -180,7 +180,7 @@
   },
   {
    "id": "OA4",
-   "text": "Wrong-yaw share not worse by more than 0.01 on any noise seed.",
+   "text": "Wrong-yaw share not worse by more than 0.01 on any of the six noise seeds.",
    "metric": "af_yaw45_share",
    "variants": "noise",
    "aggregate": "each",
@@ -189,7 +189,7 @@
   },
   {
    "id": "OA5",
-   "text": "No object gains more than 10 wrong-yaw images or 5 cm of mean position error on any variant.",
+   "text": "No object gains more than 10 wrong-yaw images or 5 cm of mean position error on any of the 11 variants.",
    "check": "object_regressions",
    "against": "parent",
    "max_yaw_images": 10,
@@ -199,7 +199,7 @@
  "rejection": [
   {
    "id": "OR1",
-   "text": "Wrong-yaw share worse by more than 0.01 on the mean over variants.",
+   "text": "Wrong-yaw share worse by more than 0.01 on the mean over the 11 dev variants.",
    "metric": "af_yaw45_share",
    "variants": "dev",
    "aggregate": "mean",
@@ -208,7 +208,7 @@
   },
   {
    "id": "OR2",
-   "text": "In-view position mean worse by more than 1 cm on the mean over variants.",
+   "text": "In-view position mean worse by more than 1 cm on the mean over the 11 dev variants.",
    "metric": "off_pos_mean",
    "variants": "dev",
    "aggregate": "mean",
@@ -217,7 +217,7 @@
   },
   {
    "id": "OR3",
-   "text": "Median step time up by more than 500 ms on the mean over variants (shared machine; confirm by a repeat before rejecting on this alone).",
+   "text": "Median step time up by more than 500 ms on the mean over the 11 dev variants (shared machine; confirm by a repeat before rejecting on this alone).",
    "metric": "time_step_p50_ms",
    "variants": "dev",
    "aggregate": "mean",
@@ -226,9 +226,9 @@
   }
  ],
  "depends_on": [
-  "it000_baseline_refactor"
+  "it001_baseline_dev11"
  ],
  "decision_gate": "Run first of the drafts of this study. Parameters are fixed now (the offline values); no follow-up values. If it020 or it022 has been accepted by then, rebase on it and re-declare only the parent.",
  "overfitting_risk": "row_5 carries most of the offline gain (one object behind one drum). The occluder silhouettes inherit the errors of the world model: a wrong or duplicated occluder track would bend a good edge. With true occluders offline (C1t) the result was NOT better (side_3 position 0.058 -> 0.154 m), so the rule is not validated as an upper bound; person arms and unmodelled occluders are not predicted.",
- "notes": "Contract change needed: the static residual must receive per-box occluder polygons (observation_model must be able to replace predicted edges), see docs/architecture.md. Offline reference implementation (analysis only, not to be imported): experiments/image_feasibility/refit.py and shapes.visible_box. Strategy not implemented: the runner refuses until it is. Added after drafting (criteria unchanged): offline C1 on noise_s0 and later_start_a did not replicate the identity yaw result (bad set right 45% and 17%, good set wrong 9% and 24%; pooled over three variants 116 wrong object-images if C1 chose, against 113 for it000). row_5 position improved on all three; row_6 and side_3 got worse on later_start_a. Expect OA1 to be at risk."
+ "notes": "Contract change needed: the static residual must receive per-box occluder polygons (observation_model must be able to replace predicted edges), see docs/architecture.md. Offline reference implementation (analysis only, not to be imported): experiments/image_feasibility/refit.py and shapes.visible_box. Strategy not implemented: the runner refuses until it is. Added after drafting (criteria unchanged): offline C1 on noise_s0 and later_start_a did not replicate the identity yaw result (bad set right 45% and 17%, good set wrong 9% and 24%; pooled over three variants 116 wrong object-images if C1 chose, against 113 for it000). row_5 position improved on all three; row_6 and side_3 got worse on later_start_a. Expect OA1 to be at risk. Rebased before the run on it001_baseline_dev11, the latest accepted iteration (it020 inconclusive, it022 rejected; its settings equal it000's, so only the parent changes); criteria applied to the 11 dev variants as in docs/experiment-plan.md section 5.1: same thresholds and rejection rules, only the variant counts in the texts restated."
 }
