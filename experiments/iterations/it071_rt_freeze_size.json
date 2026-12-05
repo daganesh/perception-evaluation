@@ -1,0 +1,222 @@
+{
+ "name": "it071_rt_freeze_size",
+ "status": "ready",
+ "decision": null,
+ "created": "2026-12-05",
+ "parent": "it070_rt_path_selection",
+ "hypothesis": "On a settled track whose last free fits agree on l, w, h and whose boxes span enough bearing, a refine fit can keep the sizes and adjust x, y, yaw only: fewer residual evaluations per optimiser iteration (4 instead of 7 for a box) at no loss of accuracy.",
+ "change": "rt.freeze_size = true: on the refine path the one optimiser run keeps l, w, h when the conditions of docs/rt-mode.md section 7 hold. skip and full unchanged.",
+ "expected_effect": "A small gain: residual evaluations per step at 0.90 to 0.95 of it070's; accuracy within FA2-FA5.",
+ "interfaces": [
+  "start_generation"
+ ],
+ "inputs": {
+  "set": "dev"
+ },
+ "solver": "solver/solve.py",
+ "settings": {
+  "params": {
+   "px_sigma": 1.0,
+   "rel_sigma": 0.05,
+   "shrink": [
+    0.0,
+    0.0,
+    0.0,
+    0.055
+   ],
+   "f_scale": 2.0,
+   "yaw_sigma": 0.6,
+   "multistart_hits": 6,
+   "flip_every": 2,
+   "switch_margin": 1.0,
+   "snap_start": true,
+   "max_obs": 300,
+   "occ_margin_px": 2.0,
+   "occ_margin_rel": 0.06,
+   "occ_frac": 0.8,
+   "occ_frac_side": 0.6,
+   "gate": 0.25,
+   "gate_young": 0.12,
+   "young_hits": 10,
+   "confirm_hits": 3,
+   "tentative_ttl": 6,
+   "report_hits": 2,
+   "report_conf": 0.8,
+   "dup_iou": 0.5,
+   "merge_dist": 0.5,
+   "person_acc": 0.5,
+   "person_shoulder": 1.4,
+   "person_cut_sigma": 1.5,
+   "person_coast": 0.5,
+   "person_chi2": 16.0,
+   "person_slack": 0.3,
+   "person_gate": 1.0,
+   "person_fresh": 1.0,
+   "person_return_hits": 3,
+   "person_return_s": 0.6,
+   "person_confirm": 4,
+   "person_merge": 1.0
+  },
+  "priors": {
+   "pallet": {
+    "l": [
+     1.08,
+     0.2
+    ],
+    "w": [
+     1.08,
+     0.2
+    ],
+    "h": [
+     0.8,
+     0.35
+    ]
+   },
+   "container": {
+    "l": [
+     1.2,
+     0.05
+    ],
+    "w": [
+     1.0,
+     0.05
+    ],
+    "h": [
+     0.77,
+     0.2
+    ]
+   },
+   "case": {
+    "l": [
+     0.7,
+     0.12
+    ],
+    "w": [
+     0.43,
+     0.05
+    ],
+    "h": [
+     0.31,
+     0.08
+    ]
+   },
+   "drum": {
+    "l": [
+     0.6,
+     0.07
+    ],
+    "w": [
+     0.6,
+     0.07
+    ],
+    "h": [
+     0.9,
+     0.15
+    ]
+   }
+  },
+  "algorithms": {
+   "observation_model": {
+    "name": "baseline",
+    "params": {}
+   },
+   "static_association": {
+    "name": "baseline",
+    "params": {}
+   },
+   "start_generation": {
+    "name": "baseline",
+    "params": {}
+   },
+   "yaw_selection": {
+    "name": "baseline",
+    "params": {}
+   },
+   "person_measurement": {
+    "name": "baseline",
+    "params": {}
+   },
+   "person_tracks": {
+    "name": "baseline",
+    "params": {}
+   },
+   "reporting": {
+    "name": "baseline",
+    "params": {}
+   }
+  },
+  "rt": {
+   "enabled": true,
+   "skip_min_hits": 20,
+   "skip_innovation": 2.0,
+   "skip_max_run": 4,
+   "explore_innovation": 4.0,
+   "explore_bearing_deg": 10.0,
+   "explore_range_ratio": 1.25,
+   "explore_max_boxes": 20,
+   "settled_gap": 1.0,
+   "same_minimum_m": 0.05,
+   "same_minimum_deg": 10.0,
+   "freeze_size": true,
+   "freeze_min_hits": 20,
+   "freeze_size_tol_m": 0.01,
+   "freeze_window": 3,
+   "freeze_bearing_deg": 20.0,
+   "freeze_max_run": 4
+  }
+ },
+ "acceptance": [
+  {
+   "id": "FA2",
+   "text": "In-view position mean (official) not worse by more than 3 mm on the mean over the 11 dev variants.",
+   "metric": "off_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "max_delta": 0.003
+  },
+  {
+   "id": "FA3",
+   "text": "Static position mean (all images) not worse by more than 3 mm on the mean over the 11 dev variants.",
+   "metric": "af_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "max_delta": 0.003
+  },
+  {
+   "id": "FA4",
+   "text": "Wrong-yaw share not worse by more than 0.005 on the mean over the 11 dev variants.",
+   "metric": "af_yaw45_share",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "max_delta": 0.005
+  },
+  {
+   "id": "FA5",
+   "text": "No object gains more than 10 wrong-yaw images or 5 cm of mean position error on any of the 11 variants.",
+   "check": "object_regressions",
+   "against": "parent",
+   "max_yaw_images": 10,
+   "max_pos_m": 0.05
+  }
+ ],
+ "rejection": [
+  {
+   "id": "FR1",
+   "text": "In-view position mean worse by more than 5 mm on the mean over the 11 dev variants.",
+   "metric": "off_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "min_delta": 0.005
+  }
+ ],
+ "depends_on": [
+  "it070_rt_path_selection"
+ ],
+ "decision_gate": "Decides whether freeze_size becomes part of --rt. FA1 (work ratio vs it070 at most 0.90), FA6 (no guardrail regression) and FR2 (ratio above 0.97) are in docs/rt-mode.md section 7 and evaluated by experiments/rt_report.py --limits 0.90 0.97 and the compare tool.",
+ "overfitting_risk": "Thresholds from the default's traces on the 11 development variants (how much sizes move per fit) and by analogy with it070; none tried in the mode. One scene.",
+ "notes": "Pre-declaration: docs/rt-mode.md section 7 (commit 2eef65f). Compared with the it070 run of the same machine."
+}
