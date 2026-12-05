@@ -62,6 +62,12 @@
     "explore_max_boxes": 20,
     "settled_gap": 1.0,
     "same_minimum_m": 0.05,
-    "same_minimum_deg": 10.0
+    "same_minimum_deg": 10.0,
+    "freeze_size": false,
+    "freeze_min_hits": 20,
+    "freeze_size_tol_m": 0.01,
+    "freeze_window": 3,
+    "freeze_bearing_deg": 20.0,
+    "freeze_max_run": 4
   }
 }

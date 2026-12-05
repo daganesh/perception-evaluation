@@ -41,6 +41,8 @@ Commits: default `f59596ca90ca`, rt `f59596ca90ca`. Every-image runs, 11 variant
 | no_bottom_bias | 1043 | 305 (29%) | 474 (45%) | 264 (25%) | young 108, unsettled 68, innovation 56, backstop 26, viewpoint 6 |
 | **all** | 9976 | 2371 (24%) | 4557 (46%) | 3048 (31%) | young 1126, unsettled 917, innovation 746, backstop 177, viewpoint 82 |
 
+Refine fits with the sizes kept (`freeze_size`): 0 of 4557.
+
 Per image: `it070_rt_path_selection_rt_report_paths.json`.
 
 ## Wall time per step (recorded runs; each run under its own load)

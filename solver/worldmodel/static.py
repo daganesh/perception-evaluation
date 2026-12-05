@@ -113,9 +113,12 @@ class StaticTrack:
         start_gen = self.model.seams['start_generation']
         starts = start_gen.starts(self, obs, res, lo, hi)     # may be empty (real-time mode: no refit)
         fits = []
-        for kind, p0 in starts:
+        for kind, p0, *free in starts:
             try:
-                sol = least_squares(res, p0, bounds=(lo, hi), x_scale='jac', max_nfev=40)
+                if free:    # a start may name the parameters to fit; the others stay at p0
+                    sol = _fit_some(res, p0, free[0], lo, hi)
+                else:
+                    sol = least_squares(res, p0, bounds=(lo, hi), x_scale='jac', max_nfev=40)
             except Exception:
                 sol = None
             fits.append((kind, p0, sol))
@@ -164,6 +167,29 @@ class StaticTrack:
             return self.p[0], self.p[1], None
         x, y, yaw, l, w, h = self.p
         return x, y, (yaw if l >= w else yaw + math.pi / 2)
+
+
+class _Partial:
+    """Result of a fit over some of the parameters: what the selection and the trace read."""
+
+    def __init__(self, x, cost, nfev):
+        self.x, self.cost, self.nfev = x, cost, nfev
+
+
+def _fit_some(res, p0, free, lo, hi):
+    """Least squares over the parameters ``free`` (indices) of ``p0``; the rest are kept."""
+    free = np.asarray(free)
+
+    def sub(q):
+        p = np.array(p0, float)
+        p[free] = q
+        return res(p)
+
+    sol = least_squares(sub, np.asarray(p0, float)[free], bounds=(np.asarray(lo)[free], np.asarray(hi)[free]),
+                        x_scale='jac', max_nfev=40)
+    x = np.array(p0, float)
+    x[free] = sol.x
+    return _Partial(x, sol.cost, sol.nfev)
 
 
 @register('start_generation', 'baseline')
