@@ -212,11 +212,13 @@ class BatchedJacobian(unittest.TestCase):
             plain = settings_mod.with_rt(settings_mod.load())
             batched = copy.deepcopy(plain)
             batched['rt']['batched_jacobian'] = True
+            lean = copy.deepcopy(batched)
+            lean['rt']['lean'] = True
             worst, count = [0.0], [0]
             original = static._batched_jacobian
 
-            def checked(many, p0, free, lo, hi):
-                jac = original(many, p0, free, lo, hi)
+            def checked(many, p0, free, lo, hi, last=None):
+                jac = original(many, p0, free, lo, hi, last)
                 idx = np.arange(len(p0)) if free is None else np.asarray(free)
 
                 def fun(q):
@@ -234,11 +236,15 @@ class BatchedJacobian(unittest.TestCase):
             static._batched_jacobian = checked
             try:
                 out, _ = run(str(inp), batched)
+                seen = count[0]
+                out_lean, _ = run(str(inp), lean)      # base row reused, fan costs batched
             finally:
                 static._batched_jacobian = original
             self.assertGreater(count[0], 1000)
             self.assertLess(worst[0], 1e-9)
+            self.assertEqual(count[0], 2 * seen)
             self.assertEqual(text(out), text(run(str(inp), plain)[0]))
+            self.assertEqual(text(out_lean), text(out))
 
 
 class CheapFits(unittest.TestCase):

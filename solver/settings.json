@@ -73,6 +73,8 @@
     "cheap_fits": false,
     "refine_tol": 1e-4,
     "refine_max_nfev": 15,
-    "fan_boxes": 3
+    "fan_boxes": 3,
+    "lean": false,
+    "explore_innovation_boxes": 1
   }
 }

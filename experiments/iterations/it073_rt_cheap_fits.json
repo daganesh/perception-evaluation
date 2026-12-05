@@ -1,7 +1,7 @@
 {
  "name": "it073_rt_cheap_fits",
- "status": "ready",
- "decision": null,
+ "status": "done",
+ "decision": "accepted",
  "created": "2026-12-05",
  "parent": "it072_rt_batched_jacobian",
  "hypothesis": "A warm start of a settled track does not need scipy's default convergence (1e-8) nor 40 steps, and a new track does not need the range fan for six boxes: the estimate moves by centimetres per fit and the range is fixed after a few boxes.",
@@ -233,5 +233,5 @@
  ],
  "decision_gate": "Stage 2 of docs/rt-mode.md section 9. Also required, evaluated outside this file: no guardrail regression against the default, and mean step time at least 10% below it072 in the one-job paired repeat. Baseline for the criteria: it001 regenerated on this machine.",
  "overfitting_risk": "Tolerance, step cap and fan length were fixed before any run, from scipy defaults and the default's traces; one scene.",
- "notes": "Pre-declaration: docs/rt-mode.md section 9 (commit 7bb1921)."
+ "notes": "Pre-declaration: docs/rt-mode.md section 9 (commit 7bb1921). Result: within the accuracy budget (off_pos_mean 0.141 as the default, af_yaw45_share 0.173 against 0.183), no guardrail regression; mean step 130 -> 102 ms in the one-job paired repeat. Target T missed by 2 ms; stage 3 follows."
 }

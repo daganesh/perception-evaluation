@@ -131,6 +131,8 @@ class StaticTrack:
         rt = getattr(self.model, 'rt', None)
         # real-time mode: all columns of a finite-difference Jacobian from one projection
         many = res_many if (rt is not None and rt['batched_jacobian'] and replacement is None) else None
+        lean = many is not None and rt['lean']
+        res.many = many if lean else None      # a start strategy may batch its own evaluations
 
         lo = [-np.inf, -np.inf, 0.2, 0.1] if drum else [-np.inf, -np.inf, -np.inf, 0.2, 0.2, 0.1]
         hi = [np.inf, np.inf, 1.5, 2.5] if drum else [np.inf, np.inf, np.inf, 2.5, 2.5, 2.5]
@@ -141,7 +143,7 @@ class StaticTrack:
             try:
                 if options or many is not None:
                     # a start may carry options: the parameters to fit, tolerances, steps
-                    sol = _solve(res, p0, lo, hi, many, **(options[0] if options else {}))
+                    sol = _solve(res, p0, lo, hi, many, lean=lean, **(options[0] if options else {}))
                 else:
                     sol = least_squares(res, p0, bounds=(lo, hi), x_scale='jac', max_nfev=40)
             except Exception:
@@ -201,50 +203,63 @@ class _Partial:
         self.x, self.cost, self.nfev = x, cost, nfev
 
 
-def _solve(res, p0, lo, hi, many=None, free=None, tol=None, max_nfev=40):
+def _solve(res, p0, lo, hi, many=None, free=None, tol=None, max_nfev=40, lean=False):
     """Least squares from ``p0`` with options: ``free`` (indices of the parameters to fit,
-    the rest are kept), ``tol`` (ftol and xtol; None: scipy's), ``max_nfev``, and ``many``
-    (a batched residual function: the Jacobian's columns from one call)."""
+    the rest are kept), ``tol`` (ftol and xtol; None: scipy's), ``max_nfev``, ``many``
+    (a batched residual function: the Jacobian's columns from one call) and ``lean`` (the
+    Jacobian reuses the residual just computed at the same point)."""
     more = {} if tol is None else {'ftol': tol, 'xtol': tol}
+    full = np.array(p0, float)
+    idx = np.arange(len(full)) if free is None else np.asarray(free)
+    last = {'x': None, 'f': None}
+
+    def fun(q):
+        if free is None:
+            f = res(q)
+        else:
+            p = full.copy()
+            p[idx] = q
+            f = res(p)
+        if lean:
+            last['x'], last['f'] = np.array(q, float), f
+        return f
+
+    jac = '2-point' if many is None else _batched_jacobian(many, p0, free, lo, hi, last if lean else None)
+    sol = least_squares(fun, full[idx], jac=jac, bounds=(np.asarray(lo)[idx], np.asarray(hi)[idx]),
+                        x_scale='jac', max_nfev=max_nfev, **more)
     if free is None:
-        jac = '2-point' if many is None else _batched_jacobian(many, p0, None, lo, hi)
-        return least_squares(res, p0, jac=jac, bounds=(lo, hi), x_scale='jac', max_nfev=max_nfev, **more)
-    free = np.asarray(free)
-
-    def sub(q):
-        p = np.array(p0, float)
-        p[free] = q
-        return res(p)
-
-    jac = '2-point' if many is None else _batched_jacobian(many, p0, free, lo, hi)
-    sol = least_squares(sub, np.asarray(p0, float)[free], jac=jac,
-                        bounds=(np.asarray(lo)[free], np.asarray(hi)[free]), x_scale='jac', max_nfev=max_nfev, **more)
-    x = np.array(p0, float)
-    x[free] = sol.x
+        return sol
+    x = full.copy()
+    x[idx] = sol.x
     return _Partial(x, sol.cost, sol.nfev)
 
 
 RELATIVE_STEP = float(np.finfo(float).eps) ** 0.5      # scipy's 2-point step
 
 
-def _batched_jacobian(many, p0, free, lo, hi):
+def _batched_jacobian(many, p0, free, lo, hi, last=None):
     """Forward-difference Jacobian of the residuals as scipy's '2-point' takes it (relative
     step, away from an upper bound), all columns from one call of ``many``. ``free``: the
-    fitted parameters of ``p0`` (None: all)."""
+    fitted parameters of ``p0`` (None: all). ``last``: {'x', 'f'} of the newest residual
+    evaluation; if it is at the same point the base row is not projected again."""
     base = np.array(p0, float)
     free = np.arange(len(base)) if free is None else np.asarray(free)
     upper = np.asarray(hi, float)[free]
+    rows = np.arange(len(free))
 
     def jac(q):
         q = np.asarray(q, float)
         h = RELATIVE_STEP * np.where(q >= 0, 1.0, -1.0) * np.maximum(1.0, np.abs(q))
         h = np.where(q + h > upper, -h, h)
-        ps = np.tile(base, (len(free) + 1, 1))
+        known = last is not None and last['x'] is not None and np.array_equal(last['x'], q)
+        first = 0 if known else 1
+        ps = np.tile(base, (len(free) + first, 1))
         ps[:, free] = q
-        ps[np.arange(1, len(free) + 1), free] += h
-        h = ps[np.arange(1, len(free) + 1), free] - q          # the step actually taken
+        ps[rows + first, free] += h
+        h = ps[rows + first, free] - q          # the step actually taken
         r = many(ps)
-        return ((r[1:] - r[0]) / h[:, None]).T
+        f0 = last['f'] if known else r[0]
+        return ((r[first:] - f0) / h[:, None]).T
     return jac
 
 
