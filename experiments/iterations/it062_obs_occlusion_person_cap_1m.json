@@ -1,0 +1,227 @@
+{
+ "name": "it062_obs_occlusion_person_cap_1m",
+ "status": "planned",
+ "decision": null,
+ "created": "2026-12-05",
+ "parent": "it001_baseline_dev11",
+ "hypothesis": "it060 uses the person track as an occluder however old it is, at the filter's coasting position, even when the track's own stated radius has grown to several metres. A cylinder predicted at a place the person has long left bends edges of the objects behind where the person walked (side_3, row_6), which it060 made worse in yaw (wrong-yaw images, 11 variants: side_3 342 -> 459, row_6 203 -> 251), while row_5's gain (1535 -> 999) comes from a drum, not the person. Not established: it060 did not isolate the person, and offline true occluders also made side_3 worse.",
+ "change": "observation_model 'predicted_occlusion_person_cap': it060's predicted_occlusion with one rule added. A confirmed person track nearer than the target is an occluder only if the radius the track states for its own position at that image (PersonTrack.report_xy: max(0.3 m, 2 sigma) while boxed, plus 1.5 m/s since the last box) is at most person_max_radius_m = 1.0. The shape is it060's body cylinder (0.5 m across, 1.75 m high, arms not modelled) at the filter's position. The rule does not look at the person's box: a person cut by the image border or partly hidden is used or not by the radius alone. Everything else is it060's, parameters included.",
+ "expected_effect": "side_3 and row_6 wrong-yaw images back towards it001's; row_5's gain kept; row_2, side_1, side_2 unchanged; person metrics equal (the person tracks are not touched); run time about it060's.",
+ "interfaces": [
+  "observation_model"
+ ],
+ "inputs": {
+  "set": "dev"
+ },
+ "solver": "solver/solve.py",
+ "settings": {
+  "params": {
+   "px_sigma": 1.0,
+   "rel_sigma": 0.05,
+   "shrink": [
+    0.0,
+    0.0,
+    0.0,
+    0.055
+   ],
+   "f_scale": 2.0,
+   "yaw_sigma": 0.6,
+   "multistart_hits": 6,
+   "flip_every": 2,
+   "switch_margin": 1.0,
+   "snap_start": true,
+   "max_obs": 300,
+   "occ_margin_px": 2.0,
+   "occ_margin_rel": 0.06,
+   "occ_frac": 0.8,
+   "occ_frac_side": 0.6,
+   "gate": 0.25,
+   "gate_young": 0.12,
+   "young_hits": 10,
+   "confirm_hits": 3,
+   "tentative_ttl": 6,
+   "report_hits": 2,
+   "report_conf": 0.8,
+   "dup_iou": 0.5,
+   "merge_dist": 0.5,
+   "person_acc": 0.5,
+   "person_shoulder": 1.4,
+   "person_cut_sigma": 1.5,
+   "person_coast": 0.5,
+   "person_chi2": 16.0,
+   "person_slack": 0.3,
+   "person_gate": 1.0,
+   "person_fresh": 1.0,
+   "person_return_hits": 3,
+   "person_return_s": 0.6,
+   "person_confirm": 4,
+   "person_merge": 1.0
+  },
+  "priors": {
+   "pallet": {
+    "l": [
+     1.08,
+     0.2
+    ],
+    "w": [
+     1.08,
+     0.2
+    ],
+    "h": [
+     0.8,
+     0.35
+    ]
+   },
+   "container": {
+    "l": [
+     1.2,
+     0.05
+    ],
+    "w": [
+     1.0,
+     0.05
+    ],
+    "h": [
+     0.77,
+     0.2
+    ]
+   },
+   "case": {
+    "l": [
+     0.7,
+     0.12
+    ],
+    "w": [
+     0.43,
+     0.05
+    ],
+    "h": [
+     0.31,
+     0.08
+    ]
+   },
+   "drum": {
+    "l": [
+     0.6,
+     0.07
+    ],
+    "w": [
+     0.6,
+     0.07
+    ],
+    "h": [
+     0.9,
+     0.15
+    ]
+   }
+  },
+  "algorithms": {
+   "observation_model": {
+    "name": "predicted_occlusion_person_cap",
+    "params": {
+     "moved_edge_px": 2.0,
+     "person_diameter_m": 0.5,
+     "person_height_m": 1.75,
+     "person_max_radius_m": 1.0
+    }
+   },
+   "static_association": {
+    "name": "baseline",
+    "params": {}
+   },
+   "start_generation": {
+    "name": "baseline",
+    "params": {}
+   },
+   "yaw_selection": {
+    "name": "baseline",
+    "params": {}
+   },
+   "person_measurement": {
+    "name": "baseline",
+    "params": {}
+   },
+   "person_tracks": {
+    "name": "baseline",
+    "params": {}
+   },
+   "reporting": {
+    "name": "baseline",
+    "params": {}
+   }
+  }
+ },
+ "acceptance": [
+  {
+   "id": "OA1",
+   "text": "Wrong-yaw share (all images, over 45 deg) falls by at least 0.03 on the mean over the 11 dev variants.",
+   "metric": "af_yaw45_share",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "max_delta": -0.03
+  },
+  {
+   "id": "OA2",
+   "text": "Static position mean (all images) falls by at least 5 mm on the mean over the 11 dev variants.",
+   "metric": "af_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "max_delta": -0.005
+  },
+  {
+   "id": "OA3",
+   "text": "In-view position mean (official) not worse by more than 5 mm on the mean over the 11 dev variants.",
+   "metric": "off_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "max_delta": 0.005
+  },
+  {
+   "id": "OA4",
+   "text": "Wrong-yaw share not worse by more than 0.01 on any of the six noise seeds.",
+   "metric": "af_yaw45_share",
+   "variants": "noise",
+   "aggregate": "each",
+   "against": "parent",
+   "max_delta": 0.01
+  },
+  {
+   "id": "OA5",
+   "text": "No object gains more than 10 wrong-yaw images or 5 cm of mean position error on any of the 11 variants.",
+   "check": "object_regressions",
+   "against": "parent",
+   "max_yaw_images": 10,
+   "max_pos_m": 0.05
+  }
+ ],
+ "rejection": [
+  {
+   "id": "OR1",
+   "text": "Wrong-yaw share worse by more than 0.01 on the mean over the 11 dev variants.",
+   "metric": "af_yaw45_share",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "min_delta": 0.01
+  },
+  {
+   "id": "OR2",
+   "text": "In-view position mean worse by more than 1 cm on the mean over the 11 dev variants.",
+   "metric": "off_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "min_delta": 0.01
+  }
+ ],
+ "depends_on": [
+  "it001_baseline_dev11",
+  "it060_obs_predicted_occlusion"
+ ],
+ "decision_gate": "One run on the 11 dev variants with the two ablation arms (it060 re-run as is; it062a without any person occluder). No follow-up values of the cap. Accepted only on 'meets acceptance criteria, no guardrail regression'; the owner decides.",
+ "overfitting_risk": "The cap is the owner's value, not tuned; but the evidence is one recording with one person on one path, and the objects concerned are two (side_3, row_6). A cap that helps here says how this person walked past these objects. The comparison targets (half of it060's excess or gain) were chosen after seeing it060's per-object results.",
+ "notes": "Run time is recorded and is not a rejection criterion: the owner decided that run time counts only when the real-time mode is enabled (another session builds it), so it060's OR3 is not carried over; acceptance OA1-OA5, rejection OR1-OR2 and the guardrails are it060's, unchanged, against it001. Pre-declared ablation readings, the three-arm design and the reading of the owner's instruction: docs/it062-results.md section 1, committed with this definition before any run."
+}
