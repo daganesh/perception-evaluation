@@ -1,0 +1,73 @@
+{
+ "comment": "Round 2, pre-declared before any round-2 run. Definitions: docs/mask-overlap-round2.md section 1. Every block that also exists in params.json is copied from it unchanged.",
+ "seed": 20261205,
+ "run": "it000_baseline_refactor",
+ "image_sampling": 1,
+ "box_classes": ["pallet", "container", "case"],
+ "segmentation": {
+  "roi_side_rel": 0.08, "roi_top_rel": 0.08, "roi_bottom_rel": 0.12, "roi_px": 3,
+  "context_rel": 0.5, "context_px": 24,
+  "window_rel": 0.5, "window_px": 24,
+  "iterations": 5
+ },
+ "projected_seed": {
+  "core_erode_rel": 0.3, "core_erode_min_px": 2,
+  "band_dilate_rel": 0.2, "band_dilate_px": 2,
+  "min_core_px": 20,
+  "poor_min_visible_px": 100,
+  "poor_min_boxiou": 0.5
+ },
+ "occluders": {"dilate_px": 2, "person_diameter_m": 0.5, "person_height_m": 1.75},
+ "confidence": {
+  "iou_zero": 0.3, "iou_one": 0.8,
+  "px_zero": 100, "px_one": 3000,
+  "border_px": 3, "border_factor": 0.5,
+  "min_view": 0.05
+ },
+ "views": {"max": 8, "yaw_m_per_rad": 1.0, "distance_floor_m": 0.1},
+ "mask_term": {"kappa": 4.0, "n_eff_max": 40, "gate_zero": 0.1, "gate_one": 0.4},
+ "priors_in_time": {"size_sigma_m": 0.05, "height_sigma_m": 0.08},
+ "exploration": {
+  "history": 5, "history_min": 3,
+  "weak_ratio": 0.7, "strong_ratio": 1.3, "strong_margin": 0.1, "disagree_iou_drop": 0.1,
+  "young_boxes": 6,
+  "modes": {
+   "narrow": {"pos_sigma_m": 0.07, "yaw_sigma_deg": 15, "restart_pos_m": 0.05, "restart_yaw_deg": 5, "restart_size_m": 0.02, "quarter_start": false},
+   "normal": {"pos_sigma_m": 0.2, "yaw_sigma_deg": 45, "restart_pos_m": 0.2, "restart_yaw_deg": 20, "restart_size_m": 0.05, "quarter_start": true},
+   "wide": {"pos_sigma_m": 0.7, "yaw_sigma_deg": 180, "restart_pos_m": 0.5, "restart_yaw_deg": 60, "restart_size_m": 0.1, "quarter_start": true}
+  }
+ },
+ "optimiser": {
+  "method": "Nelder-Mead", "restarts": 6, "max_evals_per_start": 120, "polish_evals": 150,
+  "simplex_pos_m": 0.1, "simplex_yaw_deg": 8, "simplex_size_m": 0.05,
+  "polish_scale": 0.3,
+  "min_boxes": 3,
+  "size_lo": [0.2, 0.2, 0.1], "size_hi": [2.5, 2.5, 2.5]
+ },
+ "unsure": {
+  "young_boxes": 6,
+  "yaw_gap_below": 3.0,
+  "square_rel": 0.1,
+  "fit_cost_per_box_above": 2.0,
+  "recent_boxes": 20,
+  "quarter_max_nfev": 40
+ },
+ "configs": {
+  "r1_main": {"mask": true, "box": true, "init": "projected", "explore": true, "size": "fit", "unsure": false, "variants": ["identity"]},
+  "a": {"mask": true, "box": true, "init": "projected", "explore": false, "size": "fit", "unsure": false, "variants": ["identity"]},
+  "ab": {"mask": true, "box": true, "init": "projected", "explore": false, "size": "solver", "unsure": false, "variants": ["identity"]},
+  "abc": {"mask": true, "box": true, "init": "projected", "explore": false, "size": "solver", "unsure": true, "main": true,
+          "variants": ["identity", "noise_s0", "later_start_a", "noise_s1", "noise_s2", "speed_1p5", "loop"]},
+  "a_freesize": {"mask": true, "box": true, "init": "projected", "explore": false, "size": "free", "unsure": false, "variants": ["identity"]}
+ },
+ "round2": {
+  "main": "abc",
+  "reference": "r1_main",
+  "ablation_order": ["r1_main", "a", "ab", "abc"],
+  "diagnostic": ["a_freesize"],
+  "design_variants": ["identity", "noise_s0", "later_start_a"],
+  "fresh_variants": ["noise_s1", "noise_s2", "speed_1p5", "loop"],
+  "P4_static_official_in_view_position_max_increase_m": 0.005,
+  "timing_configs_identity": ["r1_main", "abc"]
+ }
+}
