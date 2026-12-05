@@ -1,6 +1,6 @@
 {
  "name": "it062_obs_occlusion_person_cap_1m",
- "status": "planned",
+ "status": "ready",
  "decision": null,
  "created": "2026-12-05",
  "parent": "it001_baseline_dev11",

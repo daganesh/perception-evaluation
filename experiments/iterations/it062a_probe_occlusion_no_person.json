@@ -1,6 +1,6 @@
 {
  "name": "it062a_probe_occlusion_no_person",
- "status": "planned",
+ "status": "ready",
  "decision": null,
  "created": "2026-12-05",
  "parent": "it001_baseline_dev11",

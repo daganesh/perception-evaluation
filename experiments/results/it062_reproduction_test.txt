@@ -1,0 +1,51 @@
+# Solver tests after predicted_occlusion_person_cap (it062) was added, at commit e1acc9d (clean tree), 4 CPUs, Linux x86_64:
+# REPRO_FULL=1 REPRO_JOBS=4 python -m unittest discover -s solver/tests -v
+# Test names and the final verdict; ResourceWarnings from the unchanged baseline/solve.py left out.
+
+test_a_target_behind_the_near_plane (test_occlusion.Geometry.test_a_target_behind_the_near_plane) ... ok
+test_random_scenes_against_sampling (test_occlusion.Geometry.test_random_scenes_against_sampling) ... ok
+test_wholly_hidden (test_occlusion.Geometry.test_wholly_hidden) ... ok
+test_without_occluders_it_is_the_projected_box_for_an_object_inside_the_image (test_occlusion.Geometry.test_without_occluders_it_is_the_projected_box_for_an_object_inside_the_image) ... ok
+test_a_longer_input_changes_nothing_before (test_occlusion.Runs.test_a_longer_input_changes_nothing_before) ... ok
+test_it_acts_within_the_prefix (test_occlusion.Runs.test_it_acts_within_the_prefix) ... ok
+test_tracing_changes_nothing (test_occlusion.Runs.test_tracing_changes_nothing) ... ok
+test_a_nearer_drum_moves_the_edge_it_covers (test_occlusion.Strategy.test_a_nearer_drum_moves_the_edge_it_covers) ... ok
+test_a_person_is_a_cylinder (test_occlusion.Strategy.test_a_person_is_a_cylinder) ... ok
+test_farther_unconfirmed_and_small_overlaps_do_not_count (test_occlusion.Strategy.test_farther_unconfirmed_and_small_overlaps_do_not_count) ... ok
+test_nothing_stored_means_the_baseline (test_occlusion.Strategy.test_nothing_stored_means_the_baseline) ... ok
+test_the_moved_edge_is_two_sided_in_the_fit (test_occlusion.Strategy.test_the_moved_edge_is_two_sided_in_the_fit) ... ok
+test_a_cap_of_zero_means_never_and_it060_means_always (test_person_occluder_cap.Cap.test_a_cap_of_zero_means_never_and_it060_means_always) ... ok
+test_a_person_just_boxed_is_an_occluder_with_it060s_cylinder (test_person_occluder_cap.Cap.test_a_person_just_boxed_is_an_occluder_with_it060s_cylinder) ... ok
+test_exactly_at_the_cap_counts_and_just_over_does_not (test_person_occluder_cap.Cap.test_exactly_at_the_cap_counts_and_just_over_does_not) ... ok
+test_static_occluders_and_the_nearer_rule_are_untouched (test_person_occluder_cap.Cap.test_static_occluders_and_the_nearer_rule_are_untouched) ... ok
+test_the_cap_is_on_the_stated_radius_as_it_grows_out_of_sight (test_person_occluder_cap.Cap.test_the_cap_is_on_the_stated_radius_as_it_grows_out_of_sight) ... ok
+test_the_decisions_are_traced_and_cleared_each_step (test_person_occluder_cap.Cap.test_the_decisions_are_traced_and_cleared_each_step) ... ok
+test_a_partly_visible_person_over_the_cap_is_not_an_occluder (test_person_occluder_cap.PartlyVisible.test_a_partly_visible_person_over_the_cap_is_not_an_occluder) ... ok
+Tracked with the whole body in view, then walking in until the image cuts the ... ok
+test_a_person_cut_by_the_side_of_the_image_is_still_an_occluder_within_the_cap (test_person_occluder_cap.PartlyVisible.test_a_person_cut_by_the_side_of_the_image_is_still_an_occluder_within_the_cap) ... ok
+Bearing only from the first box: eight boxes in a row do not bring the stated ... ok
+test_it060_uses_the_same_person (test_person_occluder_cap.PartlyVisible.test_it060_uses_the_same_person) ... ok
+test_a_longer_input_changes_nothing_before (test_person_occluder_cap.Runs.test_a_longer_input_changes_nothing_before) ... ok
+test_the_cap_acts_both_ways_within_the_short_prefix (test_person_occluder_cap.Runs.test_the_cap_acts_both_ways_within_the_short_prefix) ... ok
+test_tracing_changes_nothing (test_person_occluder_cap.Runs.test_tracing_changes_nothing) ... ok
+test_held_out_variants_not_selected (test_reproduction.QuickReproduction.test_held_out_variants_not_selected) ... ok
+test_output_does_not_depend_on_the_folder_name (test_reproduction.QuickReproduction.test_output_does_not_depend_on_the_folder_name) ... ok
+test_solver_source_never_touches_ground_truth_or_evaluation_code (test_reproduction.QuickReproduction.test_solver_source_never_touches_ground_truth_or_evaluation_code) ... ok
+test_tracing_changes_nothing (test_reproduction.QuickReproduction.test_tracing_changes_nothing) ... ok
+test_a_longer_input_changes_nothing_before (test_strategies.Causality.test_a_longer_input_changes_nothing_before) ... ok
+test_the_shortfall_estimate_is_used_and_traced (test_strategies.Causality.test_the_shortfall_estimate_is_used_and_traced) ... ok
+test_view_quality_changes_the_estimates (test_strategies.Causality.test_view_quality_changes_the_estimates) ... ok
+test_baseline_learns_nothing (test_strategies.OnlineShortfall.test_baseline_learns_nothing) ... ok
+test_estimate_is_the_median_shrunk_to_the_configured_value (test_strategies.OnlineShortfall.test_estimate_is_the_median_shrunk_to_the_configured_value) ... ok
+test_hidden_cut_and_unconfirmed_boxes_do_not_count (test_strategies.OnlineShortfall.test_hidden_cut_and_unconfirmed_boxes_do_not_count) ... ok
+test_needs_enough_boxes_and_tracks (test_strategies.OnlineShortfall.test_needs_enough_boxes_and_tracks) ... ok
+test_a_person_needs_three_boxes_within_the_window (test_strategies.PersonMinBoxes.test_a_person_needs_three_boxes_within_the_window) ... ok
+test_boxes_after_the_instant_do_not_count (test_strategies.PersonMinBoxes.test_boxes_after_the_instant_do_not_count) ... ok
+test_once_reported_it_stays (test_strategies.PersonMinBoxes.test_once_reported_it_stays) ... ok
+test_static_tracks_keep_the_baseline_rule (test_strategies.PersonMinBoxes.test_static_tracks_keep_the_baseline_rule) ... ok
+test_a_box_further_off_starts_a_track (test_strategies.SuppressNearTracked.test_a_box_further_off_starts_a_track) ... ok
+test_a_box_near_a_matched_person_starts_no_track (test_strategies.SuppressNearTracked.test_a_box_near_a_matched_person_starts_no_track) ... ok
+test_nothing_is_suppressed_without_a_matched_person (test_strategies.SuppressNearTracked.test_nothing_is_suppressed_without_a_matched_person) ... ok
+test_scales (test_strategies.ViewQuality.test_scales) ... ok
+Ran 47 tests in 1489.174s
+OK
