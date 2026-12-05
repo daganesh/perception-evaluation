@@ -19,6 +19,7 @@ output contract) before changing anything.
 | [knowledge/person-tracking.md](knowledge/person-tracking.md) | Baseline person Kalman filter, out-of-view uncertainty |
 | [knowledge/evaluation-scoring.md](knowledge/evaluation-scoring.md) | What the scorer measures, its outputs, how to read them |
 | [knowledge/assignment-rules.md](knowledge/assignment-rules.md) | Hard constraints: causality, no ground truth at runtime, Git history |
+| [knowledge/shortfall-profile.md](knowledge/shortfall-profile.md) | Offline profile of the fit cost over the bottom-edge shortfall: tooling, commands, result |
 
 ## Skills
 
