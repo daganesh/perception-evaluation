@@ -1,11 +1,13 @@
 # Real-time mode (`--rt`): path selection per track and image
 
-Status: **measured; verdict inconclusive** (section 5). Half the fitting work is removed and every mean
-stays within tolerance, but one per-object criterion fails, and under a hard 10 Hz deadline the mode does
-not help at today's cost per step. The mode stays off by default. Sections 1 to 4 were committed before
-the mode was run on any variant (`f2ca86c`), section 6 before the replay was run (`f8f653d`); the results
-do not change them. Section 7 defines a follow-up, frozen sizes on the refine path (`it071`), and
-section 8 reports it: **rejected**, the declared conditions almost never hold on this recording.
+Status: **`--rt` averages 90 ms per step on this machine (default: 409 ms), with no loss in any mean
+accuracy metric** (section 10). Four of the eleven variants, among them the original recording at
+119 ms, are still above 100 ms; the 95th-percentile step is about 240 ms, so this is 10 Hz on average,
+not a hard real-time guarantee. The mode stays off unless `--rt` is given. History: path selection alone
+(section 5) halved the work but was inconclusive on one per-object criterion and did not help under a
+hard deadline; frozen sizes (sections 7, 8) were rejected; the push to 10 Hz (sections 9, 10) added a
+batched Jacobian, cheaper refine fits and a shorter fan phase. Every definition was committed before its
+measurement.
 
 `python solver/solve.py <input_folder> <submission_file> --rt` turns the mode on. Without the flag the
 program is unchanged and its output stays byte-identical to `baseline/solve.py`
@@ -486,3 +488,67 @@ gets one fit of all parameters from the previous estimate at the default toleran
 `contradicted`; never skipped, never frozen, never cheap); only the second in a row
 (`explore_innovation_boxes = 2`) explores. Accuracy budget as for the whole push; accepted if within it
 and the mean step time falls by at least 5% against stage 3a.
+
+## 10. Result of the push to 10 Hz
+
+All on this machine (x86-64 Linux, 4 CPUs), 11 development variants, held-out not run. Times are mean
+step times from one-job paired repeats (each stage next to its parent under one load); the parent's
+figure is repeated in every pair, which shows the run-to-run spread (stage 1 measured 135 and 130 ms,
+stage 2 102 and 99 ms).
+
+| Stage | Iteration | What | Output | Mean step, parent -> stage | p50 | p95 | Verdict |
+|---|---|---|---|---|---|---|---|
+| start | `it070` | path selection | - | 409 (default) -> 189 ms | 142 | 494 | inconclusive (section 5) |
+| 1 | `it072` | batched Jacobian, prism tables | byte-identical to `it070` | 199 -> 135 ms | 107 | 322 | accepted |
+| 2 | `it073` | refine fits at 1e-4 and 15 steps; fan on 3 boxes | changes | 130 -> 102 ms | 77 | 273 | accepted (budget held) |
+| 3a | `it074` | no redundant base row; fan costs in one call | byte-identical to `it073` | 99 -> **90 ms** | 69 | 242 | accepted |
+
+**Target T (mean step at most 100 ms over the 11 variants): met, 90 ms.** Projection calls per step:
+1303 (default) -> 643 -> 233 -> 184 -> 159. `--rt` now runs this configuration (`batched_jacobian`,
+`cheap_fits`, `lean` are true in the `rt` section of `solver/settings.json`); `--rt` on `noise_s0`
+reproduces the `it074` output byte for byte.
+
+Not met everywhere. Per variant, mean / p50 / p95 step in ms and steps within 100 ms (stage 3a, paired):
+
+| Variant | mean | p50 | p95 | within 100 ms |
+|---|---|---|---|---|
+| `identity` (the original recording) | **119** | 104 | 280 | 73/151 |
+| `loop` | **121** | 109 | 289 | 143/301 |
+| `no_bottom_bias` | **105** | 85 | 277 | 89/151 |
+| `speed_1p5` | **104** | 77 | 283 | 67/101 |
+| `later_start_a` | 86 | 63 | 231 | 74/106 |
+| `noise_s0` .. `noise_s5` | 71 to 85 | 40 to 60 | 202 to 242 | 101 to 113 of 151 |
+
+The noise variants are faster because the noisy detector reports fewer boxes (4.8 static boxes per image
+against 6.9). The largest step fell from 1.1-1.4 s to 0.3-0.6 s.
+
+### Accuracy of the final configuration against the default
+
+| Metric, mean over 11 variants | default | `--rt` final | Budget | Worst variant |
+|---|---|---|---|---|
+| `off_pos_mean` | 0.1412 m | 0.1408 m | +0.010 | +0.0053 |
+| `af_pos_mean` | 0.1206 m | 0.1188 m | +0.010 | +0.0042 |
+| `af_yaw45_share` | 0.183 | 0.173 | +0.02 | +0.023 |
+| `off_yaw_mean` | 0.322 rad | 0.321 rad | +0.04 | +0.036 |
+| yaw flips per variant | 12.9 | 10.2 | - | +2 |
+| recall, missed instances, false positives, id switches | equal on every variant | | none allowed | - |
+
+Within the budget on every mean; no guardrail regression. Per object the picture of section 5.5 is
+unchanged in kind: outcomes of bistable objects move both ways. Worse: `later_start_a` row_5 87 -> 105
+wrong-yaw images (position 0.199 -> 0.217 m), `noise_s0` side_3 16 -> 28, `noise_s5` row_2 5 -> 14
+(position 0.068 -> 0.100 m), `noise_s4` row_6 9 -> 16, `loop` row_6 position 0.113 -> 0.135 m. Better:
+`noise_s4` side_1 140 -> 0 (0.202 -> 0.045 m), side_3 56 -> 25 and back_2 84 -> 60, `noise_s0` back_2
+64 -> 54, back_3 position on three variants (by 4 to 6 cm). Full lists:
+`experiments/results/it073_rt_cheap_fits.compare.md` (stage 3a has the same outputs).
+
+### What this does not show
+
+* **Not a hard-deadline result.** The mean is under one image period; one step in two or three is not,
+  and p95 is about 2.4 periods. The deadline replay of section 5.6 was **not** repeated: its cost model
+  (time per residual evaluation) no longer holds with batched projections. With images dropped whenever a
+  step overruns, the lifecycle problem found there (tracks need three boxes within 0.65 s) remains.
+* **Machine-dependent.** One 2.3 GHz Xeon core. The recorded results of earlier sessions came from a
+  machine about as fast; no claim for another.
+* **One scene**, thresholds from the same recordings, held-out variants not run.
+* The default's byte identity with `baseline/solve.py` after the projection refactor: quick test passed;
+  the full check on all 12 inputs is recorded in section 10.1.
