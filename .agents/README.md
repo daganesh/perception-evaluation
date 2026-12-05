@@ -18,6 +18,7 @@ output contract) before changing anything.
 | [knowledge/static-objects.md](knowledge/static-objects.md) | Baseline prism fit, association, track lifecycle, `CFG` knobs |
 | [knowledge/person-tracking.md](knowledge/person-tracking.md) | Baseline person Kalman filter, out-of-view uncertainty |
 | [knowledge/evaluation-scoring.md](knowledge/evaluation-scoring.md) | What the scorer measures, its outputs, how to read them |
+| [knowledge/real-time-mode.md](knowledge/real-time-mode.md) | `--rt`: per-track path selection, its settings, how its work and time are measured |
 | [knowledge/assignment-rules.md](knowledge/assignment-rules.md) | Hard constraints: causality, no ground truth at runtime, Git history |
 
 ## Skills
