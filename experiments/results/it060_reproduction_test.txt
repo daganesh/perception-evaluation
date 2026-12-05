@@ -1,0 +1,71 @@
+# Solver tests after predicted_occlusion (it060) was added, at commit 30a3bfc (clean tree), 8 CPUs:
+# REPRO_FULL=1 REPRO_JOBS=6 python -m unittest discover -s solver/tests -v
+# Test names and the final verdict; ResourceWarnings from the unchanged baseline/solve.py left out.
+
+test_a_target_behind_the_near_plane (test_occlusion.Geometry.test_a_target_behind_the_near_plane) ... ok
+test_random_scenes_against_sampling (test_occlusion.Geometry.test_random_scenes_against_sampling) ... ok
+test_wholly_hidden (test_occlusion.Geometry.test_wholly_hidden) ... ok
+test_without_occluders_it_is_the_projected_box_for_an_object_inside_the_image (test_occlusion.Geometry.test_without_occluders_it_is_the_projected_box_for_an_object_inside_the_image) ... ok
+test_a_longer_input_changes_nothing_before (test_occlusion.Runs.test_a_longer_input_changes_nothing_before) ... ok
+test_it_acts_within_the_prefix (test_occlusion.Runs.test_it_acts_within_the_prefix) ... ok
+test_tracing_changes_nothing (test_occlusion.Runs.test_tracing_changes_nothing) ... ok
+test_a_nearer_drum_moves_the_edge_it_covers (test_occlusion.Strategy.test_a_nearer_drum_moves_the_edge_it_covers) ... ok
+test_a_person_is_a_cylinder (test_occlusion.Strategy.test_a_person_is_a_cylinder) ... ok
+test_farther_unconfirmed_and_small_overlaps_do_not_count (test_occlusion.Strategy.test_farther_unconfirmed_and_small_overlaps_do_not_count) ... ok
+test_nothing_stored_means_the_baseline (test_occlusion.Strategy.test_nothing_stored_means_the_baseline) ... ok
+test_the_moved_edge_is_two_sided_in_the_fit (test_occlusion.Strategy.test_the_moved_edge_is_two_sided_in_the_fit) ... ok
+test_every_input_identical (test_reproduction.FullReproduction.test_every_input_identical) ... ok
+test_held_out_variants_not_selected (test_reproduction.QuickReproduction.test_held_out_variants_not_selected) ... ok
+test_output_does_not_depend_on_the_folder_name (test_reproduction.QuickReproduction.test_output_does_not_depend_on_the_folder_name) ... ok
+test_prefixes_identical_in_process (test_reproduction.QuickReproduction.test_prefixes_identical_in_process) ... ok
+test_solver_source_never_touches_ground_truth_or_evaluation_code (test_reproduction.QuickReproduction.test_solver_source_never_touches_ground_truth_or_evaluation_code) ... ok
+test_tracing_changes_nothing (test_reproduction.QuickReproduction.test_tracing_changes_nothing) ... ok
+test_a_longer_input_changes_nothing_before (test_strategies.Causality.test_a_longer_input_changes_nothing_before) ... ok
+test_the_shortfall_estimate_is_used_and_traced (test_strategies.Causality.test_the_shortfall_estimate_is_used_and_traced) ... ok
+test_view_quality_changes_the_estimates (test_strategies.Causality.test_view_quality_changes_the_estimates) ... ok
+test_baseline_learns_nothing (test_strategies.OnlineShortfall.test_baseline_learns_nothing) ... ok
+test_estimate_is_the_median_shrunk_to_the_configured_value (test_strategies.OnlineShortfall.test_estimate_is_the_median_shrunk_to_the_configured_value) ... ok
+test_hidden_cut_and_unconfirmed_boxes_do_not_count (test_strategies.OnlineShortfall.test_hidden_cut_and_unconfirmed_boxes_do_not_count) ... ok
+test_needs_enough_boxes_and_tracks (test_strategies.OnlineShortfall.test_needs_enough_boxes_and_tracks) ... ok
+test_a_person_needs_three_boxes_within_the_window (test_strategies.PersonMinBoxes.test_a_person_needs_three_boxes_within_the_window) ... ok
+test_boxes_after_the_instant_do_not_count (test_strategies.PersonMinBoxes.test_boxes_after_the_instant_do_not_count) ... ok
+test_once_reported_it_stays (test_strategies.PersonMinBoxes.test_once_reported_it_stays) ... ok
+test_static_tracks_keep_the_baseline_rule (test_strategies.PersonMinBoxes.test_static_tracks_keep_the_baseline_rule) ... ok
+test_a_box_further_off_starts_a_track (test_strategies.SuppressNearTracked.test_a_box_further_off_starts_a_track) ... ok
+test_a_box_near_a_matched_person_starts_no_track (test_strategies.SuppressNearTracked.test_a_box_near_a_matched_person_starts_no_track) ... ok
+test_nothing_is_suppressed_without_a_matched_person (test_strategies.SuppressNearTracked.test_nothing_is_suppressed_without_a_matched_person) ... ok
+test_scales (test_strategies.ViewQuality.test_scales) ... ok
+
+
+----------------------------------------------------------------------
+Ran 33 tests in 903.285s
+
+OK
+
+byte-identical: {
+ "session_a/official": true,
+ "session_a/all_frames": true,
+ "identity/official": true,
+ "identity/all_frames": true,
+ "loop/official": true,
+ "loop/all_frames": true,
+ "speed_1p5/official": true,
+ "speed_1p5/all_frames": true,
+ "later_start_a/official": true,
+ "later_start_a/all_frames": true,
+ "noise_s0/official": true,
+ "noise_s0/all_frames": true,
+ "noise_s1/official": true,
+ "noise_s1/all_frames": true,
+ "noise_s2/official": true,
+ "noise_s2/all_frames": true,
+ "noise_s3/official": true,
+ "noise_s3/all_frames": true,
+ "noise_s4/official": true,
+ "noise_s4/all_frames": true,
+ "noise_s5/official": true,
+ "noise_s5/all_frames": true,
+ "no_bottom_bias/official": true,
+ "no_bottom_bias/all_frames": true
+}
+exit 0
