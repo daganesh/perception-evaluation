@@ -462,3 +462,27 @@ Declared now, thresholds fixed now, run only if needed:
 
 Accepted if the accuracy budget above holds and the mean step time falls by at least 10% against stage
 1. Stage 3 (parallel fitting of independent tracks; a per-step budget) is not defined yet.
+
+### Stage 3 (defined after stage 2 was measured at 102 ms, before implementing)
+
+Where stage 2's work sits (`it073` traces; share of parameter vectors x boxes, the array volume):
+contradicting boxes (`full/innovation`) 30%, unsettled tracks 30%, refine 19%, backstop 11%, viewpoint
+6%, young 3% (but 38% of the parameter vectors: many calls on tiny arrays).
+
+**Stage 3a, `it074_rt_no_redundant_work`: nothing that can change a result.**
+
+* The batched Jacobian reuses the residual the optimiser has just computed at the same point instead of
+  projecting the base point again (one row fewer per Jacobian).
+* The costs of the range fan's candidates (up to 72 single projections per box of a young or cut track)
+  come from one batched projection (`rt.lean`).
+
+Accepted if the outputs are byte-identical to `it073` on all 11 variants and the mean step time is not
+higher. Expectation: 3% to 6% less time.
+
+**Stage 3b, `it075_rt_innovation_twice`, only if T is still not met.** A single box more than
+`explore_innovation` sigma off is usually a noisy box (the six noise variants have about 80 such boxes
+each, the clean ones about 50), yet it buys a full multi-start. New rule 3: the first such box of a run
+gets one fit of all parameters from the previous estimate at the default tolerances (reason
+`contradicted`; never skipped, never frozen, never cheap); only the second in a row
+(`explore_innovation_boxes = 2`) explores. Accuracy budget as for the whole push; accepted if within it
+and the mean step time falls by at least 5% against stage 3a.
