@@ -61,6 +61,14 @@ class Work:
         pass
 
 
+def frozen(model):
+    """A copy of what a snapshot reads: the track list, each static track's fields (the
+    estimate is replaced, never changed in place) and each person filter in full."""
+    out = copy.copy(model)
+    out.tracks = [copy.deepcopy(k) if k.cls == 'person' else copy.copy(k) for k in model.tracks]
+    return out
+
+
 def replay(inp: Path, settings: dict, ms_per_residual: float, fixed_ms: float, scale: float):
     """(snapshots at the evaluation instants of ``inp``, statistics)."""
     cam = Camera(json.loads((inp / 'calibration.json').read_text()))
@@ -95,7 +103,7 @@ def replay(inp: Path, settings: dict, ms_per_residual: float, fixed_ms: float, s
         if busy_until is not None and busy_until <= t:
             shown, busy_until, last_done = None, None, in_flight
         if busy_until is None:
-            shown = copy.deepcopy(live)
+            shown = frozen(live)
             work.nres = 0
             live.step(t, poses.at(t), d['detections'])
             ms = scale * (fixed_ms + ms_per_residual * work.nres)
@@ -152,7 +160,8 @@ def main(argv=None) -> int:
         rows = dict(pool.map(one, tasks))
     reference = {}
     for key, it in (('default', summary['parent']), ('rt', name)):
-        recorded = iterations.result(it) or (summary if it == name else None)
+        local = iterations.RUNS / it / 'summary.json'      # this machine's run, if it is here
+        recorded = json.loads(local.read_text()) if local.exists() else iterations.result(it)
         if recorded:
             reference[key] = {v: {k: recorded['variants'][v]['metrics'].get(k) for k in REPORTED + ['af_static_due']}
                               for v in variants if v in recorded['variants']}

@@ -61,3 +61,22 @@ Load averages (start, end): default [[0.45, 0.67, 0.44], [1.91, 3.16, 2.35]], rt
 | noise_s5 | 309 | 131 | 652 | 383 | 1066 | 949 | 8/151 | 57/151 | 0.302 | 0.293 |
 | no_bottom_bias | 512 | 159 | 841 | 577 | 1318 | 1337 | 0/151 | 35/151 | 0.334 | 0.309 |
 | **mean** | 406 | 147 | 757 | 517 | | | | | 0.326 | 0.304 |
+
+## Paired repeat (`experiments/runs/_timing/it070_rt_path_selection_jobs1`): both settings side by side under one load
+
+Work per step identical to the recorded runs on every variant and both settings: **True**.
+
+| variant | p50 ms: default | rt | ratio | p95 ms: default | rt | steps <= 100 ms: default | rt |
+|---|---|---|---|---|---|---|---|
+| identity | 478 | 195 | 0.41 | 826 | 572 | 0/151 | 28/151 |
+| loop | 562 | 180 | 0.32 | 1063 | 440 | 0/301 | 60/301 |
+| speed_1p5 | 418 | 158 | 0.38 | 766 | 653 | 0/101 | 25/101 |
+| later_start_a | 414 | 138 | 0.33 | 748 | 530 | 1/106 | 26/106 |
+| noise_s0 | 338 | 117 | 0.35 | 602 | 440 | 10/151 | 63/151 |
+| noise_s1 | 323 | 133 | 0.41 | 573 | 465 | 7/151 | 61/151 |
+| noise_s2 | 314 | 114 | 0.36 | 603 | 576 | 11/151 | 65/151 |
+| noise_s3 | 311 | 120 | 0.38 | 599 | 399 | 5/151 | 57/151 |
+| noise_s4 | 322 | 123 | 0.38 | 642 | 422 | 11/151 | 58/151 |
+| noise_s5 | 300 | 126 | 0.42 | 616 | 362 | 9/151 | 59/151 |
+| no_bottom_bias | 519 | 157 | 0.30 | 791 | 569 | 0/151 | 36/151 |
+| **mean** | 391 | 142 | 0.37 | 712 | 494 | | |
