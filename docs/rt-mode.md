@@ -580,3 +580,25 @@ It needs about another 20%. Not done; each would be declared first.
 * Fewer boxes per fit: the arithmetic now scales with the number of stored boxes (mean 55, 90th
   percentile about 110 per fit). It changes the cost scale that the yaw selection's margins assume.
 * A per-step budget that defers the least urgent fits: bounds the tail rather than the mean.
+
+## 11. Stage 4: fit independent tracks in parallel (`it076`; defined before implementing)
+
+Owner's decision: do it; it should cost nothing where there are no spare CPUs.
+
+Within one image the fits of different static tracks do not depend on each other with the baseline
+observation model: each reads its own boxes and estimate. In `--rt` they are handed to a pool of worker
+processes (`rt.fit_workers`, at most the CPUs this process may use) and their results applied in the
+order the sequential code would have produced them. Each fit is a pure function of what it is sent, so
+**the output must be byte-identical** to stage 3a whatever the scheduling. Fits of matched tracks and of
+tracks born in the image go into one batch; the fit after a merge stays in the main process.
+
+Falls back to the sequential path, unchanged, when fewer than two CPUs are usable, when an image has
+fewer than two fits, or when a seam that reads other tracks or keeps state of its own is configured
+(anything but the baseline `observation_model`, `start_generation` and `yaw_selection`).
+
+Accepted if all hold: (P1) outputs byte-identical to `it074` on all 11 variants; (P2) mean step time in
+the one-job paired repeat lower than `it074`'s; (P3) with the process restricted to one CPU, outputs
+identical and the mean step time within 5% of `it074`'s under the same restriction (no harm without
+spare CPUs). Expectation: 1.5 to 2.5 times faster on four free CPUs, less than the CPU count because one
+expensive fit often dominates a step. Under the experiment runner's four parallel jobs the workers
+compete for the same four CPUs, so only the one-job repeat says anything about time.
