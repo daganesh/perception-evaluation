@@ -297,3 +297,64 @@ proportionally cheaper step would give. Snapshots at every image are scored with
 is no criterion: the replay expresses the saving as accuracy and is reported whatever it shows. Expected:
 the default, at about five image periods per step, loses objects that need three boxes within 0.65 s to
 be confirmed; `--rt` processes more images and should lose fewer.
+
+## 7. Frozen sizes on the refine path (`it071`; defined before it was implemented or run)
+
+Idea (owner): when an object's geometry is known with confidence, stop fitting `l, w, h` and adjust
+`x, y, yaw` only (`x, y` for a drum). With finite-difference Jacobians an optimiser iteration costs one
+residual evaluation plus one per free parameter, so a box goes from 7 to 4 per iteration and a drum from
+5 to 3.
+
+Evidence looked at before defining it (the default's traces on the 11 development variants, fits won by
+the previous estimate): sizes do not stop moving with age. Past 50 boxes the largest of the three size
+changes is 0.4 cm at the median but above 1 cm in 29% of fits (90th percentile 2.8 cm), about as much as
+the position moves. Size and range trade off in one camera, so a wrong frozen size goes into position.
+Age alone is therefore not the test.
+
+**Rule.** Only on the `refine` path of section 2 (the track is settled, the box neither contradicts the
+estimate nor is skipped). The one optimiser run keeps `l, w, h` at their current values if all hold:
+
+1. `hits >= freeze_min_hits`;
+2. over the last `freeze_window` + 1 fits in which the sizes were free and a result was taken, no size
+   changed by more than `freeze_size_tol_m` (largest minus smallest, each of the three);
+3. the boxes of the track span at least `freeze_bearing_deg` of bearing from the object to the camera
+   (size and range are separated by parallax, not by the size prior alone);
+4. fewer than `freeze_max_run` frozen fits in a row: the next `refine` fits all parameters again, so the
+   sizes can still drift and condition 2 is re-tested on fresh evidence.
+
+`skip` and `full` are unchanged: every exploration fits all parameters (the quarter-turn starts work by
+swapping `l` and `w`). The mode still only removes work.
+
+| Key (section `rt`) | Value | Reason |
+|---|---|---|
+| `freeze_size` | `true` in `it071`; `false` in `solver/settings.json` | not part of `--rt` unless accepted |
+| `freeze_min_hits` | 20 | as `skip_min_hits` |
+| `freeze_size_tol_m` | 0.01 | a tenth of the tightest position tolerance; the median change of an old track is below it |
+| `freeze_window` | 3 | four free fits in a row agree |
+| `freeze_bearing_deg` | 20.0 | twice the exploration step: at least two explorations apart |
+| `freeze_max_run` | 4 | as `skip_max_run`: sizes are refitted at least every fifth fit |
+
+A settings file whose `rt` section lacks these keys (iteration `it070`) takes them from
+`solver/settings.json`, where the feature is off, so `it070` is reproduced unchanged.
+
+**Measurement.** Iteration `it071_rt_freeze_size`, parent `it070_rt_path_selection` (its run on this
+machine), same tooling and work measure, 11 development variants, held-out not run.
+
+**Expectation, stated in advance: a small gain.** `refine` is 46% of boxes but its fits are the cheap
+ones, not all are eligible, and one in five stays free. Expected: residual evaluations at 0.90 to 0.95 of
+`it070`'s. The tolerances are tightened accordingly.
+
+Accepted if all hold (deltas `it071` minus `it070`, mean over the 11 variants unless stated):
+
+| Id | Criterion |
+|---|---|
+| FA1 | residual evaluations per step: mean of the per-variant ratios `it071` / `it070` at most 0.90 |
+| FA2 | `off_pos_mean` not worse by more than 0.003 m |
+| FA3 | `af_pos_mean` not worse by more than 0.003 m |
+| FA4 | `af_yaw45_share` not worse by more than 0.005 |
+| FA5 | no object gains more than 10 wrong-yaw images or 5 cm of mean position error on any variant |
+| FA6 | no guardrail regression on any variant |
+
+Rejected if any holds: FR1 `off_pos_mean` worse by more than 0.005 m; FR2 the ratio of FA1 above 0.97
+(nothing worth having). Otherwise inconclusive. Position on `no_bottom_bias`, where a size error and the
+bottom-edge offset interact, is reported separately whatever it shows.
