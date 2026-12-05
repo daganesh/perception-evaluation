@@ -5,7 +5,10 @@ and phase 2 steps 1-3 (`it001`, `c05`, `it030`, `it031`, `it020`, `it022`; [phas
 **no solution iteration accepted**, the latest accepted iteration is `it001`). Later, `it060` (predicted
 occlusion): **rejected** on run time, acceptance not met either ([it060 results](it060-results.md)). Not
 run: `it010`, `it040`, `it050`, `it051`, `it061`; `it021` is dropped. Sections 1-5 and 7-8 are as written before the runs, except section 5.1
-(11 variants). Each planned iteration has a draft definition in `experiments/iterations/` with
+(11 variants) and **section 5.2, a rule revision (R1, 2026-12-05) made after seeing results**: paired statistics,
+guardrail tolerances, run time only in real-time mode. Re-judged post hoc under R1 ([rules revision R1](rules-revision-r1.md)):
+`it060` meets the revised criteria with open concerns, `it020`, `it022`, `it031` inconclusive, `it030` rejected; nothing
+is adopted by that. Each planned iteration has a draft definition in `experiments/iterations/` with
 `"status": "planned"`; the runner refuses it until the owner sets `"ready"`. Framework and interfaces: [architecture](architecture.md). Evidence behind the choices:
 [findings](findings.md), [variants](variants.md), [research directions](research-directions.md).
 
@@ -166,6 +169,107 @@ criteria, no guardrail regression"; "meets rejection criteria" is `rejected`; an
 `inconclusive` and leaves the parent unchanged. `it021` is dropped (status `dropped`; the runner refuses it).
 `solver/settings.json` is not changed by an acceptance (gate G3, the owner's call).
 
+### 5.2 Revision R1 (2026-12-05): paired statistics, guardrail tolerances, run time only in real-time mode
+
+**This is a rule change made after seeing results**, on the owner's decision. Sections 5 and 5.1 stay as
+written; their verdict is still computed by `compare.py` and shown first. R1 is a second reading beside
+it. An iteration that ran before R1 was written (every one up to and including `it060`) is marked
+**post hoc** in the output: its R1 verdict is a re-judgement under changed rules, **not a pre-registered
+pass**. R1 is pre-registered only for runs made after this date. Code: `experiments/paired.py`,
+`experiments/revised_rules.py`; re-judgement of the earlier iterations: [rules revision R1](rules-revision-r1.md).
+
+**What motivated each change** (all measured before R1 was written):
+
+| Change | Earlier result that motivated it |
+|---|---|
+| Effect thresholds on a mean become a paired test over the variants | Thresholds of 0.01 to 0.03 on the wrong-yaw share while that share spans 0.13 to 0.36 over six seeds of the baseline ([phase 2](phase2-results.md), section 1); `it060` missed OA2 (-5 mm) by 0.1 mm ([it060](it060-results.md), section 2) |
+| "Not worse on any seed" and "worse on any variant" are read against the six-seed range | PR1's 1.5 cm was "the seed spread" of seeds 0-2; over seeds 0-5 it is 4.8 cm. `it060` OA4 failed on two seeds while four improved; `c05` moved single seeds by -0.18 and +0.15 in the wrong-yaw share and cancelled |
+| "No object worse on any variant" becomes "no object systematically worse" | `it060` OA5: `side_3` -56 images on `noise_s4` and +64 on `noise_s1`; `row_6` +74 on `noise_s5`, better on seven variants. 132 object-variant pairs are each compared with a limit far inside the per-object seed range (`row_6`: 61 images) |
+| Guardrails get tolerances; false positives and duplicates are added | `it060` was blocked by one false-positive image on `identity` and `loop` that is a duplicate image in the baseline (the same extra track, relabelled) |
+| Run-time criteria apply only to real-time runs | `it060` was rejected on OR3 (+500 ms); the outcome flipped between six jobs (+609 ms) and one (+412 ms) |
+
+**Statistics.** The unit is a pair: a variant of the iteration and the same variant of the parent, or an
+object on a variant and the same object on the same variant. Reported next to every mean: the number of
+variants better / worse / equal, the exact two-sided **sign test** (ties dropped), and a 95% percentile
+**bootstrap interval** of the mean difference (whole variants resampled, fixed seed, so the output is
+reproducible). Per object: the same over its variants, the pooled mean over all object-variant pairs,
+and that mean **with each object left out in turn**.
+
+- **Consistent gain**: the mean is better, the sign test gives p < 0.05, **and** the interval excludes
+  zero.
+- **Systematic harm**: the mean is worse by more than a stated limit, and the sign test gives p < 0.05
+  **or** the interval excludes zero.
+
+A gain needs both tests and a harm either one. With 11 variants of one scene the tests have little
+power; the asymmetry makes the rules err against a change in both directions. It does not remove the
+low power: a harm on four or fewer variants with the rest unchanged can pass both tests.
+
+**How each kind of criterion is read under R1** (the definitions' own criteria; nothing is edited in them):
+
+| Kind of criterion | Sections 5 and 5.1 | R1 |
+|---|---|---|
+| mean over variants must improve by a threshold (YA1, PA1, OA1, OA2) | mean difference beyond the threshold | a consistent gain. The threshold is reported as "effect size reached / not reached", not required |
+| mean no-harm bounds, absolute bounds, counted criteria ("on at least 9 of 11"), `objects_improved`, recorded checks | | unchanged |
+| "not worse on any seed / variant" (PA3, OA4, DA2) | every variant within the tolerance | no variant worse than max(tolerance, seed range), **and** the mean over those variants within the tolerance |
+| rejection "worse by T on any variant" (PR1, DR1, DR2) | any variant beyond T | the variant must also be worse by more than the seed range |
+| "no object worse on any variant" (YA5, PA5, OA5) | any of the object-variant pairs beyond 10 images or 5 cm | no object systematically worse, with the definition's own 10 images / 5 cm as the limit on its mean over variants. Pairs beyond the limit on one variant are counted and listed, not blocking |
+| run time (OR3, any `time_` metric) | evaluated | evaluated only for a run made in real-time mode; otherwise not applicable: it neither accepts nor rejects |
+
+"Seed range" is max - min of the metric over the noise seeds of the reference run (the parent's six
+seeds), recomputed from that run each time, not a stored constant. This is section 2's own rule ("a
+change smaller than that on one noise variant is not evidence") applied with six seeds instead of three.
+
+**Acceptance under R1**: every applicable criterion that is not a gain criterion holds; no gain
+criterion is worse on the mean; **at least one** gain criterion shows a consistent gain; no rejection
+criterion holds; no guardrail breach. Requiring one consistent gain rather than every pre-registered
+effect size is itself a loosening, chosen with the results known. The output lists every gain criterion
+that showed no consistent gain.
+
+**Guardrails with tolerances.** Checked against the parent (and the baseline if different). A breach is
+(a) **one variant** worse by more than max(floor, seed range), or (b) a **systematic** worsening over
+the variants (limit on the mean: 0, or 1 cm for the out-of-view position). A breach blocks unless
+excepted before the run, as before.
+
+| Guardrail | Before | Floor | Six-seed range of `it001` | Tolerance on one variant | Why this floor |
+|---|---|---|---|---|---|
+| `off_in_view_found` | 0 | 1 | 3 | 3 | one event (see below) |
+| `off_fp` + `off_dup` | 0 each | 1 | 1 | 1 | one event; added because the same extra track is counted as one or the other depending on where it sits |
+| `af_static_missed` | 0 | 5 images | 7 | 7 | one official sampling interval (see below) |
+| `af_static_fp` + `af_static_dup` | 0 each | 5 images | 1 | 5 | one official sampling interval; added as above |
+| `af_person_images_missing` | 0 | 5 images | 2 | 5 | one official sampling interval |
+| `off_mem_found`, `off_person_ooview_found` | 0 | 1 | 0 | 1 | one event |
+| `off_person_contained` | 0 | 0 | 0 | 0 | unchanged: no seed and no iteration has moved it |
+| `off_mem_pos_mean` | 1 cm | 1 cm | 9.5 cm | 9.5 cm; 1 cm on the mean | the original 1 cm is kept for the systematic test |
+| `off_id_switches`, `af_id_switches` | 0 | 1 | 1 | 1 | one event |
+
+**How the tolerances were chosen.** Not from any iteration's margin. Each is the larger of two numbers
+fixed without reference to an iteration: the seed range measured on the baseline, and a floor. The floor
+for an event or an official instant is **one**, from section 2 as written before any run ("a change of
+one is reported but never on its own a reason"). The floor for an all-images count is **5
+object-images**, because the all-images metrics have five images per official instant (1358 against 270
+object-images on `identity`), so a shorter event cannot be relied on to show in the official metric at
+all. The floors are judgements about what is tolerable, not measurements, and where the baseline never
+varies (official duplicates are 0 on all 11 variants) the seed range cannot supply one. A criterion in a
+definition that is stricter than a guardrail still applies to that iteration (`it030`: DA2 allows 2
+images, DR1 rejects at 3).
+
+**Real-time mode.** Another session is adding `--rt` to the solver. `revised_rules.real_time()` reads it
+from the result record (`real_time`, `solver.real_time`, `solver.args` containing `--rt`, or
+`settings.params.real_time`); `compare.py --rt on|off` overrides. Align that function with the recorded
+field once the flag lands. Run times of runs without it stay recorded and reported.
+
+**What R1 does not change or fix.**
+
+- One scene. The variants are not independent (`loop` contains `identity`'s path; the seeds share every
+  image), so p-values and intervals describe consistency over these variants, not unseen recordings.
+- Section 6 stands: a gain that comes from one or two objects needs generated scenes before acceptance.
+  R1 reports whether the pooled per-object gain disappears without one object ("rests on"); it does not
+  block on it. The owner decides.
+- Gate G2 under R1: a post hoc R1 "meets revised acceptance criteria" is a recommendation to the owner,
+  recorded as such; it does not by itself change the parent or `solver/settings.json` (G3).
+- Section 2's warning on multiple comparisons grows: the rules themselves are now one more thing chosen
+  after seeing data.
+
 ### Decision gates
 
 - **G0** (passed): it000 byte-identical on every non-held-out input, official instants and every image.
@@ -232,7 +336,7 @@ not evidence of generalisation; failures inspected on `loop`'s return leg have a
 export PYTHONDONTWRITEBYTECODE=1
 # set "status": "ready" in experiments/iterations/<name>.json, commit, then
 python experiments/run_iteration.py experiments/iterations/<name>.json --jobs 6
-python experiments/compare.py <name> --out experiments/results/<name>.compare.md
+python experiments/compare.py <name> --out experiments/results/<name>.compare.md   # both verdicts; --rt on for a real-time run
 python viewer/server.py --inputs experiments/runs/<name>/sessions --outputs experiments/runs/<name>/viewer
 ```
 
