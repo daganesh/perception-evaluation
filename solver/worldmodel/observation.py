@@ -10,11 +10,19 @@ A strategy provides
     inside the silhouette);
   * ``update(model) -> dict or None``: called at the end of every step with the
     world model, for strategies that learn from the tracks so far. It must use
-    nothing newer than that step. What it returns is only written to the trace.
+    nothing newer than that step. What it returns is only written to the trace;
+  * ``occlusion(model, track, pose, box) -> object or None``: called when a box is
+    about to be stored with ``track``, before the fit that first uses it; what it
+    returns stays with that box (``Observation.occlusion``);
+  * ``replacement(obs, Rcw, tcw, shrink, cam) -> (two_sided (N, 4), predict) or None``:
+    for the fit of the stored boxes ``obs``: the edges that are compared two-sided
+    whatever their flags, and ``predict(ring, h, pred) -> pred`` that replaces the
+    predicted box edges there.
 """
 import numpy as np
 
-from .geometry import ring_of
+from .geometry import footprint, ring_of
+from .occlusion import Occluders, Stack, footprint_distance, silhouette, visible_boxes
 from .seams import register
 
 BORDER_PX = 3       # a box with an edge this near the image border counts as cut by it
@@ -71,6 +79,12 @@ class BaselineObservationModel:
         return self.cfg['shrink']
 
     def update(self, model):
+        return None
+
+    def occlusion(self, model, track, pose, box):
+        return None
+
+    def replacement(self, obs, Rcw, tcw, shrink, cam):
         return None
 
     def sigmas(self, boxes, flags, confidences, cam):
@@ -158,3 +172,94 @@ class OnlineShortfallObservationModel(BaselineObservationModel):
             self.bottom = prior
         return {'bottom_shortfall': round(self.bottom, 4), 'clean_boxes': n, 'tracks': len(seen),
                 'median': None if median is None else round(median, 4)}
+
+
+class BoxOcclusion:
+    """What ``predicted_occlusion`` stores with a box: the occluders' silhouettes, the
+    edges they moved at that time, and which tracks they were."""
+
+    def __init__(self, occluders, moved, ids):
+        self.occluders, self.moved, self.ids = occluders, moved, ids
+
+
+@register('observation_model', 'predicted_occlusion')
+class PredictedOcclusionObservationModel(BaselineObservationModel):
+    """The baseline, with occlusion predicted from the world model itself.
+
+    When a box is stored: the confirmed tracks whose estimated footprint is nearer to
+    the camera (on the floor) than the target's estimate of that time are projected as
+    convex silhouettes, a person as a cylinder of ``person_diameter_m`` by
+    ``person_height_m`` at the track's position. An edge of the target's predicted box
+    that taking those silhouettes away moves by more than ``moved_edge_px`` is from
+    then on compared two-sided with the box around what is left of the target's
+    silhouette in the image (bottom shortfall applied to that box). All other edges,
+    those flagged from detection boxes included, are treated as by the baseline. The
+    silhouettes and the moved edges are fixed per box. If nothing of the target would
+    be left, or nothing of it is in the image, no edge counts as moved.
+    """
+
+    def __init__(self, cfg, params):
+        super().__init__(cfg, params)
+        self.stored = []      # [track id, moved edges, occluder ids] of this step, for the trace
+
+    def occluders(self, model, track, cam_xy):
+        """(id, ring, height) of the confirmed tracks nearer to the camera than ``track``."""
+        p = self.params
+        limit = footprint_distance(ring_of(track.cls, track.p)[0], cam_xy)
+        out = []
+        for k in model.tracks:
+            if k is track or not k.confirmed:
+                continue
+            if k.cls == 'person':
+                ring, h = k.x[:2] + p['person_diameter_m'] * footprint('drum'), p['person_height_m']
+            else:
+                ring, h = ring_of(k.cls, k.p)
+            if footprint_distance(ring, cam_xy) < limit:
+                out.append((k.id, ring, h))
+        return out
+
+    def occlusion(self, model, track, pose, box):
+        cam = model.cam
+        near = self.occluders(model, track, np.array(cam.cam_xy(pose)))
+        if not near:
+            return None
+        Rcw, tcw = cam.cam_from_world(pose)
+        hulls = [silhouette(cam, Rcw[0], tcw[0], ring, h) for _, ring, h in near]
+        occluders = Occluders(hulls, cam.W, cam.H)
+        if not occluders.hulls:
+            return None
+        ring, h = ring_of(track.cls, track.p)
+        whole, left = (shrunk(visible_boxes(cam, Rcw, tcw, ring, h, Stack([o])), self.shrink())[0]
+                       for o in (Occluders([], cam.W, cam.H), occluders))
+        moved = np.abs(whole - left) > self.params['moved_edge_px']      # False where either is nan
+        if not moved.any():
+            return None
+        ids = [i for i, _, _ in near]
+        self.stored.append([track.id, moved.astype(int).tolist(), ids])
+        return BoxOcclusion(occluders, moved, ids)
+
+    def replacement(self, obs, Rcw, tcw, shrink, cam):
+        index = [i for i, o in enumerate(obs) if o.occlusion is not None]
+        if not index:
+            return None
+        Rcw, tcw = Rcw[index], tcw[index]
+        stack = Stack([obs[i].occlusion.occluders for i in index])
+        two_sided = np.zeros((len(obs), 4), bool)
+        two_sided[index] = [obs[i].occlusion.moved for i in index]
+        moved = two_sided[index]
+
+        def predict(ring, h, pred):
+            pred = pred.copy()
+            pred[index] = np.where(moved, shrunk(visible_boxes(cam, Rcw, tcw, ring, h, stack), shrink), pred[index])
+            return pred
+        return two_sided, predict
+
+    def update(self, model):
+        stored, self.stored = self.stored, []
+        return {'moved_boxes': stored}
+
+
+def shrunk(box, shrink):
+    """The detector model applied to boxes (N, 4), as in ``Camera.project_prism``."""
+    w, h = box[:, 2] - box[:, 0], box[:, 3] - box[:, 1]
+    return box + np.stack([shrink[0] * w, shrink[1] * h, -shrink[2] * w, -shrink[3] * h], 1)

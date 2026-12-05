@@ -15,11 +15,13 @@ from .seams import register
 
 
 class Observation(tuple):
-    """(pose, box, flags, t, confidence); indexable like the baseline's 4-tuple."""
-    __slots__ = ()
+    """(pose, box, flags, t, confidence); indexable like the baseline's 4-tuple.
+    ``occlusion``: what the observation model stored with the box (None: nothing)."""
 
-    def __new__(cls, pose, box, flags, t, confidence):
-        return tuple.__new__(cls, (pose, box, flags, t, confidence))
+    def __new__(cls, pose, box, flags, t, confidence, occlusion=None):
+        self = tuple.__new__(cls, (pose, box, flags, t, confidence))
+        self.occlusion = occlusion
+        return self
 
 
 class StaticTrack:
@@ -58,8 +60,9 @@ class StaticTrack:
         Rcw, tcw = self.cam.cam_from_world(pose)
         return self.cam.project_prism(Rcw, tcw, ring, h, self.model.seams['observation_model'].shrink())[0]
 
-    def add(self, pose, box, flags, t, confidence):
-        self.obs.append(Observation(np.array(pose), np.array(box, float), np.array(flags, bool), t, confidence))
+    def add(self, pose, box, flags, t, confidence, occlusion=None):
+        self.obs.append(Observation(np.array(pose), np.array(box, float), np.array(flags, bool), t, confidence,
+                                    occlusion))
         self.hits += 1
         self.last_seen = t
 
@@ -77,6 +80,10 @@ class StaticTrack:
         obs_model = self.model.seams['observation_model']
         sig = obs_model.sigmas(boxes, flags, np.array([o[4] for o in obs], float), self.cam)
         shrink = obs_model.shrink()
+        replacement = obs_model.replacement(obs, Rcw, tcw, shrink, self.cam)
+        if replacement is not None:     # edges the observation model predicts itself, two-sided
+            two_sided, predict = replacement
+            flags = flags & ~two_sided
         sign = np.array([1.0, 1.0, -1.0, -1.0])   # inward direction of each edge
         pr = self.prior
         drum = self.cls == 'drum'
@@ -85,6 +92,8 @@ class StaticTrack:
         def res(p):
             ring, h = ring_of(self.cls, p)
             pred = self.cam.project_prism(Rcw, tcw, ring, h, shrink)
+            if replacement is not None:
+                pred = predict(ring, h, pred)
             r = (pred - boxes) / sig
             r = np.where(np.isnan(r), 5.0, r)
             # one-sided where the edge may be hidden: the model may reach further out

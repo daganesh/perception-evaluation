@@ -3,8 +3,8 @@
 Status: with `solver/settings.json` the solver in `solver/` is the baseline algorithm, restructured; it
 produces byte-identical output to `baseline/solve.py` on every non-held-out input
 (`solver/tests/test_reproduction.py`, iterations `it000_baseline_refactor` and `it001_baseline_dev11`).
-Phase 2 added alternative strategies behind three seams; none is selected in `solver/settings.json`
-(promotion is gate G3, [phase 2 results](phase2-results.md)). This note explains the
+Phase 2 added alternative strategies behind three seams, and it060 one more observation model; none is
+selected in `solver/settings.json` (promotion is gate G3, [phase 2 results](phase2-results.md)). This note explains the
 responsibilities, the interfaces ("seams") that the [experiment plan](experiment-plan.md) varies, and
 how runs are recorded.
 
@@ -31,6 +31,7 @@ tools, and in ceiling experiments only as modified *input files* (section 6).
 solver/worldmodel/
   geometry.py     Camera (pinhole, T_robot_camera), prism projection with near-plane and image clipping, IoU
   observation.py  occlusion flags, edge noise, detector shrink; seam observation_model
+  occlusion.py    convex silhouettes and the box around a silhouette less its occluders
   static.py       StaticTrack (prism fit by robust least squares); seams start_generation, yaw_selection
   person.py       PersonTrack (constant-velocity Kalman filter); seams person_measurement, person_tracks
   world.py        WorldModel.step / snapshot; seams static_association, reporting
@@ -82,7 +83,7 @@ Unknown strategy names are an error, so a planned iteration cannot run before it
 
 | Seam | Contract | Baseline behaviour | Parameters used | Planned alternatives |
 |---|---|---|---|---|
-| `observation_model` | `flags(box, others) -> [bool]*4` edges that may be hidden (one-sided in the fit); `sigmas(boxes, flags, confidences, cam) -> (N,4)` pixel noise per edge; `shrink() -> [float]*4` detector model of every predicted box; `update(model) -> dict or None` called at the end of each step | nearer box (lower bottom edge) covering most of an edge flags it; sigma = hypot(1 px, 5% of box size); shrink = `shrink`; learns nothing | `occ_*`, `px_sigma`, `rel_sigma`, `shrink` | implemented: `view_quality` (it020), `online_shortfall` (it022); `confidence` (it021, dropped) |
+| `observation_model` | `flags(box, others) -> [bool]*4` edges that may be hidden (one-sided in the fit); `sigmas(boxes, flags, confidences, cam) -> (N,4)` pixel noise per edge; `shrink() -> [float]*4` detector model of every predicted box; `update(model) -> dict or None` called at the end of each step; `occlusion(model, track, pose, box)` and `replacement(obs, Rcw, tcw, shrink, cam)` (it060, below) | nearer box (lower bottom edge) covering most of an edge flags it; sigma = hypot(1 px, 5% of box size); shrink = `shrink`; learns nothing | `occ_*`, `px_sigma`, `rel_sigma`, `shrink` | implemented: `view_quality` (it020), `online_shortfall` (it022), `predicted_occlusion` (it060); `confidence` (it021, dropped) |
 | `static_association` | `associate(tracks, preds, dets, boxes, classes) -> (matched {track id: det index}, log)` | per class, Hungarian on max(IoU, 0.6 x containment), x0.9 if unconfirmed; gate 0.25, 0.12 while young | `gate`, `gate_young`, `young_hits` | `border_containment` (it051) |
 | `start_generation` | `starts(track, obs, res, lo, hi) -> [(kind, p0)]`, first = current estimate | current; while young or border-cut, the 2 cheapest of a fan of ranges; every 2nd box the quarter-turned footprint (two ways) and the snapped yaw | `multistart_hits`, `flip_every`, `snap_start` | `both_orientations` (it010) |
 | `yaw_selection` | `select(track, fits) -> index or None`, `fits = [(kind, p0, result or None)]` | lowest cost; past `multistart_hits` boxes another start must win by `switch_margin` | `switch_margin`, `multistart_hits` | `evidence_hysteresis` (it010); margin probes (it011a/b) |
@@ -105,6 +106,25 @@ arithmetic, so its output stays byte-identical. `update` sees tracks and boxes u
 is never called at output instants, so what a strategy learns is causal and does not depend on the
 evaluation timestamps; `solver/tests/test_strategies.py` checks that a longer input changes nothing
 before.
+
+**Contract change for it060** (observation model). `predicted_occlusion` has to replace predicted edges
+per stored box, which flags and sigmas cannot express. Two methods were added; the baseline returns
+`None` from both, and the fit then does the same arithmetic as before.
+
+* `occlusion(model, track, pose, box) -> object or None`: `WorldModel.step` calls it when a box is about
+  to be stored with a static track (before the fit that first uses it; for a birth, with the initial
+  estimate). The result is kept on that `Observation` (`.occlusion`) for the box's lifetime, through
+  thinning and track merges. `predicted_occlusion` stores the image silhouettes of the nearer confirmed
+  tracks, with what follows from them alone, and the edges they moved.
+* `replacement(obs, Rcw, tcw, shrink, cam) -> (two_sided (N,4), predict) or None`: `StaticTrack.fit`
+  calls it once per fit. `two_sided` edges ignore their occlusion flags, and
+  `predict(ring, h, pred) -> pred` puts the box around the visible part of the silhouette at those edges
+  (`nan`, and so the fit's fixed residual of 5, where nothing would be left).
+
+Association, births, reporting and the person filter still use the unoccluded projection. The geometry
+(`occlusion.py`) is exact polygon work, vectorised over a fit's boxes because it runs inside every
+residual evaluation; `solver/tests/test_occlusion.py` checks it against dense sampling of every boundary.
+The strategy reads the world model's own tracks at the moment of storing, nothing newer.
 
 ### Settings
 

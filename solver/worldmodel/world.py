@@ -129,7 +129,8 @@ class WorldModel:
             others = [occ[j] for j in range(len(dets)) if j != i]
             others += [preds[o.id] for o in statics if o.id != k.id and o.id not in matched
                        and o.confirmed and not np.isnan(preds[o.id][0])]
-            k.add(pose, boxes[i], obs_model.flags(boxes[i], others), t, dets[i]['confidence'])
+            k.add(pose, boxes[i], obs_model.flags(boxes[i], others), t, dets[i]['confidence'],
+                  obs_model.occlusion(self, k, pose, boxes[i]))
             k.fit()
         # --- births -----------------------------------------------------------------
         births, doubles = [], []
@@ -148,7 +149,8 @@ class WorldModel:
             else:
                 k = StaticTrack(self._new_id(d['class']), d['class'], self, pose, boxes[i], t)
                 others = [occ[j] for j in range(len(dets)) if j != i]
-                k.add(pose, boxes[i], obs_model.flags(boxes[i], others), t, d['confidence'])
+                k.add(pose, boxes[i], obs_model.flags(boxes[i], others), t, d['confidence'],
+                      obs_model.occlusion(self, k, pose, boxes[i]))
                 k.fit()
             k.conf0 = d['confidence']
             self.tracks.append(k)
