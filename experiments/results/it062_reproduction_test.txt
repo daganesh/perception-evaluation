@@ -47,5 +47,7 @@ test_a_box_further_off_starts_a_track (test_strategies.SuppressNearTracked.test_
 test_a_box_near_a_matched_person_starts_no_track (test_strategies.SuppressNearTracked.test_a_box_near_a_matched_person_starts_no_track) ... ok
 test_nothing_is_suppressed_without_a_matched_person (test_strategies.SuppressNearTracked.test_nothing_is_suppressed_without_a_matched_person) ... ok
 test_scales (test_strategies.ViewQuality.test_scales) ... ok
+test_every_input_identical (test_reproduction.FullReproduction.test_every_input_identical) ... ok   (24 of 24 outputs byte-identical: session_a and the 11 variants, official instants and every image)
+test_prefixes_identical_in_process (test_reproduction.QuickReproduction.test_prefixes_identical_in_process) ... ok
 Ran 47 tests in 1489.174s
 OK
