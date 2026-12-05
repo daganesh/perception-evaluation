@@ -99,10 +99,11 @@ independent samples.
   2 px along the outline): refitted position and size absorb the quarter turn. At the *true* position
   and size the silhouette does separate the orientations (all non-square objects but `row_6`, on 100%
   of fits). A perfect proxy mask in place of the segmentation still does not pass (post hoc).
-* **(b), image-free (`C1`)** is the most useful result: occluder silhouettes predicted from the
-  solver's own estimate, used inside the box fit. On `identity` it misses the thresholds narrowly (bad
-  set 67% but good set 7% pooled; 56% and 4% without `row_5`) and cuts `row_5` position error from
-  0.214 to 0.137 m on the evaluated images.
+* **(b), image-free (`C1`)**: occluder silhouettes predicted from the solver's own estimate, used
+  inside the box fit. On `identity` it misses the thresholds narrowly (bad set 67% but good set 7%
+  pooled; 56% and 4% without `row_5`). **Its yaw gain did not replicate** on `noise_s0` (45% / 9%) or
+  `later_start_a` (17% / 24%). Its `row_5` position gain did, on all three (cheaper candidate 0.215 ->
+  0.137, 0.320 -> 0.191, 0.201 -> 0.162 m).
 * **(c)** The truth is among the two cheapest yaw minima at 97% of sampled instants (99% at 45 deg).
   K = 2 is enough; K = 3 or 4 adds about 1%.
 * **(d)** `row_6` cannot be resolved from the views it gets. No `yaw: null` rule pays off overall.
@@ -110,8 +111,9 @@ independent samples.
   0.109 vs 0.108 m, all images), and it errs towards "farther than it is".
 * **(f)** Share of yaws within the assumed tolerance: near 93%, mid 88%, far 77%. The recording
   supports the near band weakly (three objects).
-* **Recommendation:** `it060` (predicted occlusion in the fit), then `it061` (revised two-hypothesis
-  yaw). No image-based iteration now.
+* **Recommendation:** `it060` (predicted occlusion in the fit), for position behind occluders more
+  than for yaw, with modest expectations; then `it061` (revised two-hypothesis yaw). No image-based
+  iteration now.
 
 | id (identity) | bad: right (>= 60%) | good: wrong (<= 5%) | w/o `row_5` bad: right | w/o `row_5` good: wrong | verdict |
 |---|---|---|---|---|---|
@@ -262,6 +264,23 @@ selection between box-fit candidates pass.
 | position of the cheaper candidate, m (`it000`: 0.092) | 0.092 | 0.080 | 0.098 |
 | `row_5` position, m (`it000`: 0.214) | 0.215 | 0.137 | 0.152 |
 | `side_3` position, m (`it000`: 0.058) | 0.058 | 0.055 | 0.154 |
+
+**Replication on two other variants** (run after `identity` had been seen and `it060` drafted;
+`image_feasibility_refit_C1.md`):
+
+| every 5th image | `identity` | `noise_s0` | `later_start_a` | pooled |
+|---|---|---|---|---|
+| bad set: picks right, current cost | 5/30 | 7/53 | 1/30 | 13/113 (12%) |
+| bad set: picks right, C1 | 20/30 | 24/53 | 5/30 | 49/113 (43%) |
+| good set: picks wrong, current cost | 14/187 | 11/162 | 10/101 | 35/450 (8%) |
+| good set: picks wrong, C1 | 13/187 | 15/162 | 24/101 | 52/450 (12%) |
+| wrong object-images: `it000` / cost chooses / C1 chooses | 30 / 39 / 23 | 53 / 57 / 44 | 30 / 39 / 49 | 113 / 135 / 116 |
+| position, cheaper candidate: cost -> C1, m | 0.092 -> 0.080 | 0.095 -> 0.080 | 0.133 -> 0.137 | |
+| `row_5` position: cost -> C1, m | 0.215 -> 0.137 | 0.320 -> 0.191 | 0.201 -> 0.162 | |
+
+So C1 is a better chooser than the current cost on two of three variants, no better than `it000` (with
+its hysteresis) on yaw overall, and consistently better on `row_5` position. On `later_start_a`,
+`row_6` and `side_3` get worse (position and, for `row_6`, yaw).
 
 * **The "upper bound" `C1t` is not one.** With true occluders `side_3` gets much worse. A possible
   reason, not verified: the visible-box rule treats a true prism as an exact hider although the real
@@ -451,19 +470,25 @@ replace it.
 
 | order | what | why | status |
 |---|---|---|---|
-| 1 | `it060_obs_predicted_occlusion` | image-free, targets the largest wrong-yaw source and its position error; deterministic geometry, no new dependency | drafted, `planned` |
+| 1 | `it060_obs_predicted_occlusion` | image-free, deterministic geometry, no new dependency; consistent offline position gain behind an occluder (`row_5`); yaw gain on `identity` only, so its yaw criterion (OA1) may well fail | drafted, `planned` |
 | 2 | `it061_yaw_k_hypotheses` (revision of `it010`, which is left unchanged) | K = 2 is enough; best run after `it060` makes the cost favour the right side more often | drafted, `planned` |
 | - | report the (e) and (f) metrics alongside the official ones | tooling only, no solver change | available |
 | not now | image silhouette / edge / photometric selector or fit loss (S1-S6, H1, F1, F2) | fails the pre-declared thresholds; needs candidates that differ in the image, a quality gate and a better segmenter; costs about 0.4 s per image for segmentation alone | - |
 | not now | K = 3 or more hypotheses | third minimum almost never the truth | - |
 | not now | `yaw: null` rules | withheld estimates are mostly right | - |
 
+None of the owner's ideas met a pre-declared threshold offline, so neither draft is backed by a pass.
+`it060`'s criteria were written after the `identity` result and before the two replication variants, and
+were not changed afterwards.
+
 Relative to phase 1's suggested order (observations first: `it020`, `it022`, then `it010`): `it060` is
-another observation change and fits at the head of it; (e) strengthens the case for `it022`.
+another observation change and can sit beside `it020` / `it022`; the evidence here does not rank it
+above them. (e) strengthens the case for `it022`.
 
 ## 11. Limits and deviations
 
-* One recording. `row_5` dominates the counts; `C1`'s case rests largely on it.
+* One recording. `row_5` dominates the counts; `C1`'s case rests largely on it. `C1` was run on three
+  of the eight variants, `C1t`, `F1`, `F2`, the sweep and the post-hoc diagnostics on `identity` only.
 * The candidates are the best fits of two sectors; none of this simulates a modified solver (no change
   of association, occlusion flags or track history).
 * Object-images without a box repeat the latest fit's pick, as in phase 1, so long remembered
