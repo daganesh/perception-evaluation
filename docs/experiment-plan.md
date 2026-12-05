@@ -1,9 +1,11 @@
 # Experiment plan
 
-Status: **for review**. Nothing below has been run except `it000_baseline_refactor` (the restructured
-baseline, byte-identical to `baseline/solve.py`). Each planned iteration has a draft definition in
-`experiments/iterations/` with `"status": "planned"`; the runner refuses it until the owner sets
-`"ready"`. Framework and interfaces: [architecture](architecture.md). Evidence behind the choices:
+Status: run so far: `it000`, phase 1 (`c01`-`c04`, `it011a/b`, `it012`; [phase 1 results](phase1-results.md))
+and phase 2 steps 1-3 (`it001`, `c05`, `it030`, `it031`, `it020`, `it022`; [phase 2 results](phase2-results.md):
+**no solution iteration accepted**, the latest accepted iteration is `it001`). Not run: `it010`, `it040`,
+`it050`, `it051`; `it021` is dropped. Sections 1-5 and 7-8 are as written before the runs, except section 5.1
+(11 variants). Each planned iteration has a draft definition in `experiments/iterations/` with
+`"status": "planned"`; the runner refuses it until the owner sets `"ready"`. Framework and interfaces: [architecture](architecture.md). Evidence behind the choices:
 [findings](findings.md), [variants](variants.md), [research directions](research-directions.md).
 
 ## 1. Objectives and how they are measured
@@ -19,8 +21,10 @@ recorded in every run and not optimised until the accuracy results settle.
 | Guardrails | detection: `off_in_view_found`, `off_fp`, `off_dup`, `af_static_missed/fp/dup`, `af_person_images_missing`; memory: `off_mem_found`, `off_person_ooview_found`, `off_person_contained`, `off_mem_pos_mean` (> 1 cm); ids: `off_id_switches`, `af_id_switches` | What the current baseline already does nearly perfectly must not be traded away. Any worsening is reported by `compare.py`. |
 | Delay (recorded) | `time_official_s`, `time_step_p50/p95/max_ms`, `off_discovery_delay_mean_s` | On a shared machine; compared with the load average shown. |
 
-All results are on the 8 non-held-out variants of `benchmark/variants.json`: `identity`, `loop`,
-`speed_1p5`, `later_start_a`, `noise_s0`, `noise_s1`, `noise_s2`, `no_bottom_bias`.
+Phase 1 results are on 8 non-held-out variants of `benchmark/variants.json`: `identity`, `loop`,
+`speed_1p5`, `later_start_a`, `noise_s0`, `noise_s1`, `noise_s2`, `no_bottom_bias`. Phase 2 uses 11: these and
+`noise_s3`, `noise_s4`, `noise_s5` (section 5.1). The seed spread of section 2 is that of seeds 0-2; over
+seeds 0-5 it is 2 to 10 times wider ([phase 2 results](phase2-results.md), section 1).
 
 ## 2. Noise, small numbers, and how criteria account for them
 
@@ -62,6 +66,10 @@ Limits: the oracles are idealised (no true person silhouette, occlusion ignored,
 objects); `true_edges` also gives hidden parts their full silhouette, so it bounds occlusion handling
 too and cannot separate the two.
 
+Phase 2 added `c05_fill_missing_noisy` (the boxes of `c03` with detector-like edges): it keeps about 5% of
+c03's gain, so that gain was edge quality, not the number of views ([phase 2 results](phase2-results.md),
+section 2).
+
 ## 4. Ordered experiments
 
 Each row is a draft in `experiments/iterations/<name>.json` with its full settings, criteria and
@@ -76,11 +84,11 @@ iteration (`new_iteration.py` copies the parent's settings), and its criteria st
 | 6 | `it012_probe_no_axis_prior` | The axis pull and snapped start encode this layout | `yaw_sigma` 1000, `snap_start` false | fit prior, start_generation (parameters) | it000; cheap |
 | - | **Gate G1** | | | | after 1-6, see section 5 |
 | 7 | `it010_yaw_two_hypotheses` | Whole-history cost hides newer, informative views; keep both quarter-turn hypotheses and switch on recent evidence with hysteresis | quarter-turn start every box; switch on the newest 20 boxes' cost difference > 2, hold 5 boxes | start_generation, yaw_selection | c02, it011a/b |
-| 8 | `it020_obs_view_quality` | Border slivers and tiny boxes weigh too much | sigma x3 within 3 px of the border, x2 under 25 px high | observation_model | c02 CA1 |
-| 9 | `it022_obs_online_bottom_shortfall` | The fixed 5.5% shortfall is the largest model assumption | running estimate from clean boxes, shrunk to 0.055 | observation_model | c04 CA1 raises priority |
+| 8 | `it020_obs_view_quality` | Border slivers and tiny boxes weigh too much | sigma x3 within 3 px of the border, x2 under 25 px high | observation_model | c02 CA1; run: **inconclusive** |
+| 9 | `it022_obs_online_bottom_shortfall` | The fixed 5.5% shortfall is the largest model assumption | running estimate from clean boxes, shrunk to 0.055 | observation_model | c04 CA1 raises priority; run: **rejected** |
 | 10 | `it021_obs_confidence_weight` | Low-confidence boxes are poorer | sigma / confidence | observation_model | c01 CA3 failed: **dropped**, never run |
-| 11 | `it030_report_person_three_boxes` | The phantom person is two false boxes (traced) | new person reported after 3 boxes in 0.5 s | reporting | c01 CA1 |
-| 12 | `it031_person_suppress_near_tracked` | The false person boxes lie near the tracked person | unmatched person box within 1.5 m of a matched person is a second box | person_tracks | only if it030 delays the real person (DA2) |
+| 11 | `it030_report_person_three_boxes` | The phantom person is two false boxes (traced) | new person reported after 3 boxes in 0.5 s | reporting | c01 CA1; run: **rejected** |
+| 12 | `it031_person_suppress_near_tracked` | The false person boxes lie near the tracked person | unmatched person box within 1.5 m of a matched person is a second box | person_tracks | only if it030 delays the real person (DA2); run: **inconclusive**, no effect |
 | 13 | `it050_report_no_instant_cut_box` | A confident first box cut by the border is a sliver: ghost or > 1 m off | no instant report for a border box | reporting | after 11 |
 | 14 | `it051_assoc_border_containment` | Slivers fail association with their own object | containment score for border boxes | static_association | only if it050 fails |
 | 15 | `it040_person_cut_margin` | Noisy person boxes stop short of the border; the cut is missed | relative cut margin | person_measurement | after 11 |
