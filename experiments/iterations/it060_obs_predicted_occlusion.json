@@ -1,7 +1,7 @@
 {
  "name": "it060_obs_predicted_occlusion",
- "status": "ready",
- "decision": null,
+ "status": "done",
+ "decision": "rejected",
  "created": "2026-12-05",
  "parent": "it001_baseline_dev11",
  "hypothesis": "A hidden edge that is only made one-sided leaves the fit free to turn or narrow the footprint behind the occluder (row_5 behind a drum). Predicting the occluder silhouette from the world model itself and comparing the box edge with the predicted VISIBLE box keeps that edge informative. Offline (identity, docs/image-feasibility.md): on every fifth image the cheaper candidate was right on 20/30 bad-set object-images against 5/30 for the current cost and wrong on 13/187 good ones against 14/187; row_5 position 0.214 -> 0.137 m. It did not meet the pre-declared selector thresholds.",
