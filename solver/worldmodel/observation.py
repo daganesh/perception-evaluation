@@ -223,6 +223,11 @@ class PredictedOcclusionObservationModel(BaselineObservationModel):
         here always, however long ago the person was last boxed."""
         return True
 
+    def more_silhouettes(self, model, ids, Rcw, tcw):
+        """Further convex silhouettes of the occluding tracks ``ids`` (one camera pose),
+        besides one prism each: here none."""
+        return []
+
     def occlusion(self, model, track, pose, box):
         cam = model.cam
         near = self.occluders(model, track, np.array(cam.cam_xy(pose)))
@@ -230,6 +235,7 @@ class PredictedOcclusionObservationModel(BaselineObservationModel):
             return None
         Rcw, tcw = cam.cam_from_world(pose)
         hulls = [silhouette(cam, Rcw[0], tcw[0], ring, h) for _, ring, h in near]
+        hulls += self.more_silhouettes(model, [i for i, _, _ in near], Rcw[0], tcw[0])
         occluders = Occluders(hulls, cam.W, cam.H)
         if not occluders.hulls:
             return None
@@ -294,6 +300,45 @@ class PersonCapPredictedOcclusionObservationModel(PredictedOcclusionObservationM
         learned = super().update(model)
         learned['people'], self.people = self.people, []
         return learned
+
+
+def arm_bar(x, shoulder, params):
+    """The outstretched arms of a person with filter state ``x`` (x, y, vx, vy) as a
+    prism: (ring, top, bottom), a bar ``arm_span_m`` long and ``arm_depth_m`` deep,
+    ``arm_thickness_m`` thick around ``shoulder`` height, along the direction of travel
+    (the simulator's people hold the arms out along it). None below
+    ``arm_min_speed_mps``: no heading, no arms."""
+    v = np.asarray(x[2:4], float)
+    speed = float(np.hypot(v[0], v[1]))
+    if speed < params['arm_min_speed_mps']:
+        return None
+    along = v / speed
+    across = np.array([-along[1], along[0]])
+    a, d = 0.5 * params['arm_span_m'] * along, 0.5 * params['arm_depth_m'] * across
+    ring = np.asarray(x[:2], float) + np.array([-a - d, a - d, a + d, -a + d])
+    return ring, shoulder + 0.5 * params['arm_thickness_m'], shoulder - 0.5 * params['arm_thickness_m']
+
+
+@register('observation_model', 'predicted_occlusion_person_arms')
+class PersonArmsPredictedOcclusionObservationModel(PersonCapPredictedOcclusionObservationModel):
+    """``predicted_occlusion_person_cap``, with the arms added to a person's silhouette.
+
+    A person that counts as an occluder (the cap applies as before) hides what its
+    body column hides and what its arm bar hides (``arm_bar``): two convex
+    silhouettes. The heading is the person filter's velocity; under
+    ``arm_min_speed_mps`` the person is the column alone. Which tracks are nearer is
+    still decided by the column.
+    """
+
+    def more_silhouettes(self, model, ids, Rcw, tcw):
+        out = []
+        for k in model.tracks:
+            if k.cls != 'person' or k.id not in ids:
+                continue
+            bar = arm_bar(k.x, self.cfg['person_shoulder'], self.params)
+            if bar is not None:
+                out.append(silhouette(model.cam, Rcw, tcw, *bar))
+        return out
 
 
 def shrunk(box, shrink):
