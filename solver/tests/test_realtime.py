@@ -241,6 +241,33 @@ class BatchedJacobian(unittest.TestCase):
             self.assertEqual(text(out), text(run(str(inp), plain)[0]))
 
 
+class CheapFits(unittest.TestCase):
+    """``cheap_fits``: looser convergence on refine fits, the fan on the first boxes only."""
+
+    def test_refine_steps_are_capped_and_the_fan_phase_is_short(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inp = prefix_input(REPO / 'session_a' / 'input', 30, Path(tmp) / 'prefix')
+            settings = settings_mod.with_rt(settings_mod.load())
+            settings['rt'].update(cheap_fits=True, batched_jacobian=True)
+            path = Path(tmp) / 'trace.gz'
+            trace = Trace(path, {})
+            out, _ = run(str(inp), settings, trace)
+            trace.close()
+            fits = [f for r in read_trace(path) if r['type'] == 'step' for f in r['fits']]
+            rt = settings['rt']
+            refine = [f for f in fits if f['rt']['path'] == 'refine']
+            self.assertTrue(refine)
+            for f in refine:
+                self.assertLessEqual(f['starts'][0]['nfev'], rt['refine_max_nfev'])
+            late_fan = [f for f in fits if rt['fan_boxes'] < f['hits'] <= settings['params']['multistart_hits']
+                        and 'fan' in [s['kind'] for s in f['starts']]]
+            early = [f for f in fits if f['hits'] <= rt['fan_boxes']]
+            self.assertTrue(all('fan' in [s['kind'] for s in f['starts']] for f in early))
+            young = [f for f in fits if rt['fan_boxes'] < f['hits'] <= settings['params']['multistart_hits']]
+            self.assertLess(len(late_fan), len(young), 'past fan_boxes only a cut box brings the fan')
+            self.assertEqual(text(run(str(inp), settings)[0]), text(out))
+
+
 class Signals(unittest.TestCase):
     def test_same_minimum_treats_a_swapped_footprint_as_one_state(self):
         class Track:

@@ -1,7 +1,7 @@
 {
  "name": "it072_rt_batched_jacobian",
- "status": "ready",
- "decision": null,
+ "status": "done",
+ "decision": "accepted",
  "created": "2026-12-05",
  "parent": "it070_rt_path_selection",
  "hypothesis": "The cost of a projection call is mostly interpreter overhead, so computing all columns of the finite-difference Jacobian in one call on a larger array costs far less than one call per column, without changing the method.",
@@ -209,5 +209,5 @@
  ],
  "decision_gate": "Stage 1 of docs/rt-mode.md section 9. S1a (default byte-identical) and S1c (mean step time at most 0.70 of it070 in the one-job paired repeat; rejected above 0.90) are evaluated outside this file. If target T (mean step 100 ms) is not met, stage 2 follows.",
  "overfitting_risk": "None from tuning: no threshold. The time gain depends on the machine and on the number of boxes per fit.",
- "notes": "Pre-declaration: docs/rt-mode.md section 9 (commit 7bb1921)."
+ "notes": "Pre-declaration: docs/rt-mode.md section 9 (commit 7bb1921). Result: outputs byte-identical to it070 on all 11 variants; mean step 199 -> 135 ms in the one-job paired repeat (ratio 0.67). Target T not met; stage 2 follows."
 }
