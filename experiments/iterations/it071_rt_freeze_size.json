@@ -1,7 +1,7 @@
 {
  "name": "it071_rt_freeze_size",
- "status": "ready",
- "decision": null,
+ "status": "done",
+ "decision": "rejected",
  "created": "2026-12-05",
  "parent": "it070_rt_path_selection",
  "hypothesis": "On a settled track whose last free fits agree on l, w, h and whose boxes span enough bearing, a refine fit can keep the sizes and adjust x, y, yaw only: fewer residual evaluations per optimiser iteration (4 instead of 7 for a box) at no loss of accuracy.",
@@ -218,5 +218,5 @@
  ],
  "decision_gate": "Decides whether freeze_size becomes part of --rt. FA1 (work ratio vs it070 at most 0.90), FA6 (no guardrail regression) and FR2 (ratio above 0.97) are in docs/rt-mode.md section 7 and evaluated by experiments/rt_report.py --limits 0.90 0.97 and the compare tool.",
  "overfitting_risk": "Thresholds from the default's traces on the 11 development variants (how much sizes move per fit) and by analogy with it070; none tried in the mode. One scene.",
- "notes": "Pre-declaration: docs/rt-mode.md section 7 (commit 2eef65f). Compared with the it070 run of the same machine."
+ "notes": "Pre-declaration: docs/rt-mode.md section 7 (commit 2eef65f). Compared with the it070 run of the same machine. Result: docs/rt-mode.md section 8. FA2-FA6 hold but the work ratio vs it070 is 0.997 (FA1 not met, FR2 triggered): only 181 of 4556 refine fits met the conditions."
 }

@@ -4,7 +4,8 @@ Status: **measured; verdict inconclusive** (section 5). Half the fitting work is
 stays within tolerance, but one per-object criterion fails, and under a hard 10 Hz deadline the mode does
 not help at today's cost per step. The mode stays off by default. Sections 1 to 4 were committed before
 the mode was run on any variant (`f2ca86c`), section 6 before the replay was run (`f8f653d`); the results
-do not change them.
+do not change them. Section 7 defines a follow-up, frozen sizes on the refine path (`it071`), and
+section 8 reports it: **rejected**, the declared conditions almost never hold on this recording.
 
 `python solver/solve.py <input_folder> <submission_file> --rt` turns the mode on. Without the flag the
 program is unchanged and its output stays byte-identical to `baseline/solve.py`
@@ -358,3 +359,47 @@ Accepted if all hold (deltas `it071` minus `it070`, mean over the 11 variants un
 Rejected if any holds: FR1 `off_pos_mean` worse by more than 0.005 m; FR2 the ratio of FA1 above 0.97
 (nothing worth having). Otherwise inconclusive. Position on `no_bottom_bias`, where a size error and the
 bottom-edge offset interact, is reported separately whatever it shows.
+
+## 8. Frozen sizes: result (`it071`)
+
+`it071_rt_freeze_size` against `it070_rt_path_selection`, both run on this machine, 11 development
+variants. Files: `experiments/results/it071_rt_freeze_size.json`, `.compare.md`, `_rt_report.md`.
+
+| Id | Criterion | Value | Holds |
+|---|---|---|---|
+| FA1 | residual-evaluation ratio vs `it070` at most 0.90 | **0.997** (per variant 0.987 to 1.001) | **no** |
+| FA2 | `off_pos_mean` not worse by more than 0.003 m | +0.0000 (per variant -0.0001 to +0.0001) | yes |
+| FA3 | `af_pos_mean` not worse by more than 0.003 m | +0.0001 (largest +0.0003) | yes |
+| FA4 | `af_yaw45_share` not worse by more than 0.005 | 0.0000 on every variant | yes |
+| FA5 | no object beyond 10 wrong-yaw images or 5 cm | none | yes |
+| FA6 | no guardrail regression | none | yes |
+| FR2 | ratio above 0.97 | 0.997 | **triggered** |
+
+**Verdict: rejected (FR2): nothing worth having.** `freeze_size` stays `false` in `solver/settings.json`;
+`--rt` is unchanged by it. `no_bottom_bias` position: -0.0001 m official, 0.0000 all images.
+
+Why so little. Only **181 of 4556** refine fits (4%) kept the sizes. Reconstructed from the traces after
+the run (an explanation, not a criterion; the bearing here is from the robot position, the mode uses the
+camera's):
+
+| Condition not met, of the 4375 refine fits that stayed free | Fits |
+|---|---|
+| bearing span below 20 deg | 4289 |
+| last four free fits disagree on a size by more than 1 cm | 3477 |
+| fewer than 20 boxes | 1110 |
+| four frozen fits in a row already | 13 |
+
+* The trajectory is close to a straight drive: few tracks are ever seen across 20 degrees of bearing (the
+  largest span of any track is about 31 degrees). The parallax condition, meant to keep a size error out
+  of the position, excludes almost everything here.
+* Where a fit was frozen it was cheap, 22 residual evaluations against 60 for a free refine fit; part of
+  that difference is which tracks qualify, not the freezing.
+* **Upper bound of the idea in this mode.** Refine fits are 24.8% of `--rt`'s residual evaluations (young
+  tracks 36.0%, unsettled 18.5%, innovation 14.6%, backstop and viewpoint 6.1%). Freezing every refine fit
+  at the 4-of-7 cost per iteration would save about a tenth of the work, at an accuracy cost that was not
+  measured because so few fits were frozen. The accuracy result above therefore says only that 181 frozen
+  fits did no harm, not that freezing is safe.
+* Not tuned after the result. A looser variant (no bearing condition, 2 cm tolerance) would have to be
+  declared and run as its own iteration; its ceiling is the tenth above. An analytic Jacobian removes the
+  per-parameter cost that freezing saves and applies to every path, including the young tracks that are
+  now the largest share.
