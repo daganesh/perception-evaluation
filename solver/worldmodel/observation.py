@@ -214,9 +214,14 @@ class PredictedOcclusionObservationModel(BaselineObservationModel):
                 ring, h = k.x[:2] + p['person_diameter_m'] * footprint('drum'), p['person_height_m']
             else:
                 ring, h = ring_of(k.cls, k.p)
-            if footprint_distance(ring, cam_xy) < limit:
+            if footprint_distance(ring, cam_xy) < limit and (k.cls != 'person' or self.person_occludes(track, k)):
                 out.append((k.id, ring, h))
         return out
+
+    def person_occludes(self, track, person):
+        """Whether a confirmed person track nearer than ``track`` counts as an occluder:
+        here always, however long ago the person was last boxed."""
+        return True
 
     def occlusion(self, model, track, pose, box):
         cam = model.cam
@@ -257,6 +262,38 @@ class PredictedOcclusionObservationModel(BaselineObservationModel):
     def update(self, model):
         stored, self.stored = self.stored, []
         return {'moved_boxes': stored}
+
+
+@register('observation_model', 'predicted_occlusion_person_cap')
+class PersonCapPredictedOcclusionObservationModel(PredictedOcclusionObservationModel):
+    """``predicted_occlusion``, with a person counted as an occluder only while the
+    person track says where the person is.
+
+    A confirmed person track nearer than the target is an occluder (the same body
+    cylinder at the filter's position, arms not modelled) only if the radius the
+    track states for its own position at this image (``PersonTrack.report_xy``: at
+    least 0.3 m, twice the position sigma while boxed, growing by 1.5 m/s since the
+    last box) is at most ``person_max_radius_m``. The rule does not look at the
+    person's box: a person cut by the image border or half hidden is treated the
+    same, by the radius alone. Beyond the radius the person predicts no occlusion
+    (the baseline's box-overlap flags still apply). ``person_max_radius_m`` 0 means
+    never, since the stated radius is never under 0.3 m.
+    """
+
+    def __init__(self, cfg, params):
+        super().__init__(cfg, params)
+        self.people = []      # [track id, person id, stated radius, used, boxed in this image], for the trace
+
+    def person_occludes(self, track, person):
+        radius = float(person.report_xy(person.t)[1])
+        use = radius <= self.params['person_max_radius_m']
+        self.people.append([track.id, person.id, round(radius, 3), int(use), int(person.last_seen == person.t)])
+        return use
+
+    def update(self, model):
+        learned = super().update(model)
+        learned['people'], self.people = self.people, []
+        return learned
 
 
 def shrunk(box, shrink):
