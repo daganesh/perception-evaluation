@@ -50,5 +50,18 @@
     "person_measurement": {"name": "baseline", "params": {}},
     "person_tracks": {"name": "baseline", "params": {}},
     "reporting": {"name": "baseline", "params": {}}
+  },
+  "rt": {
+    "enabled": false,
+    "skip_min_hits": 20,
+    "skip_innovation": 2.0,
+    "skip_max_run": 4,
+    "explore_innovation": 4.0,
+    "explore_bearing_deg": 10.0,
+    "explore_range_ratio": 1.25,
+    "explore_max_boxes": 20,
+    "settled_gap": 1.0,
+    "same_minimum_m": 0.05,
+    "same_minimum_deg": 10.0
   }
 }
