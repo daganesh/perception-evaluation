@@ -1,7 +1,8 @@
 # Record of experiments, measurements and results
 
-State of the project at commit `02ffff9` (pull requests #1 to #11 merged). This document only
-collects what is already committed. No experiment was run to write it. Where a number is not quoted from
+State of the project at commit `02ffff9` (pull requests #1 to #11 merged), plus the second mask-overlap
+round (section 4.10), added with its own pull request. This document only collects what is committed. No
+experiment was run to write it. Where a number is not quoted from
 a document, it was added up from committed per-variant result files, and the text says so. Disagreements
 between sources are listed in [section 10](#10-disagreements-between-sources-and-numbers-not-traced).
 
@@ -51,8 +52,9 @@ between sources are listed in [section 10](#10-disagreements-between-sources-and
 
 - No accepted fix for position, yaw, the phantom person, slivers and ghosts, or person position.
 - Planned and never run: `it010`, `it040`, `it050`, `it051`, `it061` (`it021` is dropped).
-- The mask-overlap pose fit did not meet its success definition; a **second offline round is the next
-  step. It is about to be planned and has not run.**
+- The mask-overlap pose fit did not meet its success definition in either of its two offline rounds. The
+  second was the last; **no further mask-overlap round is planned** and the method is not recommended for
+  the final solver.
 - Gate G3 (promote settings, run baseline and final once on the held-out variants) has not happened.
 - No scene generator exists, so nothing is shown beyond this one recording.
 
@@ -229,7 +231,7 @@ Phase 1 thresholds were set against the narrower three-seed spread.
 | Lock-in | Do wrong states persist longer? | 3 variants | right yaw turns wrong less often; some wrong states last longer | mixed | [table](../experiments/results/mask_fit_lockin.md) |
 | Final sizes (post hoc) | Why does `back_3` get worse? | 3 variants | footprint 0.86 x 0.86 -> 1.13 x 1.07 m, truth 1.02 x 1.02 [ID] | likely early size lock (untested) | [table](../experiments/results/mask_fit_final_sizes.md) |
 | Mask-overlap run time | Cost | 3 variants | 11.4 / 7.7 / 8.9 s per image (`comb_proj`) | too slow as written | [table](../experiments/results/mask_fit_runtime.md) |
-| **Mask-overlap second round** | - | - | none | **next step; not yet planned, not run** | - |
+| Mask-overlap round 2 (`abc`: no exploration, size from the box fit, mask step only where unsure) | Do the three changes make it pass? | replay of `it000`: 3 design and 4 fresh variants | [P6] position 0.101 -> 0.119, 0.104 -> 0.096, 0.100 -> 0.094 m; `back_3` loss gone, `side_1` turned on 4 of 7 variants; mask step still on 98-100% of boxes; 6.1 s per image [ID] | **success definition not met; not for the final solver** | [round 2](mask-overlap-round2.md) |
 
 ### 3.4 Reproduction checks and supporting tooling
 
@@ -523,6 +525,21 @@ wrong prism to the true one (share of views preferring the true prism over `it00
 2%, `side_2` 8%, `side_3` 12%, `row_6` 16%), which bounds what an overlap fit can do here. The recorded
 recommendation: not into the solver now; no iteration JSON was written.
 
+**Second and last round** ([round 2](mask-overlap-round2.md); pre-registered in `2cfb216`). Changes: A no
+exploration; B footprint size taken from the box fit; C mask step only where the box fit is unsure. P1-P3
+unchanged; added P4: official in-view position of static objects not worse by more than 5 mm on any variant.
+Main configuration `abc`: P1 fails on all seven variants; P2 passes on `noise_s0` and `later_start_a` only;
+P3 passes on `noise_s0` only; P4 passes on all seven (-2 to -7 mm). Not successful, not replicated.
+
+- A: no effect. B: removes the `back_3` loss but turns `side_1` a quarter on `identity`, `noise_s1`,
+  `noise_s2`, `loop` (post hoc: the height taken from a wrongly turned fit). C: skipped 2 of 897 boxed
+  track-steps on `identity`; its thresholds were badly set and the idea is effectively untested.
+- Checked on round-1 records: the slow-size penalty was **not** the cause of the `back_3` loss; the
+  solver's box cost has two nearly equal footprints for that track.
+- Run time, one run at a time [ID]: 6.1 s per image (round-1 main configuration 6.8 s) against a 0.56 s
+  baseline step recorded under other conditions.
+- P4 misses the `side_1` failure: that object is 3 of 200 official in-view samples [ID].
+
 ### 4.11 Not run
 
 | Iteration | Declared criteria | State to fix before any run |
@@ -642,12 +659,14 @@ size and time priors; gradient-free multi-start search.
 | Confidence gate | hardly acts: off on 23 of 848 steps [ID], 10 and 0 elsewhere; does not protect misleading masks (`back_3`) |
 | Exploration modes | no effect; the widening branch fired on only 6, 3 and 2 steps of mature tracks, so that half is barely tested |
 | Time priors and search without a mask (`box_opt`) | slightly harmful over all objects (0.095 -> 0.104 m), mostly `back_3` and yaw of `row_5`, `row_2` |
-| Slow-size penalty | likely keeps `back_3`'s early, too large size; not tested separately |
-| Run time | 6.0 to 11.4 s per image on the mask configurations (unoptimised Python, loaded machine) |
+| Slow-size penalty | thought in round 1 to cause the `back_3` loss; round 2 does not support that (dropping it alone leaves +8.8 cm and costs yaw, [ID]) |
+| Size taken from the box fit (round 2) | removes the `back_3` loss, breaks `side_1`, weakens the yaw gain |
+| Mask step only where unsure (round 2) | with the declared thresholds it almost never skips; no saving |
+| Run time | 6.0 to 11.4 s per image in round 1 (loaded machine); 4.4 to 7.0 s in round 2 |
 
-Next step (not run): a further offline round, newly pre-declared and labelled exploratory. The recorded
-suggestions: keep overlap and projected start, drop exploration, use the solver's own size handling, a
-confidence independent of the own estimate, a better segmenter or better shapes.
+Next step: none for this method. Round 2 was the last round; the recommendation is not to use it in the final
+solver. Ideas it leaves untested: length and width from the box fit with the height fitted, a better
+segmenter or better shapes.
 
 ### 6.8 Projecting the previous estimate into the new view
 
@@ -704,6 +723,9 @@ confidence independent of the own estimate, a better segmenter or better shapes.
 | Nearest-surface distance is better estimated than the centre | it is not | [image](image-feasibility.md) s8 |
 | `it060` improves `row_5` and leaves others | only on average; `side_3`, `row_6` worse; `row_5` flips 11 -> 20 | [it060](it060-results.md) s7 |
 | Mask-overlap fitting meets its thresholds; exploration matters | no configuration passes; exploration shows no effect | [mask fit](mask-overlap-fit.md) s2, s4 |
+| The slow-size penalty is what loses `back_3` | not supported: the box cost has two nearly equal footprints | [round 2](mask-overlap-round2.md) s1.1, s5 |
+| Taking the size from the box fit is a safe fix | `side_1` turned on four of seven variants | [round 2](mask-overlap-round2.md) s6 |
+| Running the mask step only where unsure cuts run time | with the declared thresholds nearly every box was unsure | [round 2](mask-overlap-round2.md) s7 |
 
 ## 8. Limitations of the evidence
 
@@ -800,7 +822,8 @@ pip install -r experiments/image_feasibility/requirements.txt
 ```
 
 The image-feasibility command list is in [image feasibility](image-feasibility.md) s12, the `it060` extra
-metrics in [it060](it060-results.md) s10, and the mask fit in [mask fit](mask-overlap-fit.md) s12. Several
+metrics in [it060](it060-results.md) s10, and the mask fit in [mask fit](mask-overlap-fit.md) s12 and
+[round 2](mask-overlap-round2.md) s11. Several
 of these scripts write into `experiments/results/`; run them in a scratch worktree so committed results
 are not overwritten. The viewer: `python viewer/server.py --inputs experiments/runs/<name>/sessions
 --outputs experiments/runs/<name>/viewer`.
