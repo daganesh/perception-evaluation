@@ -48,8 +48,10 @@ Full description, thresholds, criteria and results: `docs/rt-mode.md`.
   on the same machine: `compare.py <it> --parent experiments/runs/<default>/summary.json`.
 - The runner refuses to re-run a recorded iteration and a dirty tree. To regenerate a run folder, move
   `experiments/results/<name>.json` aside, run with `--allow-dirty`, then `git checkout` the file.
-- Result so far (`it070`): half the residual evaluations, means within tolerance, one per-object
-  criterion failed; verdict inconclusive. The mode is not the default.
-- `rt.freeze_size` (`it071`, rejected, off): a refine fit that keeps `l, w, h`. A start may be
-  `(kind, p0, free_indices)`; `StaticTrack.fit` then fits only those parameters. `rt` keys missing
-  from a settings file take the value in `solver/settings.json` (`settings.rt_of`).
+- State: `--rt` = path selection + batched Jacobian + cheap refine fits + short fan phase
+  (`it070`, `it072`-`it074`): mean step 90 ms on this machine (default 409 ms), means within budget;
+  `identity` is at 119 ms and p95 about 240 ms, so not hard real-time. Rejected: `freeze_size`
+  (`it071`), `explore_innovation_boxes = 2` (`it075`, a guardrail regression).
+- A start may be `(kind, p0, options)` with `free`, `tol`, `max_nfev`; `StaticTrack.fit` passes them
+  to `static._solve`. `rt` keys an older definition lacks take `settings.RT_ADDED_LATER` (neutral).
+- Step time is now driven by projection calls and array size (`ncalls` in the trace), not by `nres`.
