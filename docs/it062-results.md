@@ -182,6 +182,37 @@ none of them.
 Full tables: `experiments/results/it062_obs_occlusion_person_cap_1m.compare.md`,
 `it062a_probe_occlusion_no_person.compare.md`, `it062_rerun_it060_obs_predicted_occlusion.compare.md`.
 
+### 3.1 Per criterion: improved, harmed, unchanged (for the relaxed acceptance rule)
+
+The owner has since relaxed the acceptance rule: a variant may be accepted when one criterion improves
+and the others are not significantly harmed, and accepted variants become opt-in options, off by
+default, so that combinations can be tested. What "significantly" means is being defined by another
+session and is **not** applied here; the pre-declared criteria above stand as written. This table only
+states, per criterion, which way each arm moved against the re-run `it001` (11 variants, one machine).
+
+| quantity (criterion) | A: it060 | N: no person occluder | C: 1 m cap |
+|---|---|---|---|
+| wrong-yaw share, mean (OA1, OR1) | improved, 0.183 -> 0.176 | **improved, 0.183 -> 0.150** | improved, 0.183 -> 0.176 |
+| all-images position, mean (OA2) | improved, -5.5 mm | improved, -3.2 mm | improved, -5.8 mm |
+| official in-view position, mean (OA3, OR2) | improved, -4.6 mm | improved, -2.3 mm | improved, -4.9 mm |
+| wrong-yaw share per noise seed (OA4) | **harmed** on `s1` +0.048, `s2` +0.027, `s5` +0.094; improved on `s0`, `s3`, `s4` | unchanged within 0.003 on `s1` to `s5`; improved on `s0` (-0.100) | as A |
+| any object on any variant (OA5) | **harmed**: 10 cases over the limits (`side_3` 5, `row_6` 3, `back_2` 1, `row_3` 1) | none over the limits | **harmed**: the same 10 |
+| position per noise seed (not a criterion) | all images: better on 5 of 6, `s1` +1.3 mm | **harmed** on `s2`, `s3`, `s4` by 3 to 6 mm; improved on `s0`, `s1`, `s5` | all images: better on 5 of 6, `s1` +1.3 mm |
+| yaw flips, sum (not a criterion) | improved, 142 -> 121 | harmed, 142 -> 147 | improved, 142 -> 123 |
+| static false positives, all images, sum (guardrail) | **harmed**, 14 -> 18 | **harmed**, 14 -> 17 | **harmed**, 14 -> 18 |
+| static duplicates, all images, sum (guardrail) | improved in sum, 7 -> 4; +1 on `later_start_a` | the same | the same |
+| official duplicates, sum (guardrail) | **harmed**, 0 -> 2 | **harmed**, 0 -> 1 | **harmed**, 0 -> 2 |
+| missed objects, id switches, person metrics (guardrails) | unchanged | unchanged | unchanged |
+| median step time (recorded only) | +555 ms | +197 ms | +578 ms |
+
+**As options.** The person rule is its own switch, off by default: strategy
+`predicted_occlusion_person_cap` with the one parameter `person_max_radius_m` (0 = no person occluder,
+1.0 = the owner's cap, a large value = it060). It cannot be independent of predicted occlusion, because
+without predicted silhouettes there is nothing for the rule to act on; it is independent of every other
+seam. Read as two options: "predicted occlusion from static tracks" is arm N, and "the person as an
+occluder on top of it" is the step from N to A or C, which improves position by about 2.5 mm and yaw
+flips, and harms `side_3`, `row_6` and three noise seeds in yaw.
+
 ## 4. Pre-declared readings
 
 | id | statement | numbers (wrong-yaw images, sum of 11) | holds |
