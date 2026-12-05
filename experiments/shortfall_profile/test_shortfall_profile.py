@@ -20,6 +20,7 @@ import analyse  # noqa: E402
 import build_variants as bv  # noqa: E402
 import fit_cost  # noqa: E402
 import measure  # noqa: E402
+import truth_check  # noqa: E402
 from worldmodel import settings as settings_mod  # noqa: E402
 from worldmodel.geometry import Camera, ring_of  # noqa: E402
 from worldmodel.static import StaticTrack  # noqa: E402
@@ -209,6 +210,14 @@ class Truth(unittest.TestCase):
         self.assertAlmostEqual(t['drum'], 0.05)
         self.assertAlmostEqual(t['box_shaped'], 0.01)
         self.assertEqual(t['boxes_used'], 4)
+
+
+class TruthCheck(unittest.TestCase):
+    def test_line_recovers_a_share_and_an_offset(self):
+        h = np.linspace(20, 200, 50)
+        fit = truth_check.line(h, 1.5 + 0.06 * h)
+        for key, want in (('ls_share', 0.06), ('ls_offset_px', 1.5), ('theil_sen_share', 0.06), ('theil_sen_offset_px', 1.5)):
+            self.assertAlmostEqual(fit[key], want, places=6)
 
 
 def fake_track(tid, cls, s0, near, far, grid, weight=1000.0, true=()):

@@ -177,3 +177,14 @@ Spearman rank correlation of abs(s_hat - T) with the range ratio over 131 tracks
 | noise_s4 | 107.9 | 87.2 | 68.5 | 51.4 | 36.7 | 24.7 | 14.8 | 6.6 | 1.8 | 0.0 | 1.3 | 5.6 | 12.5 | 21.0 |
 | noise_s5 | 74.7 | 57.2 | 42.0 | 29.0 | 18.3 | 10.0 | 3.9 | 0.6 | 0.0 | 2.1 | 7.1 | 15.1 | 24.6 | 36.9 |
 | no_bottom_bias | 42.2 | 26.0 | 13.1 | 4.3 | 0.0 | 0.3 | 5.1 | 14.5 | 28.1 | 44.9 | 66.0 | 91.1 | 120.5 | 153.9 |
+
+## Post-hoc (not pre-declared): is the true shortfall a share of the height, or a share plus pixels?
+
+`python experiments/shortfall_profile/truth_check.py experiments/runs/it001_baseline_dev11 --variants identity no_bottom_bias noise_s1 speed_1p5`
+
+| variant | boxes | median gap / height | same, lower half of heights | upper half | median height px | least squares: share, offset px | Theil-Sen: share, offset px |
+|---|---|---|---|---|---|---|---|
+| identity | 493 | 0.069 | 0.068 | 0.070 | 48 | 0.067, -0.11 | 0.060, +0.34 |
+| no_bottom_bias | 479 | 0.012 | 0.009 | 0.013 | 48 | 0.019, -0.52 | 0.016, -0.19 |
+| noise_s1 | 390 | 0.080 | 0.087 | 0.072 | 48 | 0.068, +0.08 | 0.058, +0.82 |
+| speed_1p5 | 339 | 0.074 | 0.077 | 0.072 | 47 | 0.057, +0.54 | 0.054, +0.80 |
