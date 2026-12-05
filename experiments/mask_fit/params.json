@@ -1,0 +1,75 @@
+{
+ "comment": "Pre-declared before any measurement. Definitions: docs/mask-overlap-fit.md section 1.",
+ "seed": 20261205,
+ "run": "it000_baseline_refactor",
+ "image_sampling": 1,
+ "box_classes": ["pallet", "container", "case"],
+ "segmentation": {
+  "roi_side_rel": 0.08, "roi_top_rel": 0.08, "roi_bottom_rel": 0.12, "roi_px": 3,
+  "context_rel": 0.5, "context_px": 24,
+  "window_rel": 0.5, "window_px": 24,
+  "iterations": 5
+ },
+ "projected_seed": {
+  "core_erode_rel": 0.3, "core_erode_min_px": 2,
+  "band_dilate_rel": 0.2, "band_dilate_px": 2,
+  "min_core_px": 20,
+  "poor_min_visible_px": 100,
+  "poor_min_boxiou": 0.5
+ },
+ "occluders": {"dilate_px": 2, "person_diameter_m": 0.5, "person_height_m": 1.75},
+ "confidence": {
+  "iou_zero": 0.3, "iou_one": 0.8,
+  "px_zero": 100, "px_one": 3000,
+  "border_px": 3, "border_factor": 0.5,
+  "min_view": 0.05
+ },
+ "views": {"max": 8, "yaw_m_per_rad": 1.0, "distance_floor_m": 0.1},
+ "mask_term": {"kappa": 4.0, "n_eff_max": 40, "gate_zero": 0.1, "gate_one": 0.4},
+ "priors_in_time": {"size_sigma_m": 0.05, "height_sigma_m": 0.08},
+ "exploration": {
+  "history": 5, "history_min": 3,
+  "weak_ratio": 0.7, "strong_ratio": 1.3, "strong_margin": 0.1, "disagree_iou_drop": 0.1,
+  "young_boxes": 6,
+  "modes": {
+   "narrow": {"pos_sigma_m": 0.07, "yaw_sigma_deg": 15, "restart_pos_m": 0.05, "restart_yaw_deg": 5, "restart_size_m": 0.02, "quarter_start": false},
+   "normal": {"pos_sigma_m": 0.2, "yaw_sigma_deg": 45, "restart_pos_m": 0.2, "restart_yaw_deg": 20, "restart_size_m": 0.05, "quarter_start": true},
+   "wide": {"pos_sigma_m": 0.7, "yaw_sigma_deg": 180, "restart_pos_m": 0.5, "restart_yaw_deg": 60, "restart_size_m": 0.1, "quarter_start": true}
+  }
+ },
+ "optimiser": {
+  "method": "Nelder-Mead", "restarts": 6, "max_evals_per_start": 120, "polish_evals": 150,
+  "simplex_pos_m": 0.1, "simplex_yaw_deg": 8, "simplex_size_m": 0.05,
+  "polish_scale": 0.3,
+  "min_boxes": 3,
+  "size_lo": [0.2, 0.2, 0.1], "size_hi": [2.5, 2.5, 2.5]
+ },
+ "configs": {
+  "box_opt": {"mask": false, "box": true, "init": "box", "explore": false, "variants": ["identity"]},
+  "comb_boxinit": {"mask": true, "box": true, "init": "box", "explore": true, "variants": ["identity"]},
+  "comb_proj": {"mask": true, "box": true, "init": "projected", "explore": true, "variants": ["identity", "noise_s0", "later_start_a"], "main": true},
+  "comb_proj_noexplore": {"mask": true, "box": true, "init": "projected", "explore": false, "variants": ["identity"]},
+  "pure_proj": {"mask": true, "box": false, "init": "projected", "explore": true, "variants": ["identity"]}
+ },
+ "evaluation": {
+  "problem_objects": ["row_5", "row_2", "row_6", "side_3", "side_1", "back_2"],
+  "bands": [
+   {"name": "near", "max_m": 4.0, "tolerance_deg": 10},
+   {"name": "mid", "max_m": 8.0, "tolerance_deg": 20},
+   {"name": "far", "max_m": null, "tolerance_deg": 45}
+  ],
+  "gate_m": 1.0,
+  "wrong_yaw_deg": 45,
+  "wrong_pos_m": 0.25,
+  "criteria": {
+   "P1_pooled_position_gain_m": 0.02,
+   "P2_near_share_max_drop": 0.0,
+   "P2_wrong_yaw_max_increase": 0,
+   "P3_object_max_position_increase_m": 0.05,
+   "P3_object_max_wrong_yaw_increase": 10,
+   "near_thin_below_object_images": 50,
+   "near_thin_below_boxed_images": 30
+  },
+  "recovery_horizon_views": 10
+ }
+}
