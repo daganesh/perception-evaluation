@@ -347,3 +347,27 @@ run gives the same picture (105 boxes, medians 1.5-2.0 px).
 * Limits: the walk is along one row or column at a single vertex per side, and the 25-level threshold
   marks the start of the transition, so it slightly favours small distances. Pallets carry loads that
   may stick out (negative quartiles on the pallet top and right).
+
+## 4. Post hoc: do corner cuts break GrabCut? (simulated cuts)
+
+### 4.1 Pre-declaration (before the check was run)
+
+Asked after the replay (`docs/box-refine-replay.md` 2.3): the worst replay object, drum `row_1`, is always
+cut by the bottom-left image corner. A rule that keeps the detection edge there would be tuned on one
+object and scored on the same images, so first test whether the failure is general. Parameters:
+`experiments/box_refine/cut_check_params.json`; script `experiments/box_refine/cut_check.py`.
+
+* **Mechanism tested.** GrabCut learns background colours from a band around the region of interest
+  (`context_rel` 0.5). At an image corner that band exists on two sides only.
+* **Simulation.** Each of the 83 clean snapshot boxes is cut at each of the four corners, removing 15% or
+  30% of its width and height: the image is cropped, the detection box clipped to the crop, and GrabCut and
+  the refinement run unchanged. Scored: the two edges away from the corner, against the true silhouette
+  clipped to the crop, next to the same boxes and edges uncut.
+* **Rule.** The failure is general if, at the 30% cut, GrabCut's gross-error share on those edges
+  (|error| > max(4 px, 15% of the extent)) is at least 5 percentage points above the uncut share.
+* **Only if it is general:** a protection threshold T (a two-sided edge of a border-cut box that moves more
+  than T x the box extent keeps the detection edge) is chosen on the simulated cuts alone, from
+  0.05-0.30, and then tested on the real cut boxes (snapshot boxes with a cut edge, and `row_1` on its
+  9 replay frames).
+* **Disclosed before running.** I had already scored `row_1` frame by frame against its (static) truth.
+  The real cut boxes are therefore not blind; the threshold is chosen without them.
