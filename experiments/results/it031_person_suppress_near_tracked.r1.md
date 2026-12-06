@@ -4,6 +4,8 @@
 
 **Verdict under the revised rules R1 (2026-12-05, post hoc): inconclusive.** Details in the section "Revised rules" below.
 
+**Under rule R2 (2026-12-06, post hoc): not accepted as a flag: no significant gain; not a candidate for promotion to default.**
+
 - Hypothesis: The false person boxes lie near the real, tracked person; a person box left unmatched within `near_m` of a person matched in the same image is a second box on that person, not a new one.
 - Expected effect: Extra-person images near 0 with no delay for a lone new person.
 - Code: 6ec17c1cbe89; inputs: dev; held out, not run: reversed, later_start_b
@@ -28,6 +30,34 @@
 ## Guardrail regressions (detection, memory, ids), pre-registered: no tolerance
 
 None.
+
+## Rule R2 (2026-12-06): accepted as a flag, promoted to default
+
+**Level 1, opt-in flag: not accepted as a flag: no significant gain.**
+**Level 2, default: not a candidate for promotion** (the owner decides; the default settings stay the baseline's until then).
+
+**Post hoc.** R2 was written on 2026-12-06, after this run and with its results known.
+
+Against `it001_baseline_dev11`, differences per variant. Run time does not count (not a real-time run).
+
+| primary metric (better) | mean | better / worse / equal | sign p | 95% interval of the mean | significant |
+|---|---|---|---|---|---|
+| off_pos_mean (lower) | +0 | 0 / 0 / 11 | 1.000 | +0 .. +0 | no |
+| af_pos_mean (lower) | +0 | 0 / 0 / 11 | 1.000 | +0 .. +0 | no |
+| af_yaw45_share (lower) | +0 | 0 / 0 / 11 | 1.000 | +0 .. +0 | no |
+| af_person_images_extra (lower) | +0 | 0 / 0 / 11 | 1.000 | +0 .. +0 | no |
+
+Significant gains: none.
+
+Significant harms: none.
+
+| promotion checklist | met |
+|---|---|
+| accepted as a flag | **no** |
+| no primary metric worse on the mean | yes |
+| no object worse on its mean beyond the limits | yes |
+| the gain does not rest on one object | yes |
+| run time judged (real-time run) | **no** |
 
 ## Revised rules R1 (2026-12-05): paired statistics and tolerances
 

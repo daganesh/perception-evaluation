@@ -2930,6 +2930,225 @@
   ]
  },
  "verdict_r1": "inconclusive",
+ "flag": {
+  "revision": "R2",
+  "date": "2026-12-06",
+  "post_hoc": true,
+  "real_time": false,
+  "verdict": "not accepted as a flag: significant harm",
+  "reference": "it001_baseline_dev11",
+  "primary": {
+   "off_pos_mean": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     -0.006500000000000006,
+     0.00040000000000001146,
+     -0.009300000000000003,
+     0.009499999999999995,
+     -0.01469999999999999,
+     -0.014899999999999997,
+     -0.010699999999999987,
+     -0.012400000000000022,
+     -0.01630000000000001,
+     -0.013999999999999999,
+     0.0025000000000000022
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": -0.007854545454545454,
+    "median": -0.010699999999999987,
+    "sign": {
+     "gains": 8,
+     "losses": 3,
+     "ties": 0,
+     "p": 0.2265625
+    },
+    "interval": [
+     -0.012227727272727269,
+     -0.0028272727272727325
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_pos_mean": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0.0031999999999999945,
+     0.012799999999999992,
+     0.001899999999999999,
+     0.017399999999999985,
+     0.007000000000000006,
+     -0.008000000000000007,
+     0.00010000000000000286,
+     9.999999999998899e-05,
+     -0.02789999999999998,
+     -0.010999999999999996,
+     0.009699999999999986
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.00048181818181817923,
+    "median": 0.001899999999999999,
+    "sign": {
+     "gains": 3,
+     "losses": 8,
+     "ties": 0,
+     "p": 0.2265625
+    },
+    "interval": [
+     -0.006909772727272719,
+     0.0070184090909090795
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_yaw45_share": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0.03399999999999999,
+     0.017100000000000004,
+     0.0343,
+     0.003599999999999992,
+     0.09340000000000001,
+     0.031200000000000006,
+     -0.003700000000000009,
+     -0.014900000000000024,
+     -0.1542,
+     -0.011200000000000015,
+     0.009600000000000011
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.0035636363636363595,
+    "median": 0.009600000000000011,
+    "sign": {
+     "gains": 4,
+     "losses": 7,
+     "ties": 0,
+     "p": 0.548828125
+    },
+    "interval": [
+     -0.03382727272727273,
+     0.03332795454545453
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_person_images_extra": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.0,
+    "median": 0.0,
+    "sign": {
+     "gains": 0,
+     "losses": 0,
+     "ties": 11,
+     "p": 1.0
+    },
+    "interval": [
+     0.0,
+     0.0
+    ],
+    "gain": false,
+    "harm": false
+   }
+  },
+  "timing": {},
+  "gains": [],
+  "harms": [
+   "guardrail off_spurious (systematic): mean +0.6364, median +1; better on 0, worse on 7, equal on 4 of 11 (sign test p = 0.016); 95% interval of the mean +0.3636 .. +0.9091",
+   "guardrail af_static_spurious (systematic): mean +1.364, median +1; better on 0, worse on 7, equal on 4 of 11 (sign test p = 0.016); 95% interval of the mean +0.6364 .. +2.182",
+   "guardrail off_mem_pos_mean (systematic): mean +0.02417, median +0.0316; better on 1, worse on 10, equal on 0 of 11 (sign test p = 0.012); 95% interval of the mean +0.005227 .. +0.03937",
+   "guardrail af_id_switches (one variant beyond tolerance: noise_s0 noise_s3 noise_s5): mean +0.5455, median +0; better on 0, worse on 3, equal on 8 of 11 (sign test p = 0.250); 95% interval of the mean +0 .. +1.091",
+   "object side_3 yaw_over_45deg: mean +19.64, median +24; better on 1, worse on 10, equal on 0 of 11 (sign test p = 0.012); 95% interval of the mean +1.27 .. +34.55",
+   "object row_1 pos_mean: mean +0.1739, median +0.2212; better on 1, worse on 10, equal on 0 of 11 (sign test p = 0.012); 95% interval of the mean +0.117 .. +0.2267"
+  ],
+  "objects_worse_on_mean": [
+   "side_3 yaw_over_45deg +19.6 (limit 10)",
+   "row_1 pos_mean +0.174 (limit 0.05)"
+  ],
+  "rests_on": [],
+  "promotion": {
+   "candidate": false,
+   "checklist": {
+    "accepted as a flag": false,
+    "no primary metric worse on the mean": false,
+    "no object worse on its mean beyond the limits": false,
+    "the gain does not rest on one object": true,
+    "run time judged (real-time run)": false
+   },
+   "failed": [
+    "accepted as a flag",
+    "no primary metric worse on the mean",
+    "no object worse on its mean beyond the limits",
+    "run time judged (real-time run)"
+   ]
+  }
+ },
+ "verdict_flag": "not accepted as a flag: significant harm",
+ "promotion_candidate": false,
  "baseline": "it001_baseline_dev11",
  "verdict": "inconclusive",
  "definition_changed_since_run": true,

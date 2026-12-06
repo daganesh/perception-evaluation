@@ -4,6 +4,8 @@
 
 **Verdict under the revised rules R1 (2026-12-05, post hoc): meets rejection criteria.** Details in the section "Revised rules" below.
 
+**Under rule R2 (2026-12-06, post hoc): not accepted as a flag: significant harm; not a candidate for promotion to default.**
+
 - Hypothesis: The second person is two false person boxes 0.2 s apart (traced, docs/variants.md section 8); reporting a new person only after three boxes within `window_s` removes it at the cost of reporting a real new person about one image later.
 - Expected effect: Extra-person images from 53 (sum over variants) to near 0; person missing images +1 on variants that start with the person in view.
 - Code: b3451582e6b9; inputs: dev; held out, not run: reversed, later_start_b
@@ -51,6 +53,35 @@
 | baseline | noise_s4 | af_person_images_missing | 2 | 4 |  |
 | baseline | noise_s5 | af_person_images_missing | 1 | 2 |  |
 | baseline | no_bottom_bias | af_person_images_missing | 0 | 2 |  |
+
+## Rule R2 (2026-12-06): accepted as a flag, promoted to default
+
+**Level 1, opt-in flag: not accepted as a flag: significant harm.**
+**Level 2, default: not a candidate for promotion** (the owner decides; the default settings stay the baseline's until then).
+
+**Post hoc.** R2 was written on 2026-12-06, after this run and with its results known.
+
+Against `it001_baseline_dev11`, differences per variant. Run time does not count (not a real-time run).
+
+| primary metric (better) | mean | better / worse / equal | sign p | 95% interval of the mean | significant |
+|---|---|---|---|---|---|
+| off_pos_mean (lower) | +0 | 0 / 0 / 11 | 1.000 | +0 .. +0 | no |
+| af_pos_mean (lower) | +0 | 0 / 0 / 11 | 1.000 | +0 .. +0 | no |
+| af_yaw45_share (lower) | +0 | 0 / 0 / 11 | 1.000 | +0 .. +0 | no |
+| af_person_images_extra (lower) | -5.455 | 7 / 0 / 4 | 0.016 | -8.545 .. -2.636 | gain |
+
+Significant gains: af_person_images_extra.
+
+Significant harms: 
+- guardrail af_person_images_missing (systematic): mean +2, median +2; better on 0, worse on 11, equal on 0 of 11 (sign test p = 0.001); 95% interval of the mean +1.727 .. +2.273
+
+| promotion checklist | met |
+|---|---|
+| accepted as a flag | **no** |
+| no primary metric worse on the mean | yes |
+| no object worse on its mean beyond the limits | yes |
+| the gain does not rest on one object | yes |
+| run time judged (real-time run) | **no** |
 
 ## Revised rules R1 (2026-12-05): paired statistics and tolerances
 

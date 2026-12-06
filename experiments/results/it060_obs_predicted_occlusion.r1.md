@@ -4,6 +4,8 @@
 
 **Verdict under the revised rules R1 (2026-12-05, post hoc): meets revised acceptance criteria, no guardrail breach.** Details in the section "Revised rules" below.
 
+**Under rule R2 (2026-12-06, post hoc): accepted as a flag; not a candidate for promotion to default.**
+
 - Hypothesis: A hidden edge that is only made one-sided leaves the fit free to turn or narrow the footprint behind the occluder (row_5 behind a drum). Predicting the occluder silhouette from the world model itself and comparing the box edge with the predicted VISIBLE box keeps that edge informative. Offline (identity, docs/image-feasibility.md): on every fifth image the cheaper candidate was right on 20/30 bad-set object-images against 5/30 for the current cost and wrong on 13/187 good ones against 14/187; row_5 position 0.214 -> 0.137 m. It did not meet the pre-declared selector thresholds.
 - Expected effect: row_5 wrong-yaw images and position error down; row_2, side_1, side_2 unchanged (no predicted occluder moves their edges offline); run time up (offline, unoptimised Python: seconds per fit with many occluded boxes).
 - Code: 248dbde0bb1b; inputs: dev; held out, not run: reversed, later_start_b
@@ -46,6 +48,38 @@
 | baseline | later_start_a | af_static_dup | 1 | 2 |  |
 | baseline | noise_s5 | off_dup | 0 | 1 |  |
 | baseline | noise_s5 | af_static_fp | 0 | 1 |  |
+
+## Rule R2 (2026-12-06): accepted as a flag, promoted to default
+
+**Level 1, opt-in flag: accepted as a flag.**
+**Level 2, default: not a candidate for promotion** (the owner decides; the default settings stay the baseline's until then).
+
+**Post hoc.** R2 was written on 2026-12-06, after this run and with its results known.
+
+Against `it001_baseline_dev11`, differences per variant. Run time does not count (not a real-time run).
+
+| primary metric (better) | mean | better / worse / equal | sign p | 95% interval of the mean | significant |
+|---|---|---|---|---|---|
+| off_pos_mean (lower) | -0.003936 | 9 / 2 / 0 | 0.065 | -0.007445 .. -0.001218 | no |
+| af_pos_mean (lower) | -0.004918 | 10 / 1 / 0 | 0.012 | -0.008282 .. -0.002273 | gain |
+| af_yaw45_share (lower) | -0.01856 | 7 / 3 / 1 | 0.344 | -0.04866 .. +0.01073 | no |
+| af_person_images_extra (lower) | +0 | 0 / 0 / 11 | 1.000 | +0 .. +0 | no |
+
+Significant gains: af_pos_mean.
+
+Significant harms: none.
+
+| promotion checklist | met |
+|---|---|
+| accepted as a flag | yes |
+| no primary metric worse on the mean | yes |
+| no object worse on its mean beyond the limits | **no** |
+| the gain does not rest on one object | **no** |
+| run time judged (real-time run) | **no** |
+
+Gain rests on one object: yaw_over_45deg: row_5; pos_mean: row_5.
+
+Objects worse on their mean beyond the limits: side_3 yaw_over_45deg +10.6 (limit 10).
 
 ## Revised rules R1 (2026-12-05): paired statistics and tolerances
 

@@ -4,6 +4,8 @@
 
 **Verdict under the revised rules R1 (2026-12-05, post hoc): inconclusive.** Details in the section "Revised rules" below.
 
+**Under rule R2 (2026-12-06, post hoc): not accepted as a flag: significant harm; not a candidate for promotion to default.**
+
 - Hypothesis: Boxes cut by the image border (slivers) and very small boxes (far objects) carry the largest errors relative to what the fit assumes, yet weigh as much as clean views; down-weighting them lowers position error (row_6 far, row_1 sliver start) and its p95.
 - Expected effect: Position mean and p95 down by about 1 cm; largest on speed_1p5 and noise variants (fewer views each).
 - Code: bdd0a239b327; inputs: dev; held out, not run: reversed, later_start_b
@@ -84,6 +86,42 @@
 | baseline | no_bottom_bias | off_dup | 0 | 1 |  |
 | baseline | no_bottom_bias | af_static_dup | 1 | 4 |  |
 | baseline | no_bottom_bias | off_mem_pos_mean | 0.086 | 0.116 |  |
+
+## Rule R2 (2026-12-06): accepted as a flag, promoted to default
+
+**Level 1, opt-in flag: not accepted as a flag: significant harm.**
+**Level 2, default: not a candidate for promotion** (the owner decides; the default settings stay the baseline's until then).
+
+**Post hoc.** R2 was written on 2026-12-06, after this run and with its results known.
+
+Against `it001_baseline_dev11`, differences per variant. Run time does not count (not a real-time run).
+
+| primary metric (better) | mean | better / worse / equal | sign p | 95% interval of the mean | significant |
+|---|---|---|---|---|---|
+| off_pos_mean (lower) | -0.007855 | 8 / 3 / 0 | 0.227 | -0.01223 .. -0.002827 | no |
+| af_pos_mean (lower) | +0.0004818 | 3 / 8 / 0 | 0.227 | -0.00691 .. +0.007018 | no |
+| af_yaw45_share (lower) | +0.003564 | 4 / 7 / 0 | 0.549 | -0.03383 .. +0.03333 | no |
+| af_person_images_extra (lower) | +0 | 0 / 0 / 11 | 1.000 | +0 .. +0 | no |
+
+Significant gains: none.
+
+Significant harms: 
+- guardrail off_spurious (systematic): mean +0.6364, median +1; better on 0, worse on 7, equal on 4 of 11 (sign test p = 0.016); 95% interval of the mean +0.3636 .. +0.9091
+- guardrail af_static_spurious (systematic): mean +1.364, median +1; better on 0, worse on 7, equal on 4 of 11 (sign test p = 0.016); 95% interval of the mean +0.6364 .. +2.182
+- guardrail off_mem_pos_mean (systematic): mean +0.02417, median +0.0316; better on 1, worse on 10, equal on 0 of 11 (sign test p = 0.012); 95% interval of the mean +0.005227 .. +0.03937
+- guardrail af_id_switches (one variant beyond tolerance: noise_s0 noise_s3 noise_s5): mean +0.5455, median +0; better on 0, worse on 3, equal on 8 of 11 (sign test p = 0.250); 95% interval of the mean +0 .. +1.091
+- object side_3 yaw_over_45deg: mean +19.64, median +24; better on 1, worse on 10, equal on 0 of 11 (sign test p = 0.012); 95% interval of the mean +1.27 .. +34.55
+- object row_1 pos_mean: mean +0.1739, median +0.2212; better on 1, worse on 10, equal on 0 of 11 (sign test p = 0.012); 95% interval of the mean +0.117 .. +0.2267
+
+| promotion checklist | met |
+|---|---|
+| accepted as a flag | **no** |
+| no primary metric worse on the mean | **no** |
+| no object worse on its mean beyond the limits | **no** |
+| the gain does not rest on one object | yes |
+| run time judged (real-time run) | **no** |
+
+Objects worse on their mean beyond the limits: side_3 yaw_over_45deg +19.6 (limit 10); row_1 pos_mean +0.174 (limit 0.05).
 
 ## Revised rules R1 (2026-12-05): paired statistics and tolerances
 

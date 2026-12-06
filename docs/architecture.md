@@ -154,6 +154,9 @@ experiments/
   paired.py                paired statistics: sign test, bootstrap interval, per variant and per object-variant
   revised_rules.py         rules revision R1 (plan section 5.2): criteria re-read, guardrail tolerances, real-time check
   records.py               helpers on recorded results
+  flags.py                 rule R2 (plan section 5.3): accepted as a flag, candidate for promotion to default
+  combine.py               a combination of flags: vs baseline, vs each flag, additivity; flag compatibility
+  combinations.json        combinations declared before they are run
   new_iteration.py         draft a definition from a parent
   fit_cost.py              diagnostic: the solver's own fit cost at the right and quarter-turned yaw
   iterations.py            load / validate definitions, settings diff

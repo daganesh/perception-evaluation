@@ -2970,6 +2970,221 @@
   ]
  },
  "verdict_r1": "meets revised acceptance criteria, no guardrail breach",
+ "flag": {
+  "revision": "R2",
+  "date": "2026-12-06",
+  "post_hoc": true,
+  "real_time": false,
+  "verdict": "accepted as a flag",
+  "reference": "it001_baseline_dev11",
+  "primary": {
+   "off_pos_mean": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     -0.003699999999999995,
+     -0.010999999999999996,
+     -0.003899999999999987,
+     -0.001899999999999999,
+     -0.017799999999999996,
+     0.0020999999999999908,
+     0.00040000000000001146,
+     -0.003799999999999998,
+     -0.0010000000000000009,
+     -0.0012000000000000066,
+     -0.0015000000000000013
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": -0.0039363636363636345,
+    "median": -0.001899999999999999,
+    "sign": {
+     "gains": 9,
+     "losses": 2,
+     "ties": 0,
+     "p": 0.0654296875
+    },
+    "interval": [
+     -0.007445454545454543,
+     -0.001218181818181819
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_pos_mean": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     -0.005600000000000008,
+     -0.010300000000000004,
+     -0.003600000000000006,
+     -0.00470000000000001,
+     -0.01859999999999999,
+     0.0011000000000000038,
+     -0.0005000000000000004,
+     -0.0025000000000000022,
+     -0.0015999999999999903,
+     -0.0022999999999999965,
+     -0.005500000000000005
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": -0.004918181818181819,
+    "median": -0.003600000000000006,
+    "sign": {
+     "gains": 10,
+     "losses": 1,
+     "ties": 0,
+     "p": 0.01171875
+    },
+    "interval": [
+     -0.008281818181818182,
+     -0.002272727272727275
+    ],
+    "gain": true,
+    "harm": false
+   },
+   "af_yaw45_share": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     -0.0643,
+     -0.0484,
+     0.0,
+     0.0262,
+     -0.1104,
+     0.047500000000000014,
+     -0.0067000000000000115,
+     -0.004500000000000004,
+     -0.034399999999999986,
+     0.064,
+     -0.07319999999999999
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": -0.018563636363636362,
+    "median": -0.0067000000000000115,
+    "sign": {
+     "gains": 7,
+     "losses": 3,
+     "ties": 1,
+     "p": 0.34375
+    },
+    "interval": [
+     -0.04866363636363635,
+     0.010727272727272726
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_person_images_extra": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.0,
+    "median": 0.0,
+    "sign": {
+     "gains": 0,
+     "losses": 0,
+     "ties": 11,
+     "p": 1.0
+    },
+    "interval": [
+     0.0,
+     0.0
+    ],
+    "gain": false,
+    "harm": false
+   }
+  },
+  "timing": {},
+  "gains": [
+   "af_pos_mean"
+  ],
+  "harms": [],
+  "objects_worse_on_mean": [
+   "side_3 yaw_over_45deg +10.6 (limit 10)"
+  ],
+  "rests_on": [
+   "yaw_over_45deg: row_5",
+   "pos_mean: row_5"
+  ],
+  "promotion": {
+   "candidate": false,
+   "checklist": {
+    "accepted as a flag": true,
+    "no primary metric worse on the mean": true,
+    "no object worse on its mean beyond the limits": false,
+    "the gain does not rest on one object": false,
+    "run time judged (real-time run)": false
+   },
+   "failed": [
+    "no object worse on its mean beyond the limits",
+    "the gain does not rest on one object",
+    "run time judged (real-time run)"
+   ]
+  }
+ },
+ "verdict_flag": "accepted as a flag",
+ "promotion_candidate": false,
  "baseline": "it001_baseline_dev11",
  "verdict": "meets rejection criteria",
  "definition_changed_since_run": true,

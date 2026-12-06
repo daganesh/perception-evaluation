@@ -2829,6 +2829,213 @@
   "concerns": []
  },
  "verdict_r1": "inconclusive",
+ "flag": {
+  "revision": "R2",
+  "date": "2026-12-06",
+  "post_hoc": true,
+  "real_time": false,
+  "verdict": "not accepted as a flag: no significant gain",
+  "reference": "it001_baseline_dev11",
+  "primary": {
+   "off_pos_mean": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.0,
+    "median": 0.0,
+    "sign": {
+     "gains": 0,
+     "losses": 0,
+     "ties": 11,
+     "p": 1.0
+    },
+    "interval": [
+     0.0,
+     0.0
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_pos_mean": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.0,
+    "median": 0.0,
+    "sign": {
+     "gains": 0,
+     "losses": 0,
+     "ties": 11,
+     "p": 1.0
+    },
+    "interval": [
+     0.0,
+     0.0
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_yaw45_share": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.0,
+    "median": 0.0,
+    "sign": {
+     "gains": 0,
+     "losses": 0,
+     "ties": 11,
+     "p": 1.0
+    },
+    "interval": [
+     0.0,
+     0.0
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_person_images_extra": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.0,
+    "median": 0.0,
+    "sign": {
+     "gains": 0,
+     "losses": 0,
+     "ties": 11,
+     "p": 1.0
+    },
+    "interval": [
+     0.0,
+     0.0
+    ],
+    "gain": false,
+    "harm": false
+   }
+  },
+  "timing": {},
+  "gains": [],
+  "harms": [],
+  "objects_worse_on_mean": [],
+  "rests_on": [],
+  "promotion": {
+   "candidate": false,
+   "checklist": {
+    "accepted as a flag": false,
+    "no primary metric worse on the mean": true,
+    "no object worse on its mean beyond the limits": true,
+    "the gain does not rest on one object": true,
+    "run time judged (real-time run)": false
+   },
+   "failed": [
+    "accepted as a flag",
+    "run time judged (real-time run)"
+   ]
+  }
+ },
+ "verdict_flag": "not accepted as a flag: no significant gain",
+ "promotion_candidate": false,
  "baseline": "it001_baseline_dev11",
  "verdict": "inconclusive",
  "definition_changed_since_run": true,

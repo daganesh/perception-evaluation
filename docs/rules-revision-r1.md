@@ -11,6 +11,10 @@ and `compare.py` still computes them.
 
 ## 0. Summary
 
+**Superseded in part (2026-12-06).** The owner's rule R2 separates "accepted as a flag" from "promoted to
+default" and judges every variant on the same primary metrics: see [flags and combinations](flags-and-combinations.md).
+The R1 verdicts below are still computed. The `<name>.r1.md` files now carry all three readings.
+
 | Iteration | Pre-registered verdict (decision) | R1 verdict (post hoc) | What changed the verdict | What still argues against it |
 |---|---|---|---|---|
 | `it020` view-quality sigmas | inconclusive | **inconclusive** | nothing | no consistent gain; `row_1` 17 cm and `side_3` 20 wrong-yaw images systematically worse; three guardrails systematically worse, id switches on three seeds |

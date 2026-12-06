@@ -2880,6 +2880,214 @@
   ]
  },
  "verdict_r1": "inconclusive",
+ "flag": {
+  "revision": "R2",
+  "date": "2026-12-06",
+  "post_hoc": true,
+  "real_time": false,
+  "verdict": "not accepted as a flag: no significant gain",
+  "reference": "it001_baseline_dev11",
+  "primary": {
+   "off_pos_mean": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0.004599999999999993,
+     0.014200000000000004,
+     -0.006099999999999994,
+     0.011400000000000007,
+     0.016000000000000014,
+     0.023300000000000015,
+     0.03,
+     0.0010999999999999899,
+     0.009299999999999975,
+     0.02729999999999999,
+     -0.030800000000000022
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.009118181818181815,
+    "median": 0.011400000000000007,
+    "sign": {
+     "gains": 2,
+     "losses": 9,
+     "ties": 0,
+     "p": 0.0654296875
+    },
+    "interval": [
+     -0.0011365909090909191,
+     0.017963636363636362
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_pos_mean": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0.0015000000000000013,
+     0.008800000000000002,
+     -0.010400000000000006,
+     0.010499999999999995,
+     0.014499999999999999,
+     0.019199999999999995,
+     0.025399999999999992,
+     0.0022000000000000075,
+     0.0068000000000000005,
+     0.0233,
+     -0.0262
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.006872727272727272,
+    "median": 0.008800000000000002,
+    "sign": {
+     "gains": 2,
+     "losses": 9,
+     "ties": 0,
+     "p": 0.0654296875
+    },
+    "interval": [
+     -0.002027499999999998,
+     0.01477272727272727
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_yaw45_share": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0.004400000000000001,
+     0.0022999999999999965,
+     0.0010999999999999899,
+     0.0262,
+     0.003700000000000009,
+     0.005900000000000016,
+     -0.0022000000000000075,
+     -0.005200000000000038,
+     -0.005300000000000027,
+     0.004499999999999976,
+     -0.008899999999999991
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.0024090909090909024,
+    "median": 0.0022999999999999965,
+    "sign": {
+     "gains": 4,
+     "losses": 7,
+     "ties": 0,
+     "p": 0.548828125
+    },
+    "interval": [
+     -0.0021090909090909177,
+     0.008072727272727266
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_person_images_extra": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.0,
+    "median": 0.0,
+    "sign": {
+     "gains": 0,
+     "losses": 0,
+     "ties": 11,
+     "p": 1.0
+    },
+    "interval": [
+     0.0,
+     0.0
+    ],
+    "gain": false,
+    "harm": false
+   }
+  },
+  "timing": {},
+  "gains": [],
+  "harms": [],
+  "objects_worse_on_mean": [],
+  "rests_on": [],
+  "promotion": {
+   "candidate": false,
+   "checklist": {
+    "accepted as a flag": false,
+    "no primary metric worse on the mean": false,
+    "no object worse on its mean beyond the limits": true,
+    "the gain does not rest on one object": true,
+    "run time judged (real-time run)": false
+   },
+   "failed": [
+    "accepted as a flag",
+    "no primary metric worse on the mean",
+    "run time judged (real-time run)"
+   ]
+  }
+ },
+ "verdict_flag": "not accepted as a flag: no significant gain",
+ "promotion_candidate": false,
  "baseline": "it001_baseline_dev11",
  "verdict": "meets rejection criteria",
  "definition_changed_since_run": true,
