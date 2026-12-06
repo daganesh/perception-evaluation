@@ -20,6 +20,8 @@ output contract) before changing anything.
 | [knowledge/evaluation-scoring.md](knowledge/evaluation-scoring.md) | What the scorer measures, its outputs, how to read them |
 | [knowledge/real-time-mode.md](knowledge/real-time-mode.md) | `--rt`: per-track path selection, its settings, how its work and time are measured |
 | [knowledge/assignment-rules.md](knowledge/assignment-rules.md) | Hard constraints: causality, no ground truth at runtime, Git history |
+| [knowledge/image-box-refinement.md](knowledge/image-box-refinement.md) | Offline box refinement from the image (GrabCut, SAM 2.1, face corners): files, commands, results |
+| [knowledge/shortfall-profile.md](knowledge/shortfall-profile.md) | Offline profile of the fit cost over the bottom-edge shortfall: tooling, commands, result |
 | [knowledge/code-review.md](knowledge/code-review.md) | Known defects from the code review (F1-F8), facts before changing the fit or tracker, review commands |
 
 ## Skills

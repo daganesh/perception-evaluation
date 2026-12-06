@@ -1,0 +1,24 @@
+{
+ "comment": "Pre-declared before any replay run. Definitions: docs/box-refine-replay.md section 1.",
+ "variants": "the 11 development variants of benchmark/variants.json (held-out ones are neither built nor run)",
+ "mode": "every image: each static detection refined from its own image, independently; no keyframes, no propagation",
+ "refinement": "experiments/box_refine/refine.py refine_box with params.json, unchanged (same fallbacks; person boxes of the same image)",
+ "arms": {
+  "raw": {"refine": {}, "shrink": [0.0, 0.0, 0.0, 0.055], "role": "reference (solver/settings.json, it001 settings)"},
+  "gc_box": {"refine": {"pallet": "grabcut", "container": "grabcut", "case": "grabcut"}, "shrink": [0.0, 0.0, 0.0, 0.055], "role": "box-shaped only, settings unchanged"},
+  "gc_all": {"refine": {"pallet": "grabcut", "container": "grabcut", "case": "grabcut", "drum": "grabcut"}, "shrink": [0.0, 0.0, 0.0, 0.055], "role": "all static classes, settings unchanged"},
+  "gc_all_inset": {"refine": {"pallet": "grabcut", "container": "grabcut", "case": "grabcut", "drum": "grabcut"}, "shrink": [0.030, 0.034, 0.039, 0.050], "role": "primary: per-edge inset = GrabCut median inset on the 83 clean snapshot boxes (experiments/results/box_refine.json); tuned on session_a"},
+  "sam_all_inset": {"refine": {"pallet": "sam", "container": "sam", "case": "sam", "drum": "sam"}, "shrink": [0.028, 0.007, 0.046, 0.064], "role": "secondary, identity only (CPU time)", "variants": ["identity"]}
+ },
+ "primary_metric": "off_pos_mean",
+ "rule": {
+  "position_gain_m": 0.010,
+  "position_min_variants": 8,
+  "identity_max_worse_m": 0.005,
+  "yaw45_share_max_worse": 0.02,
+  "recall_max_worse": 0.01
+ },
+ "reported": ["off_pos_mean", "off_pos_median", "off_pos_p95", "off_within_10cm", "off_within_25cm",
+              "off_pos_mean_pallet", "off_pos_mean_container", "off_pos_mean_case", "off_pos_mean_drum",
+              "off_yaw_mean", "off_yaw_coverage", "af_yaw45_share", "af_pos_mean", "off_recall", "off_fp", "off_dup"]
+}
