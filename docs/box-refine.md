@@ -279,9 +279,9 @@ with all prompts, on CPU in float32. The MPS GPU was not used.
 The refined boxes are much less noisy than the detections, at the cost of a different but still
 systematic inset (about 2-3 px, about 3-6% per edge, against the prism). For the solver that would mean
 replacing the bottom-only shortfall model by a per-edge one. The upper bound of perfect edges is
-known (`c02_ceiling_true_edges`: 0.136 -> 0.060 m). The consumer step is an offline replay feeding
-GrabCut-refined boxes (cheap: 19 ms) into the solver's box fit with a per-edge inset, measured
-against `it001`. SAM is slightly better on tops but about 50 times slower on CPU. The single-view
+known (`c02_ceiling_true_edges`: 0.136 -> 0.060 m). The consumer step, an offline replay feeding
+GrabCut-refined boxes into the unchanged solver on every image, is in `docs/box-refine-replay.md`:
+position mean 0.141 -> 0.128 m over the 11 development variants, median 0.105 -> 0.067 m. SAM is slightly better on tops but about 50 times slower on CPU. The single-view
 footprint axis could seed yaw hypotheses, but the long side has to come from more than one view.
 
 **Future improvement: fix the ground truth for image work.** The `size_m` prisms are about 2 px (3-4%)
