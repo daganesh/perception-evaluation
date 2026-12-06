@@ -1,0 +1,242 @@
+{
+  "name": "it080_box_refine_grabcut",
+  "status": "ready",
+  "created": "2026-12-06",
+  "parent": "it001_baseline_dev11",
+  "hypothesis": "Static detection boxes refined from their own image with GrabCut fit the objects better than the detector's boxes (docs/box-refine.md: better on every edge of every class on the 83 clean snapshot boxes, spread about 3x smaller; still better on cut boxes, section 4). With unchanged solver settings the static fit then places objects better. An offline replay on the 11 dev variants (docs/box-refine-replay.md, arm gc_all) measured 0.141 -> 0.127 m official position mean, better on 11 of 11.",
+  "change": "New optional settings section box_refine (absent or enabled false = boxes as given). Enabled: every pallet, container, case and drum box is replaced, before the world model's step, by its GrabCut refinement on the image of the same instant (solver/worldmodel/box_refine.py: the experiment's method and constants ported unchanged; boxes of one image in 4 threads, same result). Everything else is it001's; shrink unchanged.",
+  "expected_effect": "The replay's gc_all arm exactly (the refined boxes are identical to the replay's on identity, noise_s0 and speed_1p5, 2512 boxes): off_pos_mean mean 0.127 m (it001 0.141), median 0.069, within 10 cm 0.604; p95 worse (0.385 -> 0.410); af_yaw45_share mean about -0.026; recall about -0.001. Losses on row_1 (solver side, docs/box-refine.md 4.2) and row_6. Step time up by about 120-150 ms per image (GrabCut; large near boxes dominate).",
+  "interfaces": [],
+  "inputs": {
+    "set": "dev"
+  },
+  "solver": "solver/solve.py",
+  "settings": {
+    "params": {
+      "px_sigma": 1.0,
+      "rel_sigma": 0.05,
+      "shrink": [
+        0.0,
+        0.0,
+        0.0,
+        0.055
+      ],
+      "f_scale": 2.0,
+      "yaw_sigma": 0.6,
+      "multistart_hits": 6,
+      "flip_every": 2,
+      "switch_margin": 1.0,
+      "snap_start": true,
+      "max_obs": 300,
+      "occ_margin_px": 2.0,
+      "occ_margin_rel": 0.06,
+      "occ_frac": 0.8,
+      "occ_frac_side": 0.6,
+      "gate": 0.25,
+      "gate_young": 0.12,
+      "young_hits": 10,
+      "confirm_hits": 3,
+      "tentative_ttl": 6,
+      "report_hits": 2,
+      "report_conf": 0.8,
+      "dup_iou": 0.5,
+      "merge_dist": 0.5,
+      "person_acc": 0.5,
+      "person_shoulder": 1.4,
+      "person_cut_sigma": 1.5,
+      "person_coast": 0.5,
+      "person_chi2": 16.0,
+      "person_slack": 0.3,
+      "person_gate": 1.0,
+      "person_fresh": 1.0,
+      "person_return_hits": 3,
+      "person_return_s": 0.6,
+      "person_confirm": 4,
+      "person_merge": 1.0
+    },
+    "priors": {
+      "pallet": {
+        "l": [
+          1.08,
+          0.2
+        ],
+        "w": [
+          1.08,
+          0.2
+        ],
+        "h": [
+          0.8,
+          0.35
+        ]
+      },
+      "container": {
+        "l": [
+          1.2,
+          0.05
+        ],
+        "w": [
+          1.0,
+          0.05
+        ],
+        "h": [
+          0.77,
+          0.2
+        ]
+      },
+      "case": {
+        "l": [
+          0.7,
+          0.12
+        ],
+        "w": [
+          0.43,
+          0.05
+        ],
+        "h": [
+          0.31,
+          0.08
+        ]
+      },
+      "drum": {
+        "l": [
+          0.6,
+          0.07
+        ],
+        "w": [
+          0.6,
+          0.07
+        ],
+        "h": [
+          0.9,
+          0.15
+        ]
+      }
+    },
+    "algorithms": {
+      "observation_model": {
+        "name": "baseline",
+        "params": {}
+      },
+      "static_association": {
+        "name": "baseline",
+        "params": {}
+      },
+      "start_generation": {
+        "name": "baseline",
+        "params": {}
+      },
+      "yaw_selection": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_measurement": {
+        "name": "baseline",
+        "params": {}
+      },
+      "person_tracks": {
+        "name": "baseline",
+        "params": {}
+      },
+      "reporting": {
+        "name": "baseline",
+        "params": {}
+      }
+    },
+    "box_refine": {
+      "enabled": true,
+      "classes": [
+        "pallet",
+        "container",
+        "case",
+        "drum"
+      ],
+      "roi_side_rel": 0.08,
+      "roi_top_rel": 0.08,
+      "roi_bottom_rel": 0.12,
+      "roi_px": 3,
+      "context_rel": 0.5,
+      "context_px": 12,
+      "iterations": 5,
+      "min_area_share_of_box": 0.25,
+      "border_px": 1,
+      "person_box_margin_px": 2,
+      "workers": 4
+    }
+  },
+  "acceptance": [
+    {
+      "id": "GA1",
+      "text": "Official position mean falls by at least 1 cm on the mean over the 11 dev variants.",
+      "metric": "off_pos_mean",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "max_delta": -0.01
+    },
+    {
+      "id": "GA2",
+      "text": "Official position mean not worse on at least 8 of the 11 dev variants.",
+      "metric": "off_pos_mean",
+      "variants": "dev",
+      "aggregate": "each",
+      "against": "parent",
+      "max_delta": 0.0,
+      "min_count": 8
+    },
+    {
+      "id": "GA3",
+      "text": "Official position mean on identity not worse by more than 5 mm.",
+      "metric": "off_pos_mean",
+      "variants": [
+        "identity"
+      ],
+      "aggregate": "each",
+      "against": "parent",
+      "max_delta": 0.005
+    },
+    {
+      "id": "GA4",
+      "text": "Wrong-yaw share (all images, over 45 deg) not worse by more than 0.02 on the mean over the 11 dev variants.",
+      "metric": "af_yaw45_share",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "max_delta": 0.02
+    },
+    {
+      "id": "GA5",
+      "text": "Official recall not worse by more than 0.01 on the mean over the 11 dev variants.",
+      "metric": "off_recall",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "min_delta": -0.01
+    }
+  ],
+  "rejection": [
+    {
+      "id": "GR1",
+      "text": "Official position mean worse by more than 5 mm on the mean over the 11 dev variants.",
+      "metric": "off_pos_mean",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "min_delta": 0.005
+    },
+    {
+      "id": "GR2",
+      "text": "Wrong-yaw share worse by more than 0.02 on the mean over the 11 dev variants.",
+      "metric": "af_yaw45_share",
+      "variants": "dev",
+      "aggregate": "mean",
+      "against": "parent",
+      "min_delta": 0.02
+    }
+  ],
+  "depends_on": [
+    "it001_baseline_dev11"
+  ],
+  "decision_gate": "One run on the 11 dev variants. GA1-GA5 are the replay's pre-declared rule (docs/box-refine-replay.md section 1), restated as criteria. The owner asked (2026-12-06) for this to become the default behind a switch; if it is accepted, solver/settings.json keeps box_refine enabled, and --no-box-refine (or enabled false) restores it001. Run time is recorded, not a criterion.",
+  "overfitting_risk": "Low in the method, real in the evidence. The GrabCut constants were fixed before any measurement (docs/box-refine.md section 1) and no inset or threshold is tuned (the tuned gc_all_inset arm is not what ships). But the method was developed on session_a's snapshot images, and the 11 variants are one scene: they are not independent evidence. No second recording exists to confirm it.",
+  "notes": "Branch from main at cd3e79c; the experiment itself lives on branch experiment/box-refine (PR #22). The tail gets worse (p95), so the mean gain is smaller than the median gain."
+}
