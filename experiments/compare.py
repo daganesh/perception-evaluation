@@ -11,7 +11,9 @@ The parent defaults to the iteration's own, the baseline to it000_baseline_refac
 if the iteration has variants that it000 did not run. A ceiling variant (``<base>__<oracle>``) is
 compared with its base variant.
 
-Two verdicts are computed and shown side by side: the pre-registered one (criteria and
+Three readings are computed and shown side by side: the flag-level rule R2 (flags.py:
+accepted as an opt-in flag; candidate for promotion to default; plan section 5.3), and two
+verdicts on the definition's own criteria: the pre-registered one (criteria and
 zero-tolerance guardrails exactly as before) and the one under the revised rules R1
 (revised_rules.py: paired statistics per variant and per object-variant, guardrail
 tolerances, run-time criteria only for real-time runs; plan section 5.2).
@@ -34,6 +36,7 @@ import iterations  # noqa: E402
 from metrics import GUARDRAILS, METRICS, aggregate, worse  # noqa: E402
 from records import fmt, pair, select_variants  # noqa: E402
 import revised_rules  # noqa: E402
+import flags  # noqa: E402
 
 BASELINE = 'it000_baseline_refactor'
 BASELINE_DEV11 = 'it001_baseline_dev11'    # the same settings on all 11 dev variants
@@ -245,9 +248,12 @@ def compare(this: dict, parent: dict | None, baseline: dict | None, rt: str = 'a
                'meets acceptance criteria, no guardrail regression' if accept and not blocking else
                'acceptance met but guardrail regression' if accept else 'inconclusive')
     r1 = revised_rules.judge(definition, this, refs, crit, rt)
+    flag = flags.judge(this, baseline or parent, r1['real_time'], exceptions)
     return {
         'iteration': this['iteration'], 'parent': parent and parent['iteration'],
         'r1': r1, 'verdict_r1': r1['verdict'],
+        'flag': flag, 'verdict_flag': flag['verdict'],
+        'promotion_candidate': bool(flag['promotion'] and flag['promotion']['candidate']),
         'baseline': baseline and baseline['iteration'], 'verdict': verdict,
         'definition_changed_since_run': bool(definition) and iterations.sha256_of(this['iteration']) != this.get('definition_sha256'),
         'criteria': crit, 'regressions': regressions,
@@ -264,6 +270,9 @@ def markdown(this: dict, parent: dict | None, baseline: dict | None, c: dict, de
     post = ', post hoc' if c['r1']['post_hoc'] else ''
     L.append(f'**Verdict under the revised rules {c["r1"]["revision"]} ({c["r1"]["date"]}{post}): {c["verdict_r1"]}.** '
              'Details in the section "Revised rules" below.\n')
+    post = ', post hoc' if c['flag']['post_hoc'] else ''
+    L.append(f'**Under rule {c["flag"]["revision"]} ({c["flag"]["date"]}{post}): {c["verdict_flag"]}; '
+             f'{"a candidate" if c["promotion_candidate"] else "not a candidate"} for promotion to default.**\n')
     L.append(f'- Hypothesis: {this["hypothesis"]}')
     L.append(f'- Expected effect: {this["expected_effect"]}')
     g = this['git']
@@ -296,6 +305,7 @@ def markdown(this: dict, parent: dict | None, baseline: dict | None, c: dict, de
     else:
         L.append('None.')
     L.append('')
+    L += flags.markdown(c['flag'])
     L += revised_rules.markdown(c['r1'], c['verdict'])
     L.append('## Headline per variant: this (delta vs parent / vs baseline)\n')
     pp, pb = pair(this, parent), pair(this, baseline)
