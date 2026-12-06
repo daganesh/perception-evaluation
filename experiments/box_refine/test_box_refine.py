@@ -21,6 +21,7 @@ import refine  # noqa: E402
 import truth as T  # noqa: E402
 import edge_check  # noqa: E402
 import replay  # noqa: E402
+import cut_check  # noqa: E402
 
 W, H = 640, 360
 
@@ -230,6 +231,32 @@ class Verdict(unittest.TestCase):
     def test_small_gain_is_neither(self):
         r = self.rows([-1.0] * 10, [-0.8] * 10)
         self.assertEqual(analyse.compare(r, 'm', 'det', 3)['verdict'], 'neither')
+
+
+class CutCheck(unittest.TestCase):
+    def test_crop_rect_removes_the_fraction_at_the_corner(self):
+        det = [100, 50, 199, 149]
+        self.assertEqual(cut_check.crop_rect(det, 'bottom_left', 0.3, W, H), (130, 0, W - 1, 119))
+        self.assertEqual(cut_check.crop_rect(det, 'top_right', 0.15, W, H), (0, 65, 184, H - 1))
+
+    def test_refine_cut_keeps_far_edges_on_a_clean_synthetic_object(self):
+        rng = np.random.default_rng(0)
+        img = (90 + rng.integers(0, 12, (H, W, 3))).astype(np.uint8)
+        img[100:201, 200:321] = (30, 60, 200)
+        det = [197, 97, 323, 203]
+        rect = cut_check.crop_rect(det, 'bottom_left', 0.3, W, H)
+        est, dclip = cut_check.refine_cut(img, det, [], rect)
+        self.assertEqual(dclip[0], rect[0])            # clipped detection edge at the crop border
+        self.assertEqual(est[0], dclip[0])             # border edge falls back to the detection
+        self.assertLessEqual(abs(est[1] - 100), 1)     # kept edges found on the object
+        self.assertLessEqual(abs(est[2] - 320), 1)
+        tb = cut_check.truth_in_crop(np.array([[200, 100], [320, 100], [320, 200], [200, 200]]), rect)
+        self.assertEqual(tb, [float(rect[0]), 100.0, 320.0, float(rect[3])])
+
+    def test_protect_only_large_moves_of_kept_edges(self):
+        det, est = [0, 100, 99, 199], [0, 130, 103, 199]
+        self.assertEqual(cut_check.protect(est, det, (1, 2), 0.2), [0, 100, 103, 199])
+        self.assertEqual(cut_check.protect(est, det, (1, 2), 0.35), est)
 
 
 if __name__ == '__main__':
