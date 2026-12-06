@@ -19,7 +19,7 @@ output contract) before changing anything.
 | [knowledge/person-tracking.md](knowledge/person-tracking.md) | Baseline person Kalman filter, out-of-view uncertainty |
 | [knowledge/evaluation-scoring.md](knowledge/evaluation-scoring.md) | What the scorer measures, its outputs, how to read them |
 | [knowledge/assignment-rules.md](knowledge/assignment-rules.md) | Hard constraints: causality, no ground truth at runtime, Git history |
-| [knowledge/acceptance-rules.md](knowledge/acceptance-rules.md) | How an experiment iteration is judged: `compare.py`, pre-registered and revised (R1) verdicts, paired statistics |
+| [knowledge/acceptance-rules.md](knowledge/acceptance-rules.md) | How an experiment iteration is judged: `compare.py`, pre-registered, R1 and flag-level (R2) verdicts, paired statistics, combinations |
 | [knowledge/code-review.md](knowledge/code-review.md) | Known defects from the code review (F1-F8), facts before changing the fit or tracker, review commands |
 
 ## Skills
