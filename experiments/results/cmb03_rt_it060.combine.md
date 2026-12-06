@@ -8,9 +8,9 @@ The variants re-use one scene; every table below is one more set of comparisons 
 
 | run | verdict | significant gains | promotion candidate |
 |---|---|---|---|
-| lx076_rt_released | not accepted as a flag: no significant gain | - | no |
+| lx076_rt_released | accepted as a flag | time_step_p50_ms, time_step_p95_ms | no |
 | lx060_predicted_occlusion | accepted as a flag | af_pos_mean | no |
-| cmb03_rt_it060 (combination) | not accepted as a flag: significant harm | - | no |
+| cmb03_rt_it060 (combination) | not accepted as a flag: significant harm | time_step_p50_ms | no |
 
 ## The combination against each flag alone (combination - flag)
 

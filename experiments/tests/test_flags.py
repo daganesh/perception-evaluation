@@ -127,8 +127,9 @@ class FlagRule(unittest.TestCase):
     def test_recorded_combinations(self):
         base = compare.load('lx001_baseline_x86')
         want = {'cmb01_it030_it060': ('accepted as a flag', ['af_pos_mean', 'af_person_images_extra']),
-                'cmb02_rt_it030': ('accepted as a flag', ['af_person_images_extra']),
-                'cmb03_rt_it060': ('not accepted as a flag: significant harm', [])}
+                'cmb02_rt_it030': ('accepted as a flag', ['af_person_images_extra', 'time_step_p50_ms', 'time_step_p95_ms']),
+                'cmb03_rt_it060': ('not accepted as a flag: significant harm', ['time_step_p50_ms']),
+                'lx076_rt_released': ('accepted as a flag', ['time_step_p50_ms', 'time_step_p95_ms'])}   # speed is a gain
         for name, (verdict, gains) in want.items():
             with self.subTest(combination=name):
                 this = compare.load(name)

@@ -64,7 +64,9 @@ def judge(this: dict, ref: dict | None, rt: bool, exceptions: set = frozenset())
                 'verdict': 'not judged (no reference)', 'gains': [], 'harms': [], 'promotion': None}
     primary = metric_summaries(this, ref, PRIMARY)
     timing = metric_summaries(this, ref, TIME) if rt else {}
-    gains = [m for m, s in primary.items() if s['gain']]
+    # amendment 2026-12-06 (owner, after the first real-time runs were read): in a real-time run a
+    # significantly lower step time is a gain like any primary metric
+    gains = [m for m, s in {**primary, **timing}.items() if s['gain']]
     harms = [f'{m}: {r1.describe(s)}' for m, s in {**primary, **timing}.items() if s['harm']]
     rails = r1.guardrails(this, ref, 'reference', set(exceptions))
     for g in rails:
@@ -124,6 +126,9 @@ def markdown(f: dict) -> list[str]:
                  f'{f"{iv[0]:+.4g} .. {iv[1]:+.4g}" if iv else "-"} | {"gain" if s["gain"] else "harm" if s["harm"] else "no"} |')
     L.append('')
     L.append('Significant gains: ' + (', '.join(f['gains']) or 'none') + '.')
+    if any(g in TIME for g in f['gains']):
+        L.append('\nStep time counts as a gain by the amendment of 2026-12-06, made after the first real-time '
+                 'runs had been read: for runs before it this is a post hoc reading.')
     L.append('\nSignificant harms: ' + ('none.' if not f['harms'] else ''))
     L += [f'- {h}' for h in f['harms']]
     if f.get('excepted'):

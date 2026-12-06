@@ -1,10 +1,10 @@
-# lx076_rt_released vs parent lx001_baseline_x86 and baseline it001_baseline_dev11
+# lx076_rt_released vs parent lx001_baseline_x86 and baseline lx001_baseline_x86
 
 **Verdict (pre-registered criteria and guardrails): meets acceptance criteria, no guardrail regression.** The owner decides.
 
 **Verdict under the revised rules R1 (2026-12-05): meets revised acceptance criteria, no guardrail breach.** Details in the section "Revised rules" below.
 
-**Under rule R2 (2026-12-06): not accepted as a flag: no significant gain; not a candidate for promotion to default.**
+**Under rule R2 (2026-12-06): accepted as a flag; not a candidate for promotion to default.**
 
 - Hypothesis: The released real-time settings on this machine.
 - Expected effect: As it076.
@@ -23,27 +23,29 @@ None.
 
 ## Rule R2 (2026-12-06): accepted as a flag, promoted to default
 
-**Level 1, opt-in flag: not accepted as a flag: no significant gain.**
+**Level 1, opt-in flag: accepted as a flag.**
 **Level 2, default: not a candidate for promotion** (the owner decides; the default settings stay the baseline's until then).
 
-Against `it001_baseline_dev11`, differences per variant. Run time counts (real-time run).
+Against `lx001_baseline_x86`, differences per variant. Run time counts (real-time run).
 
 | primary metric (better) | mean | better / worse / equal | sign p | 95% interval of the mean | significant |
 |---|---|---|---|---|---|
-| off_pos_mean (lower) | -0.0001818 | 5 / 6 / 0 | 1.000 | -0.002127 .. +0.001764 | no |
-| af_pos_mean (lower) | -0.0016 | 7 / 4 / 0 | 0.549 | -0.004046 .. +0.0005364 | no |
-| af_yaw45_share (lower) | -0.009291 | 3 / 5 / 3 | 0.727 | -0.03683 .. +0.007509 | no |
+| off_pos_mean (lower) | -0.0004 | 6 / 5 / 0 | 1.000 | -0.002373 .. +0.001537 | no |
+| af_pos_mean (lower) | -0.001764 | 7 / 4 / 0 | 0.549 | -0.004182 .. +0.0003455 | no |
+| af_yaw45_share (lower) | -0.009864 | 3 / 5 / 3 | 0.727 | -0.03695 .. +0.006227 | no |
 | af_person_images_extra (lower) | +0 | 0 / 0 / 11 | 1.000 | +0 .. +0 | no |
-| time_step_p50_ms (lower) | -407.7 | 11 / 0 / 0 | 0.001 | -471.6 .. -354.2 | gain |
-| time_step_p95_ms (lower) | -693.6 | 11 / 0 / 0 | 0.001 | -825.1 .. -588.3 | gain |
+| time_step_p50_ms (lower) | -442.8 | 11 / 0 / 0 | 0.001 | -502.6 .. -390.6 | gain |
+| time_step_p95_ms (lower) | -715.3 | 11 / 0 / 0 | 0.001 | -814.5 .. -627 | gain |
 
-Significant gains: none.
+Significant gains: time_step_p50_ms, time_step_p95_ms.
+
+Step time counts as a gain by the amendment of 2026-12-06, made after the first real-time runs had been read: for runs before it this is a post hoc reading.
 
 Significant harms: none.
 
 | promotion checklist | met |
 |---|---|
-| accepted as a flag | **no** |
+| accepted as a flag | yes |
 | no primary metric worse on the mean | yes |
 | no object worse on its mean beyond the limits | yes |
 | the gain does not rest on one object | **no** |
@@ -68,7 +70,6 @@ Run-time criteria: applied (real-time run). Differences are iteration - parent p
 | vs | guardrail | tolerance on one variant (floor, seed range) | worst variant | sum over variants | better / worse / equal | sign p | breach |
 |---|---|---|---|---|---|---|---|
 | parent | off_mem_pos_mean | 0.095 (0.010, 0.095) | no_bottom_bias +0.002 | -0.0611 | 10 / 1 / 0 | 0.012 | no |
-| baseline | off_mem_pos_mean | 0.095 (0.010, 0.095) | no_bottom_bias +0.0019 | -0.0614 | 9 / 1 / 1 | 0.021 | no |
 
 "Worst variant" and "sum" are worsenings (positive = worse than the reference).
 
@@ -146,19 +147,19 @@ Pooled over 131 object-variant pairs: mean -0.001631, 95% interval -0.003786 .. 
 
 | variant | off_pos_mean | off_pos_p95 | off_yaw_mean | af_pos_mean | af_yaw45_share | af_yaw_flips | af_wrong_yaw_longest | af_person_images_extra | off_fp | af_static_fp | af_static_missed | af_id_switches | time_official_s |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| identity | 0.113 (+0.000 / +0.000) | 0.326 (-0.004 / -0.004) | 0.231 (-0.008 / -0.008) | 0.091 (-0.001 / -0.001) | 0.110 (-0.007 / -0.007) | 13 (-12 / -12) | 80 (= / =) | 7 (= / =) | 1 (= / =) | 0 (= / =) | 6 (= / =) | 0 (= / =) | 28.630 (-77.790 / -66.610) |
-| loop | 0.099 (+0.002 / +0.002) | 0.318 (+0.002 / +0.002) | 0.228 (-0.023 / -0.024) | 0.072 (+0.001 / +0.001) | 0.111 (-0.003 / -0.003) | 13 (-12 / -12) | 165 (-4 / -4) | 17 (= / =) | 6 (= / =) | 12 (= / =) | 6 (= / =) | 0 (= / =) | 59.340 (-193.420 / -176.100) |
-| speed_1p5 | 0.136 (-0.004 / -0.004) | 0.434 (+0.000 / +0.000) | 0.280 (-0.005 / -0.001) | 0.117 (-0.003 / -0.003) | 0.128 (+0.003 / +0.003) | 9 (= / =) | 99 (= / =) | 8 (= / =) | 2 (= / =) | 1 (= / =) | 7 (= / =) | 0 (= / =) | 18.000 (-49.310 / -36.620) |
-| later_start_a | 0.116 (+0.004 / +0.005) | 0.289 (+0.001 / +0.001) | 0.328 (+0.036 / +0.048) | 0.117 (+0.002 / +0.003) | 0.210 (+0.023 / +0.027) | 5 (-2 / -2) | 105 (+42 / +42) | 7 (= / =) | 1 (= / =) | 0 (= / =) | 8 (= / =) | 0 (= / =) | 16.860 (-52.670 / -50.460) |
-| noise_s0 | 0.130 (-0.004 / -0.004) | 0.381 (+0.004 / +0.003) | 0.390 (-0.008 / -0.008) | 0.102 (-0.004 / -0.004) | 0.205 (+0.005 / +0.007) | 14 (= / =) | 135 (= / =) | 0 (= / =) | 0 (= / =) | 0 (= / =) | 8 (= / =) | 0 (= / =) | 20.950 (-56.270 / -44.810) |
-| noise_s1 | 0.128 (-0.002 / -0.002) | 0.353 (-0.002 / -0.008) | 0.297 (+0.001 / +0.002) | 0.102 (-0.001 / -0.001) | 0.138 (= / =) | 7 (+2 / +2) | 150 (= / =) | 7 (= / =) | 1 (= / =) | 0 (= / =) | 11 (= / =) | 0 (= / =) | 20.110 (-54.640 / -50.510) |
-| noise_s2 | 0.143 (-0.001 / -0.001) | 0.372 (+0.001 / -0.012) | 0.322 (+0.004 / +0.005) | 0.115 (-0.001 / -0.001) | 0.183 (+0.002 / +0.002) | 10 (= / =) | 150 (= / =) | 0 (= / =) | 0 (= / =) | 1 (= / =) | 12 (= / =) | 0 (= / =) | 17.960 (-55.230 / -52.480) |
-| noise_s3 | 0.142 (-0.006 / -0.006) | 0.378 (+0.010 / +0.013) | 0.435 (-0.011 / -0.012) | 0.125 (-0.004 / -0.004) | 0.359 (= / =) | 10 (= / =) | 149 (= / =) | 0 (= / =) | 0 (= / =) | 0 (= / =) | 14 (= / =) | 1 (= / =) | 19.380 (-54.840 / -46.460) |
-| noise_s4 | 0.179 (+0.002 / +0.002) | 0.564 (= / =) | 0.393 (-0.023 / -0.023) | 0.149 (-0.012 / -0.012) | 0.196 (-0.137 / -0.137) | 10 (-4 / -4) | 150 (= / =) | 7 (= / =) | 1 (= / =) | 0 (= / =) | 15 (= / =) | 1 (= / =) | 19.600 (-52.000 / -46.410) |
-| noise_s5 | 0.141 (+0.005 / +0.005) | 0.322 (-0.005 / -0.005) | 0.298 (+0.005 / +0.007) | 0.128 (+0.004 / +0.004) | 0.138 (+0.006 / +0.006) | 12 (-2 / -2) | 150 (= / =) | 0 (= / =) | 0 (= / =) | 0 (= / =) | 12 (= / =) | 0 (= / =) | 18.460 (-50.700 / -49.390) |
-| no_bottom_bias | 0.223 (-0.000 / +0.000) | 0.490 (+0.005 / +0.005) | 0.325 (+0.015 / +0.013) | 0.187 (+0.000 / +0.000) | 0.125 (= / =) | 9 (= / =) | 121 (= / =) | 7 (= / =) | 1 (= / =) | 0 (= / =) | 6 (= / =) | 0 (= / =) | 21.540 (-83.320 / -88.920) |
+| identity | 0.113 (+0.000 / +0.000) | 0.326 (-0.004 / -0.004) | 0.231 (-0.008 / -0.008) | 0.091 (-0.001 / -0.001) | 0.110 (-0.007 / -0.007) | 13 (-12 / -12) | 80 (= / =) | 7 (= / =) | 1 (= / =) | 0 (= / =) | 6 (= / =) | 0 (= / =) | 28.630 (-77.790 / -77.790) |
+| loop | 0.099 (+0.002 / +0.002) | 0.318 (+0.002 / +0.002) | 0.228 (-0.023 / -0.023) | 0.072 (+0.001 / +0.001) | 0.111 (-0.003 / -0.003) | 13 (-12 / -12) | 165 (-4 / -4) | 17 (= / =) | 6 (= / =) | 12 (= / =) | 6 (= / =) | 0 (= / =) | 59.340 (-193.420 / -193.420) |
+| speed_1p5 | 0.136 (-0.004 / -0.004) | 0.434 (+0.000 / +0.000) | 0.280 (-0.005 / -0.005) | 0.117 (-0.003 / -0.003) | 0.128 (+0.003 / +0.003) | 9 (= / =) | 99 (= / =) | 8 (= / =) | 2 (= / =) | 1 (= / =) | 7 (= / =) | 0 (= / =) | 18.000 (-49.310 / -49.310) |
+| later_start_a | 0.116 (+0.004 / +0.004) | 0.289 (+0.001 / +0.001) | 0.328 (+0.036 / +0.036) | 0.117 (+0.002 / +0.002) | 0.210 (+0.023 / +0.023) | 5 (-2 / -2) | 105 (+42 / +42) | 7 (= / =) | 1 (= / =) | 0 (= / =) | 8 (= / =) | 0 (= / =) | 16.860 (-52.670 / -52.670) |
+| noise_s0 | 0.130 (-0.004 / -0.004) | 0.381 (+0.004 / +0.004) | 0.390 (-0.008 / -0.008) | 0.102 (-0.004 / -0.004) | 0.205 (+0.005 / +0.005) | 14 (= / =) | 135 (= / =) | 0 (= / =) | 0 (= / =) | 0 (= / =) | 8 (= / =) | 0 (= / =) | 20.950 (-56.270 / -56.270) |
+| noise_s1 | 0.128 (-0.002 / -0.002) | 0.353 (-0.002 / -0.002) | 0.297 (+0.001 / +0.001) | 0.102 (-0.001 / -0.001) | 0.138 (= / =) | 7 (+2 / +2) | 150 (= / =) | 7 (= / =) | 1 (= / =) | 0 (= / =) | 11 (= / =) | 0 (= / =) | 20.110 (-54.640 / -54.640) |
+| noise_s2 | 0.143 (-0.001 / -0.001) | 0.372 (+0.001 / +0.001) | 0.322 (+0.004 / +0.004) | 0.115 (-0.001 / -0.001) | 0.183 (+0.002 / +0.002) | 10 (= / =) | 150 (= / =) | 0 (= / =) | 0 (= / =) | 1 (= / =) | 12 (= / =) | 0 (= / =) | 17.960 (-55.230 / -55.230) |
+| noise_s3 | 0.142 (-0.006 / -0.006) | 0.378 (+0.010 / +0.010) | 0.435 (-0.011 / -0.011) | 0.125 (-0.004 / -0.004) | 0.359 (= / =) | 10 (= / =) | 149 (= / =) | 0 (= / =) | 0 (= / =) | 0 (= / =) | 14 (= / =) | 1 (= / =) | 19.380 (-54.840 / -54.840) |
+| noise_s4 | 0.179 (+0.002 / +0.002) | 0.564 (= / =) | 0.393 (-0.023 / -0.023) | 0.149 (-0.012 / -0.012) | 0.196 (-0.137 / -0.137) | 10 (-4 / -4) | 150 (= / =) | 7 (= / =) | 1 (= / =) | 0 (= / =) | 15 (= / =) | 1 (= / =) | 19.600 (-52.000 / -52.000) |
+| noise_s5 | 0.141 (+0.005 / +0.005) | 0.322 (-0.005 / -0.005) | 0.298 (+0.005 / +0.005) | 0.128 (+0.004 / +0.004) | 0.138 (+0.006 / +0.006) | 12 (-2 / -2) | 150 (= / =) | 0 (= / =) | 0 (= / =) | 0 (= / =) | 12 (= / =) | 0 (= / =) | 18.460 (-50.700 / -50.700) |
+| no_bottom_bias | 0.223 (-0.000 / -0.000) | 0.490 (+0.005 / +0.005) | 0.325 (+0.015 / +0.015) | 0.187 (+0.000 / +0.000) | 0.125 (= / =) | 9 (= / =) | 121 (= / =) | 7 (= / =) | 1 (= / =) | 0 (= / =) | 6 (= / =) | 0 (= / =) | 21.540 (-83.320 / -83.320) |
 
-Seed spread of the baseline over its 6 noise seeds (max - min), a rough noise band: off_pos_mean 0.048, off_pos_p95 0.237, off_yaw_mean 0.156, af_pos_mean 0.058, af_yaw45_share 0.228, af_yaw_flips 9, af_wrong_yaw_longest 15, af_person_images_extra 7, off_fp 1, af_static_fp 1, af_static_missed 7, af_id_switches 1, time_official_s 4.860
+Seed spread of the baseline over its 6 noise seeds (max - min), a rough noise band: off_pos_mean 0.047, off_pos_p95 0.237, off_yaw_mean 0.154, af_pos_mean 0.058, af_yaw45_share 0.228, af_yaw_flips 9, af_wrong_yaw_longest 15, af_person_images_extra 7, off_fp 1, af_static_fp 1, af_static_missed 7, af_id_switches 1, time_official_s 8.060
 
 ## Accuracy worse than parent (any amount)
 
@@ -226,16 +227,16 @@ Seed spread of the baseline over its 6 noise seeds (max - min), a rough noise ba
 | loop | row_2 | 32 -> 33 | 4 -> 2 | 0.049 -> 0.050 |
 | loop | row_6 | 16 -> 11 | 12 -> 4 | 0.114 -> 0.135 |
 | loop | side_1 | 1 -> 0 | 2 -> 0 | 0.039 -> 0.038 |
-| speed_1p5 | back_3 | 0 -> 0 | 0 -> 0 | 0.101 -> 0.062 |
-| later_start_a | row_5 | 83 -> 105 | 2 -> 0 | 0.198 -> 0.217 |
+| speed_1p5 | back_3 | 0 -> 0 | 0 -> 0 | 0.102 -> 0.062 |
+| later_start_a | row_5 | 87 -> 105 | 2 -> 0 | 0.199 -> 0.217 |
 | noise_s0 | back_2 | 64 -> 54 | 1 -> 1 | 0.055 -> 0.056 |
 | noise_s0 | back_3 | 0 -> 0 | 0 -> 0 | 0.160 -> 0.101 |
-| noise_s0 | side_3 | 14 -> 28 | 5 -> 5 | 0.064 -> 0.070 |
-| noise_s1 | row_6 | 0 -> 1 | 0 -> 2 | 0.117 -> 0.102 |
+| noise_s0 | side_3 | 16 -> 28 | 5 -> 5 | 0.064 -> 0.070 |
+| noise_s1 | row_6 | 0 -> 1 | 0 -> 2 | 0.118 -> 0.102 |
 | noise_s3 | back_3 | 0 -> 0 | 0 -> 0 | 0.215 -> 0.171 |
 | noise_s4 | back_2 | 84 -> 60 | 2 -> 1 | 0.083 -> 0.096 |
 | noise_s4 | row_2 | 6 -> 11 | 1 -> 1 | 0.046 -> 0.048 |
-| noise_s4 | row_6 | 9 -> 16 | 6 -> 4 | 0.363 -> 0.366 |
+| noise_s4 | row_6 | 9 -> 16 | 6 -> 4 | 0.362 -> 0.366 |
 | noise_s4 | side_1 | 140 -> 0 | 1 -> 0 | 0.202 -> 0.045 |
 | noise_s4 | side_3 | 56 -> 25 | 4 -> 4 | 0.064 -> 0.072 |
 | noise_s5 | row_2 | 5 -> 14 | 4 -> 4 | 0.069 -> 0.100 |
@@ -263,15 +264,15 @@ Real-time run: yes; run-time criteria apply.
 
 | variant | official s | all-frames s | step p50 ms | step p95 ms | step max ms | baseline official s |
 |---|---|---|---|---|---|---|
-| identity | 28.630 | 28.760 | 154.8 | 399.7 | 907.4 | 95.240 |
-| loop | 59.340 | 58.100 | 153.1 | 435.4 | 855.8 | 235.4 |
-| speed_1p5 | 18.000 | 17.340 | 137.4 | 345.1 | 561.3 | 54.620 |
-| later_start_a | 16.860 | 17.520 | 125.8 | 341.6 | 881.0 | 67.320 |
-| noise_s0 | 20.950 | 21.280 | 100.6 | 315.9 | 482.7 | 65.760 |
-| noise_s1 | 20.110 | 19.470 | 85.310 | 321.7 | 553.4 | 70.620 |
-| noise_s2 | 17.960 | 18.190 | 69.590 | 280.9 | 484.7 | 70.440 |
-| noise_s3 | 19.380 | 18.600 | 89.890 | 289.9 | 367.3 | 65.840 |
-| noise_s4 | 19.600 | 18.790 | 90.460 | 255.8 | 421.0 | 66.010 |
-| noise_s5 | 18.460 | 20.170 | 86.520 | 311.9 | 521.1 | 67.850 |
-| no_bottom_bias | 21.540 | 21.270 | 104.3 | 278.3 | 710.5 | 110.5 |
+| identity | 28.630 | 28.760 | 154.8 | 399.7 | 907.4 | 106.4 |
+| loop | 59.340 | 58.100 | 153.1 | 435.4 | 855.8 | 252.8 |
+| speed_1p5 | 18.000 | 17.340 | 137.4 | 345.1 | 561.3 | 67.310 |
+| later_start_a | 16.860 | 17.520 | 125.8 | 341.6 | 881.0 | 69.530 |
+| noise_s0 | 20.950 | 21.280 | 100.6 | 315.9 | 482.7 | 77.220 |
+| noise_s1 | 20.110 | 19.470 | 85.310 | 321.7 | 553.4 | 74.750 |
+| noise_s2 | 17.960 | 18.190 | 69.590 | 280.9 | 484.7 | 73.190 |
+| noise_s3 | 19.380 | 18.600 | 89.890 | 289.9 | 367.3 | 74.220 |
+| noise_s4 | 19.600 | 18.790 | 90.460 | 255.8 | 421.0 | 71.600 |
+| noise_s5 | 18.460 | 20.170 | 86.520 | 311.9 | 521.1 | 69.160 |
+| no_bottom_bias | 21.540 | 21.270 | 104.3 | 278.3 | 710.5 | 104.9 |
 

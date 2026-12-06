@@ -8,9 +8,9 @@ The variants re-use one scene; every table below is one more set of comparisons 
 
 | run | verdict | significant gains | promotion candidate |
 |---|---|---|---|
-| lx076_rt_released | not accepted as a flag: no significant gain | - | no |
+| lx076_rt_released | accepted as a flag | time_step_p50_ms, time_step_p95_ms | no |
 | lx030_person_three_boxes | accepted as a flag | af_person_images_extra | no |
-| cmb02_rt_it030 (combination) | accepted as a flag | af_person_images_extra | no |
+| cmb02_rt_it030 (combination) | accepted as a flag | af_person_images_extra, time_step_p50_ms, time_step_p95_ms | no |
 
 ## The combination against each flag alone (combination - flag)
 

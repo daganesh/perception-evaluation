@@ -153,7 +153,7 @@ are not independent. Limits, enforced by convention and checked by `combine.py` 
 Declared in `experiments/combinations.json` and committed (`5b62bce`) **before** any of them was run.
 What is and is not pre-registered here: rule R2 and the three hypotheses were written before these
 runs; the `it030` exception was not (it was decided after `it030`'s own run), and real-time mode is not
-an accepted flag under R2 (see 5.3) although two combinations use it.
+an accepted flag under R2 as it stood when they were declared (it is under the amendment in 5.3 item 4).
 
 ### 5.1 Same-machine references
 
@@ -219,14 +219,12 @@ Full tables: `experiments/results/cmb0*.combine.md`; each run under all three ru
 3. **A combination cannot be better than its seams allow.** The accepted flags sit on two seams
    (`observation_model`, `reporting`) plus the run mode. The three observation models and their
    person-occluder variants (`it062`, `it062a`, `it063`) are alternatives, not combinable.
-4. **R2 has no way to credit speed.** Step time counts only as a harm. Every real-time stage
-   (`it070`, `it072` to `it074`, `it076`, and `lx076` here) reads "not accepted: no significant gain"
-   although its step p50 is better on 11 of 11 variants with position and yaw not significantly
-   changed. Under the owner's sentence ("one criteria is improved and others not significantly
-   harmed") real-time mode would be accepted if step time were one of the criteria for real-time
-   runs. **Not changed here**: it would be a third rule change after seeing results. With that
-   change, read after the fact: real-time accepted; `cmb02` accepted on two criteria; `cmb03` still
-   not accepted (its p95 is worse than the default's).
+4. **Speed is a gain (owner's amendment, 2026-12-06, made after these runs were read).** As first
+   written, R2 counted step time only as a harm, and every real-time stage read "no significant gain".
+   With the amendment (plan section 5.3), read after the fact: real-time mode is **accepted as a flag**
+   (step p50 and p95 better on 11 of 11, position and yaw not significantly changed); `cmb02` is
+   accepted on three criteria (person, step p50, step p95); `cmb03` is still **not accepted**: its
+   step p50 is a gain, its step p95 a harm.
 
 ### 5.4 The other variants now on main, read under R2 (post hoc; against `lx001`, same machine type)
 

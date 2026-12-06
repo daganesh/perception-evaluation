@@ -327,9 +327,13 @@ but do not block level 1. An exception added after the run (as for `it030`, by t
 is a decision, not a pre-registered pass, and is reported as such. It is given for the opt-in flag; it
 does not carry to promotion.
 
-**Open (not changed here): speed is not a gain under R2.** Step time counts only as a harm in real-time
-runs, so real-time mode itself reads "no significant gain". Whether step time becomes a primary metric
-for real-time runs is the owner's decision, to be taken before the next real-time run.
+**Amendment (owner, 2026-12-06, after the first real-time runs had been read): speed is a gain.** "The
+ultimate goal is for these robots to run in real time; higher fps is better; spare CPU time can go to
+other tasks or save battery." In a real-time run, a significantly lower step time (`time_step_p50_ms`,
+`time_step_p95_ms`, section 5.2's consistent gain) counts as a gain like a primary metric; a
+significantly higher one remains a harm. For the real-time runs made before this line (`it070` to
+`it076`, `lx076`, `cmb02`, `cmb03`) that is a post hoc reading. Outside real-time mode step time still
+does not count either way.
 
 ### Decision gates
 
