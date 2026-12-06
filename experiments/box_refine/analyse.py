@@ -197,6 +197,8 @@ def corner_stats(rows: list, m: str) -> dict:
     out['yaw_usable'] = bool(ys and ys['median_deg'] <= y['usable_median_deg']
                              and ys['wrong_side_share'] <= y['usable_wrong_side_share'])
     out['axis_usable'] = bool(ax and ax['median_deg'] <= y['axis_usable_median_deg'])
+    no6 = [v for v, _, g in yaw if g != 'row_6']
+    out['yaw_without_row_6_post_hoc'] = ysum(no6)
     out['_per_box'] = per_box
     return out
 
@@ -293,6 +295,19 @@ def report(rows: list, counts: dict, records: list) -> tuple:
                                  'Verdict against the detection box, clean boxes pooled')
     md += vt
     js['verdict_pooled'] = verdicts
+    md += ['**Spread (post hoc, not in the pre-declaration)**: interquartile range of the signed error as a share '
+           'of the truth extent, percentage points, clean boxes. A constant bias can be modelled (as the solver\'s '
+           'bottom shortfall is); spread cannot.', '', '| method | ' + ' | '.join(EDGES) + ' |', '|---|' + '---|' * 4]
+    js['iqr_rel_clean_post_hoc'] = {}
+    for m in BOX_METHODS:
+        cells = []
+        for e in range(4):
+            x = np.array([r['err'][m][e] / extent(r['vis'], e) for r in clean if m in r['err']]) * 100
+            q = float(np.subtract(*np.percentile(x, [75, 25]))) if len(x) else None
+            js['iqr_rel_clean_post_hoc'].setdefault(m, []).append(q)
+            cells.append(fmt(q))
+        md.append(f'| {m} | ' + ' | '.join(cells) + ' |')
+    md += ['']
     md += ['## Per class, clean boxes', '']
     js['verdict_class'] = {}
     for c in CLASS_ORDER:
@@ -362,6 +377,9 @@ def report(rows: list, counts: dict, records: list) -> tuple:
                 [(f'axis, {c}', cs['axis_by_class'][c]) for c in PARAMS['box_classes']]:
             if v:
                 md.append(f"| {label} | {v['n']} | {v['median_deg']:.1f} | {v['p90_deg']:.1f} | {pct(v['wrong_side_share'])} |")
+        v = cs['yaw_without_row_6_post_hoc']
+        if v:
+            md.append(f"| yaw without row_6 (post hoc) | {v['n']} | {v['median_deg']:.1f} | {v['p90_deg']:.1f} | {pct(v['wrong_side_share'])} |")
         md += ['', f"Single-view yaw usable by the pre-declared rule: **{'yes' if cs['yaw_usable'] else 'no'}**; "
                f"axis alone: **{'yes' if cs['axis_usable'] else 'no'}**.", '']
         md += ['Yaw by object (two-face views): ' + ', '.join(
@@ -385,11 +403,20 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--cache', default=str(CACHE))
     ap.add_argument('--out', default=str(RESULTS / 'box_refine'))
+    ap.add_argument('--person-diameter', type=float, default=None,
+                    help='POST HOC sensitivity: person occluder diameter in m (pre-declared 1.5)')
     a = ap.parse_args()
+    if a.person_diameter is not None:
+        T.PERSON_DIAMETER = a.person_diameter
     data = json.loads((Path(a.cache) / 'refined.json').read_text())
     inputs = Inputs()
     rows, counts = score_records(data['records'], inputs, T.Truth(inputs))
     md, js = report(rows, counts, data['records'])
+    if a.person_diameter is not None:
+        md.insert(2, f'**POST-HOC SENSITIVITY RUN**: person occluder diameter {a.person_diameter} m instead of the '
+                     'pre-declared 1.5 m (docs/box-refine.md section 1.9).')
+        md.insert(3, '')
+        js['person_diameter_post_hoc'] = a.person_diameter
     Path(a.out + '.md').write_text('\n'.join(md))
     Path(a.out + '.json').write_text(json.dumps(js, indent=1, default=float))
     print('\n'.join(md))
