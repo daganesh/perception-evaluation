@@ -1,0 +1,145 @@
+{
+ "run": "it062_obs_occlusion_person_cap_1m",
+ "params": {
+  "person_diameter_m": 0.5,
+  "person_height_m": 1.75,
+  "arm_span_m": 1.5,
+  "arm_depth_m": 0.15,
+  "arm_thickness_m": 0.2,
+  "arm_min_speed_mps": 0.2
+ },
+ "variants": {
+  "identity": {
+   "images": 72,
+   "box_width_median": 131.5,
+   "column_short_median": 37.26727794268706,
+   "column_short_p90": 55.26119465122001,
+   "arms_short_median": -0.5577745537132728,
+   "arms_short_p90": 11.657156430396096,
+   "arms_abs_median": 8.107376388190687,
+   "arms_within_5px": 0.3680555555555556,
+   "slow": 5
+  },
+  "later_start_a": {
+   "images": 33,
+   "box_width_median": 155.0,
+   "column_short_median": 41.36181264473585,
+   "column_short_p90": 58.9449347172597,
+   "arms_short_median": -6.623399814815755,
+   "arms_short_p90": 14.484779017288858,
+   "arms_abs_median": 12.249579304602278,
+   "arms_within_5px": 0.24242424242424243,
+   "slow": 5
+  },
+  "loop": {
+   "images": 150,
+   "box_width_median": 131.0,
+   "column_short_median": 35.94369633529094,
+   "column_short_p90": 53.935399561390376,
+   "arms_short_median": -1.016886381212771,
+   "arms_short_p90": 11.89925601351128,
+   "arms_abs_median": 8.9451830100475,
+   "arms_within_5px": 0.33,
+   "slow": 8
+  },
+  "no_bottom_bias": {
+   "images": 71,
+   "box_width_median": 131.0,
+   "column_short_median": 34.925044449123746,
+   "column_short_p90": 47.23433503895431,
+   "arms_short_median": -3.7770621459884097,
+   "arms_short_p90": 8.210248519384244,
+   "arms_abs_median": 7.38044732961697,
+   "arms_within_5px": 0.33098591549295775,
+   "slow": 4
+  },
+  "noise_s0": {
+   "images": 56,
+   "box_width_median": 136.5,
+   "column_short_median": 35.97690448560448,
+   "column_short_p90": 59.92030008484091,
+   "arms_short_median": -0.6761556848729526,
+   "arms_short_p90": 18.318450549579584,
+   "arms_abs_median": 10.373760958188086,
+   "arms_within_5px": 0.25892857142857145,
+   "slow": 2
+  },
+  "noise_s1": {
+   "images": 61,
+   "box_width_median": 129.0,
+   "column_short_median": 35.11522303231686,
+   "column_short_p90": 59.747294404319824,
+   "arms_short_median": -0.2508417655686088,
+   "arms_short_p90": 13.99689036904976,
+   "arms_abs_median": 8.689362627986199,
+   "arms_within_5px": 0.3524590163934426,
+   "slow": 2
+  },
+  "noise_s2": {
+   "images": 48,
+   "box_width_median": 135.5,
+   "column_short_median": 36.21894538236697,
+   "column_short_p90": 60.764183683661074,
+   "arms_short_median": -1.3421994833910276,
+   "arms_short_p90": 15.188210737120116,
+   "arms_abs_median": 10.378012223336995,
+   "arms_within_5px": 0.34375,
+   "slow": 4
+  },
+  "noise_s3": {
+   "images": 50,
+   "box_width_median": 135.0,
+   "column_short_median": 37.775728937037044,
+   "column_short_p90": 59.83493432759522,
+   "arms_short_median": -0.8412633867268795,
+   "arms_short_p90": 16.136694888301673,
+   "arms_abs_median": 9.726019115525588,
+   "arms_within_5px": 0.29,
+   "slow": 2
+  },
+  "noise_s4": {
+   "images": 59,
+   "box_width_median": 136.0,
+   "column_short_median": 39.07232251398921,
+   "column_short_p90": 65.96520151622616,
+   "arms_short_median": -1.843844958283114,
+   "arms_short_p90": 13.703847945368567,
+   "arms_abs_median": 11.431004188546723,
+   "arms_within_5px": 0.1864406779661017,
+   "slow": 4
+  },
+  "noise_s5": {
+   "images": 51,
+   "box_width_median": 140.0,
+   "column_short_median": 38.290521157451835,
+   "column_short_p90": 58.23839225527868,
+   "arms_short_median": -1.4378105206374698,
+   "arms_short_p90": 13.771380907001168,
+   "arms_abs_median": 9.770217304379713,
+   "arms_within_5px": 0.29411764705882354,
+   "slow": 1
+  },
+  "speed_1p5": {
+   "images": 46,
+   "box_width_median": 132.0,
+   "column_short_median": 36.63867907611716,
+   "column_short_p90": 60.091196557597485,
+   "arms_short_median": -0.706202732984508,
+   "arms_short_p90": 16.33715042731939,
+   "arms_abs_median": 8.70689556133695,
+   "arms_within_5px": 0.32608695652173914,
+   "slow": 4
+  },
+  "all": {
+   "images": 697,
+   "box_width_median": 134.0,
+   "column_short_median": 36.59847573512964,
+   "column_short_p90": 56.86188207607419,
+   "arms_short_median": -1.5537839928601045,
+   "arms_short_p90": 14.093488589666768,
+   "arms_abs_median": 9.372746479705128,
+   "arms_within_5px": 0.30918220946915353,
+   "slow": 41
+  }
+ }
+}

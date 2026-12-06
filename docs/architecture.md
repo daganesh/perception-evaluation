@@ -33,6 +33,7 @@ solver/worldmodel/
   observation.py  occlusion flags, edge noise, detector shrink; seam observation_model
   occlusion.py    convex silhouettes and the box around a silhouette less its occluders
   static.py       StaticTrack (prism fit by robust least squares); seams start_generation, yaw_selection
+  realtime.py     real-time mode (--rt): per track and image, no refit, refit from the previous estimate, or every start
   person.py       PersonTrack (constant-velocity Kalman filter); seams person_measurement, person_tracks
   world.py        WorldModel.step / snapshot; seams static_association, reporting
   seams.py        the registry: seam names, register(), build()
@@ -77,13 +78,14 @@ this never changes an output here (the trace footer counts `lookups_without_pose
 A seam is a decision that experiments vary. A strategy is a class registered with
 `@register(seam, name)`, built as `Strategy(cfg, params)` where `cfg` is the shared parameter dictionary
 (`settings["params"]`) and `params` its own (`settings["algorithms"][seam]["params"]`). Implemented besides
-`baseline`: `view_quality` and `online_shortfall` (observation_model), `suppress_near_tracked`
+`baseline`: `view_quality`, `online_shortfall`, `predicted_occlusion`, `predicted_occlusion_person_cap` and
+`predicted_occlusion_person_arms` (observation_model), `suppress_near_tracked`
 (person_tracks) and `person_min_boxes` (reporting).
 Unknown strategy names are an error, so a planned iteration cannot run before its strategy exists.
 
 | Seam | Contract | Baseline behaviour | Parameters used | Planned alternatives |
 |---|---|---|---|---|
-| `observation_model` | `flags(box, others) -> [bool]*4` edges that may be hidden (one-sided in the fit); `sigmas(boxes, flags, confidences, cam) -> (N,4)` pixel noise per edge; `shrink() -> [float]*4` detector model of every predicted box; `update(model) -> dict or None` called at the end of each step; `occlusion(model, track, pose, box)` and `replacement(obs, Rcw, tcw, shrink, cam)` (it060, below) | nearer box (lower bottom edge) covering most of an edge flags it; sigma = hypot(1 px, 5% of box size); shrink = `shrink`; learns nothing | `occ_*`, `px_sigma`, `rel_sigma`, `shrink` | implemented: `view_quality` (it020), `online_shortfall` (it022), `predicted_occlusion` (it060); `confidence` (it021, dropped) |
+| `observation_model` | `flags(box, others) -> [bool]*4` edges that may be hidden (one-sided in the fit); `sigmas(boxes, flags, confidences, cam) -> (N,4)` pixel noise per edge; `shrink() -> [float]*4` detector model of every predicted box; `update(model) -> dict or None` called at the end of each step; `occlusion(model, track, pose, box)` and `replacement(obs, Rcw, tcw, shrink, cam)` (it060, below) | nearer box (lower bottom edge) covering most of an edge flags it; sigma = hypot(1 px, 5% of box size); shrink = `shrink`; learns nothing | `occ_*`, `px_sigma`, `rel_sigma`, `shrink` | implemented: `view_quality` (it020), `online_shortfall` (it022), `predicted_occlusion` (it060), `predicted_occlusion_person_cap` (it062), `predicted_occlusion_person_arms` (it063); `confidence` (it021, dropped) |
 | `static_association` | `associate(tracks, preds, dets, boxes, classes) -> (matched {track id: det index}, log)` | per class, Hungarian on max(IoU, 0.6 x containment), x0.9 if unconfirmed; gate 0.25, 0.12 while young | `gate`, `gate_young`, `young_hits` | `border_containment` (it051) |
 | `start_generation` | `starts(track, obs, res, lo, hi) -> [(kind, p0)]`, first = current estimate | current; while young or border-cut, the 2 cheapest of a fan of ranges; every 2nd box the quarter-turned footprint (two ways) and the snapped yaw | `multistart_hits`, `flip_every`, `snap_start` | `both_orientations` (it010) |
 | `yaw_selection` | `select(track, fits) -> index or None`, `fits = [(kind, p0, result or None)]` | lowest cost; past `multistart_hits` boxes another start must win by `switch_margin` | `switch_margin`, `multistart_hits` | `evidence_hysteresis` (it010); margin probes (it011a/b) |
@@ -121,15 +123,43 @@ per stored box, which flags and sigmas cannot express. Two methods were added; t
   `predict(ring, h, pred) -> pred` puts the box around the visible part of the silhouette at those edges
   (`nan`, and so the fit's fixed residual of 5, where nothing would be left).
 
+`predicted_occlusion_person_cap` (it062) is `predicted_occlusion` with one rule added through the hook
+`person_occludes(track, person)`: a confirmed person track nearer than the target is an occluder only
+while the radius the track states for its own position at that image (`PersonTrack.report_xy`) is at
+most `person_max_radius_m` (0 means never). The rule reads the radius, not the person's box, so a person
+cut by the image is treated alike. Each decision is traced per step under `observation_model.people` as
+`[track id, person id, stated radius, used, boxed in this image]`. No contract change.
+
+`predicted_occlusion_person_arms` (it063) adds a second convex silhouette per occluding person through
+the hook `more_silhouettes(model, ids, Rcw, tcw)`: an arm bar (`observation.arm_bar`) at shoulder height
+along the person filter's velocity, none below `arm_min_speed_mps`. `occlusion.silhouette` takes a
+bottom height for this (default 0, the floor). The cap applies as before.
+
 Association, births, reporting and the person filter still use the unoccluded projection. The geometry
 (`occlusion.py`) is exact polygon work, vectorised over a fit's boxes because it runs inside every
 residual evaluation; `solver/tests/test_occlusion.py` checks it against dense sampling of every boundary.
 The strategy reads the world model's own tracks at the moment of storing, nothing newer.
 
+**Contract change for the real-time mode** (start generation; [real-time mode](rt-mode.md)). Two
+additions, neither changes the default's arithmetic:
+
+* `starts(...)` may return an empty list. The fit then runs no optimiser, `yaw_selection` gets no fits
+  and returns `None`, and the track keeps its estimate; the box is stored as always.
+* `fitted(track, fits, chosen) -> dict or None` (optional): `StaticTrack.fit` calls it after the
+  selection, so a start strategy can learn from the outcome of its starts. The baseline has none.
+
+The mode itself is not a registered strategy but a wrapper, `realtime.RtPathSelection`, that
+`WorldModel` puts around whichever `start_generation` strategy the settings name when `rt.enabled` is
+true (`--rt`). It returns no start (`skip`), the previous estimate (`refine`) or the wrapped strategy's
+starts (`full`). Its thresholds are the `rt` section of the settings, which a settings file may omit
+(mode off). The fit also counts the calls of its residual function; the trace records them per fit
+(`nres`) with the path taken (`rt`), which is the deterministic work measure of
+`experiments/rt_report.py`.
+
 ### Settings
 
-`solver/settings.json` holds `params` (every former `CFG` constant), `priors` (the former `PRIOR`) and
-`algorithms` (one strategy per seam). `settings.validate` rejects a missing or unknown key and a changed
+`solver/settings.json` holds `params` (every former `CFG` constant), `priors` (the former `PRIOR`),
+`algorithms` (one strategy per seam) and `rt` (the real-time mode's thresholds; `enabled` is false). `settings.validate` rejects a missing or unknown key and a changed
 type (an `int` stays an `int`, since that, too, can change results). `--settings FILE` runs another file
 of the same shape; this is a development option used by the experiment runner. The submitted program
 runs with `solver/settings.json` only; promoting an accepted iteration means copying its settings there.

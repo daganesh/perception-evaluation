@@ -3,14 +3,17 @@
 
     method.py RUN_DIR [--configs NAME ...] [--jobs 2]
 
-Definitions: docs/mask-overlap-fit.md section 1; parameters: params.json. Reads the run's
-inputs and trace only (never ground truth). Writes cache/<config>__<variant>.pkl.
+Definitions: docs/mask-overlap-fit.md section 1 (round 1, params.json) and
+docs/mask-overlap-round2.md section 1 (round 2, --params params_round2.json). Reads the run's
+inputs and trace only (never ground truth). Writes cache/[round2/]<config>__<variant>.pkl.
 """
 from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+import json
 import math
+import os
 from pathlib import Path
 import pickle
 import time
@@ -18,9 +21,9 @@ import zlib
 
 import cv2
 import numpy as np
-from scipy.optimize import minimize
+from scipy.optimize import least_squares, minimize
 
-from common import CACHE, PARAMS, RunInputs, fc
+from common import CACHE, HERE, PARAMS, RunInputs, fc
 import overlap
 import seg
 import shapes
@@ -50,6 +53,59 @@ def time_cost(p, prev, mode: dict, sizes: dict, with_size: bool) -> float:
                   + ((p[5] - prev[5]) / sizes['height_sigma_m']) ** 2)
         best = min(best, c)
     return 0.5 * (pos + best)
+
+
+def aligned_yaw(prev, l: float, w: float) -> float:
+    """``prev``'s yaw, turned a quarter first if its side lengths then match (l, w) better."""
+    same = abs(l - prev[3]) + abs(w - prev[4])
+    turned = abs(l - prev[4]) + abs(w - prev[3])
+    return float(prev[2]) if same <= turned else float(prev[2]) + HALF_PI
+
+
+def pose_time_cost(p, prev, mode: dict) -> float:
+    """Round 2: the temporal prior on position and yaw alone, no slow-size penalty."""
+    pos = ((p[0] - prev[0]) ** 2 + (p[1] - prev[1]) ** 2) / mode['pos_sigma_m'] ** 2
+    dy = wrap(p[2] - aligned_yaw(prev, p[3], p[4]), math.pi) / math.radians(mode['yaw_sigma_deg'])
+    return 0.5 * (pos + dy ** 2)
+
+
+def quarter_gap(residual, p, max_nfev: int) -> float:
+    """Box cost reached from ``p`` turned a quarter, the longer side held within 45 degrees of
+    the turned direction, minus the box cost at ``p``. The solver's own residual only."""
+    psi = fc.long_axis(p) + HALF_PI
+    turned = np.array([p[0], p[1], p[2] + HALF_PI, p[3], p[4], p[5]], float)
+    lo = np.array([-np.inf, -np.inf, psi - math.pi / 4, 0.2, 0.0, 0.1])
+    hi = np.array([np.inf, np.inf, psi + math.pi / 4, 2.5, 2.3, 2.5])
+    q = fc._start(turned, psi, math.pi / 4)           # (x, y, yaw, short, long - short, h)
+    q = np.where(np.isfinite(lo), np.maximum(q, lo + 1e-9), q)
+    q = np.where(np.isfinite(hi), np.minimum(q, hi - 1e-9), q)
+    sol = least_squares(lambda v: residual(fc._full(*v)), q, bounds=(lo, hi), x_scale='jac', max_nfev=max_nfev)
+    return float(sol.cost) - fc.cost(residual, p)
+
+
+def recent_fit_cost(residual, p, window: int) -> float:
+    """Box cost per box (no priors) of the newest ``window`` boxes of a box-shaped track."""
+    r = residual(np.asarray(p, float))
+    boxes = (len(r) - 4) // 4                         # four prior terms follow the box edges
+    k = min(window, boxes)
+    tail = r[4 * (boxes - k):4 * boxes]
+    return 0.5 * float(tail @ tail) / k
+
+
+def unsure_test(residual, p, n_obs: int, cfg: dict) -> dict:
+    """Round 2, C: is the solver's box fit ``p`` unsure? Solver-side information only."""
+    why = []
+    if n_obs <= cfg['young_boxes']:
+        why.append('young')
+    gap = None
+    if abs(p[3] - p[4]) / max(p[3], p[4]) >= cfg['square_rel']:
+        gap = quarter_gap(residual, p, cfg['quarter_max_nfev'])
+        if gap < cfg['yaw_gap_below']:
+            why.append('yaw_gap')
+    per_box = recent_fit_cost(residual, p, cfg['recent_boxes'])
+    if per_box > cfg['fit_cost_per_box_above']:
+        why.append('poor_fit')
+    return {'why': why, 'gap': gap, 'per_box': per_box}
 
 
 def prior_cost(p, prior: dict, yaw_sigma: float) -> float:
@@ -127,6 +183,7 @@ class Fitter:
         weight = gate * mt['kappa'] * min(n_obs, mt['n_eff_max'])
         conf = np.array([v['c'] for v in views])
         use_mask = self.config['mask'] and weight > 0 and len(views) > 0
+        size = self.config.get('size', 'fit')          # round 1 has no such key: 'fit'
 
         def f(p):
             q = np.clip(p, lo, hi)
@@ -136,25 +193,33 @@ class Fitter:
                 total += 0.5 * float(r @ r)
             else:
                 total += prior_cost(q, self.prior, self.yaw_sigma)
-            total += time_cost(q, prev, mode, self.params['priors_in_time'], not young)
+            if size == 'fit':
+                total += time_cost(q, prev, mode, self.params['priors_in_time'], not young)
+            else:
+                total += pose_time_cost(q, prev, mode)
             if use_mask:
                 miss = np.array([1.0 - self.mask_iou(v, q) for v in views])
                 total += weight * float(conf @ miss) / float(conf.sum())
             return total
         return f, lo, hi
 
-    def search(self, f, lo, hi, anchors: list, mode: dict, rng) -> tuple:
-        """Lowest value over the starts, each by Nelder-Mead; then a smaller second pass."""
+    def search(self, f, lo, hi, anchors: list, mode: dict, rng, size=None) -> tuple:
+        """Lowest value over the starts, each by Nelder-Mead; then a smaller second pass.
+        ``size``: (l, w, h) held fixed (round 2, B); None: all six parameters are free."""
         o = self.params['optimiser']
         steps = np.array([o['simplex_pos_m'], o['simplex_pos_m'], math.radians(o['simplex_yaw_deg']),
                           o['simplex_size_m'], o['simplex_size_m'], o['simplex_size_m']])
+        n = 6 if size is None else 3
+
+        def whole(v):
+            return v if size is None else np.concatenate([v, size])
 
         def run(p0, scale, evals):
-            p0 = np.clip(np.asarray(p0, float), lo, hi)
-            simplex = np.vstack([p0, p0 + np.diag(scale * steps)])
-            sol = minimize(f, p0, method=o['method'], options={'maxfev': evals, 'initial_simplex': simplex,
-                                                                'xatol': 1e-4, 'fatol': 1e-6})
-            return float(sol.fun), sol.x
+            p0 = np.clip(np.asarray(p0, float), lo, hi)[:n]
+            simplex = np.vstack([p0, p0 + np.diag(scale * steps[:n])])
+            sol = minimize(lambda v: f(whole(v)), p0, method=o['method'],
+                           options={'maxfev': evals, 'initial_simplex': simplex, 'xatol': 1e-4, 'fatol': 1e-6})
+            return float(sol.fun), whole(sol.x)
 
         starts = [np.asarray(a, float) for a in anchors]
         best = min(starts, key=f)
@@ -163,7 +228,10 @@ class Fitter:
         sd = np.array([mode['restart_pos_m'], mode['restart_pos_m'], math.radians(mode['restart_yaw_deg']),
                        mode['restart_size_m'], mode['restart_size_m'], mode['restart_size_m']])
         while len(starts) < o['restarts']:
-            starts.append(best + sd * rng.standard_normal(6))
+            start = best + sd * rng.standard_normal(6)
+            if size is not None:
+                start[3:] = size
+            starts.append(start)
         results = [run(s, 1.0, o['max_evals_per_start']) for s in starts]
         value, p = min(results, key=lambda r: r[0])
         again = run(p, o['polish_scale'], o['polish_evals'])
@@ -266,6 +334,9 @@ class Replay:
     def step(self, row, tracks, fitted):
         t = row['t']
         timing = {'seg': 0.0, 'fit': 0.0}
+        selective = self.config.get('unsure', False)
+        if selective:
+            timing['unsure'] = 0.0
         for keep, gone in row['merges']:
             if gone in self.state and keep in self.state:
                 self.state[keep]['views'].update(self.state[gone]['views'])
@@ -285,7 +356,14 @@ class Replay:
             p_prev = None if st is None else st['p']
             views = {} if st is None else st['views']
             new = [o for o in track.obs if (int(o[3]), tuple(int(v) for v in o[1])) not in views]
-            if self.config['mask']:
+            doubt, residual, skip = None, None, False
+            if selective:
+                start = time.perf_counter()
+                residual = fc.residual_of(track)
+                doubt = unsure_test(residual, p_now, len(track.obs), self.params['unsure'])
+                skip = not doubt['why']
+                timing['unsure'] += time.perf_counter() - start
+            if self.config['mask'] and not skip:
                 for o in new:
                     if image is None:
                         image = cv2.imread(str(self.inputs.images[t]))
@@ -297,15 +375,18 @@ class Replay:
             record = {'t': t, 'tid': tid, 'cls': track.cls, 'n_obs': len(track.obs), 'p_now': p_now,
                       'p_prev': None if p_prev is None else np.array(p_prev), 'boxed': any(int(o[3]) == t for o in new),
                       'fit': False, 'mode': None, 'gate': None, 'cbar': None, 'n_views': 0}
+            if selective:
+                record.update(skipped=skip, **doubt)
             p_new = p_now
-            if p_prev is not None and len(track.obs) >= self.params['optimiser']['min_boxes']:
+            if not skip and p_prev is not None and len(track.obs) >= self.params['optimiser']['min_boxes']:
                 start = time.perf_counter()
-                p_new = self.fit(tid, track, views, p_prev, p_now, t, record)
+                p_new = self.fit(tid, track, views, p_prev, p_now, t, record, residual)
                 timing['fit'] += time.perf_counter() - start
-            if self.config['mask']:
-                latest = views[max(views)]
+            if self.config['mask'] and not skip:
+                key = max(k for k, view in views.items() if view is not None)
+                latest = views[key]
                 record.update(c=latest['c'], s=latest['s'], init=latest['init'], fallback=latest['fallback'],
-                              iou_prev=latest['iou_prev'], key=max(views),
+                              iou_prev=latest['iou_prev'], key=key,
                               hidden=latest['hidden'], valid_px=latest['valid_px'])
             record['p'] = np.array(p_new)
             self.records.append(record)
@@ -315,14 +396,14 @@ class Replay:
         self.estimates[t] = {tid: s['p'] for tid, s in self.state.items()}
         self.times[t] = timing
 
-    def fit(self, tid, track, views, p_prev, p_now, t, record):
+    def fit(self, tid, track, views, p_prev, p_now, t, record, residual=None):
         params, config = self.params, self.config
         n = len(track.obs)
         young = n <= params['exploration']['young_boxes']
         fitter = Fitter(self.inputs.cam, track.cls, self.inputs.settings, config, params)
         chosen, gate, cbar = [], 0.0, 0.0
         if config['mask']:
-            ordered = [views[k] for k in sorted(views)]
+            ordered = [views[k] for k in sorted(views) if views[k] is not None]   # skipped boxes: no view
             current = ordered[-1]
             mode_name = exploration_mode(ordered[:-1], current, young, config['explore'], params['exploration'])
             chosen = select_views(ordered, current, params['views'], params['confidence']['min_view'])
@@ -337,11 +418,16 @@ class Replay:
         if config['mask'] and gate <= 0:
             return p_now if config['box'] else np.array(p_prev)
         mode = params['exploration']['modes'][mode_name]
-        residual = fc.residual_of(track) if config['box'] else None
+        if config['box'] and residual is None:
+            residual = fc.residual_of(track)
         f, lo, hi = fitter.objective(residual, chosen, gate, n, p_prev, mode, young)
+        size = None
+        if config.get('size') == 'solver':     # round 2, B: the footprint of the solver's box fit
+            size = np.array(p_now[3:6], float)
+            p_prev = np.array([p_prev[0], p_prev[1], aligned_yaw(p_prev, size[0], size[1]), *size])
         anchors = [p_prev] + ([p_now] if config['box'] else [])
         rng = np.random.default_rng([params['seed'], int(t), zlib.crc32(tid.encode())])
-        value, p = fitter.search(f, lo, hi, anchors, mode, rng)
+        value, p = fitter.search(f, lo, hi, anchors, mode, rng, size)
         record.update(fit=True, value=value, value_prev=f(np.clip(p_prev, lo, hi)))
         return p
 
@@ -363,14 +449,18 @@ class Replay:
                 'views': self.masks}
 
 
-def run_one(run: str, name: str, config_id: str) -> str:
-    config = PARAMS['configs'][config_id]
+def run_one(run: str, name: str, config_id: str, params: dict = PARAMS, cache: Path = CACHE) -> str:
+    config = params['configs'][config_id]
     inputs = RunInputs(Path(run), name)
     started = time.perf_counter()
-    result = Replay(inputs, config, keep_masks=bool(config.get('main'))).run(progress=f'{config_id} {name}').result()
-    result.update(variant=name, config_id=config_id, seconds=time.perf_counter() - started)
-    CACHE.mkdir(exist_ok=True)
-    with open(CACHE / f'{config_id}__{name}.pkl', 'wb') as fh:
+    load = os.getloadavg()[0]
+    # round 1 kept the analysis-only masks of its main configuration; round 2 never does
+    keep = bool(config.get('main')) and 'round2' not in params
+    result = Replay(inputs, config, params, keep_masks=keep).run(progress=f'{config_id} {name}').result()
+    result.update(variant=name, config_id=config_id, seconds=time.perf_counter() - started,
+                  load=[load, os.getloadavg()[0]])
+    cache.mkdir(parents=True, exist_ok=True)
+    with open(cache / f'{config_id}__{name}.pkl', 'wb') as fh:
         pickle.dump(result, fh)
     return f'{config_id} {name} done in {result["seconds"]:.0f} s'
 
@@ -378,17 +468,24 @@ def run_one(run: str, name: str, config_id: str) -> str:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('run', type=Path)
-    ap.add_argument('--configs', nargs='+', default=list(PARAMS['configs']))
+    ap.add_argument('--params', type=Path, default=HERE / 'params.json', help='params.json (round 1) or '
+                                                                            'params_round2.json')
+    ap.add_argument('--configs', nargs='+')
+    ap.add_argument('--variants', nargs='+', help='only these variants of the chosen configurations')
+    ap.add_argument('--cache', type=Path, help='default: cache/ (round 1), cache/round2/ (round 2)')
     ap.add_argument('--jobs', type=int, default=2)
     args = ap.parse_args(argv)
     if args.jobs > 2:
         ap.error('at most 2 jobs (shared machine)')
+    params = json.loads(args.params.read_text())
+    cache = args.cache or (CACHE / 'round2' if 'round2' in params else CACHE)
     run = str(args.run.resolve())
     # the main configuration first, so that its replication does not wait for the ablations
-    jobs = [(c, v) for c in args.configs for v in PARAMS['configs'][c]['variants']]
-    jobs.sort(key=lambda j: (not PARAMS['configs'][j[0]].get('main', False)))
+    jobs = [(c, v) for c in (args.configs or list(params['configs'])) for v in params['configs'][c]['variants']
+            if not args.variants or v in args.variants]
+    jobs.sort(key=lambda j: (not params['configs'][j[0]].get('main', False)))
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-        futures = [pool.submit(run_one, run, v, c) for c, v in jobs]
+        futures = [pool.submit(run_one, run, v, c, params, cache) for c, v in jobs]
         for fut in futures:
             print(fut.result(), flush=True)
 

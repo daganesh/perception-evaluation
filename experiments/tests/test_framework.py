@@ -61,7 +61,9 @@ class Definitions(unittest.TestCase):
 
     def test_baseline_iteration_runs_the_released_settings(self):
         d = iterations.load('it000_baseline_refactor')
-        self.assertEqual(d['settings'], json.loads((REPO / 'solver' / 'settings.json').read_text()))
+        released = json.loads((REPO / 'solver' / 'settings.json').read_text())
+        self.assertFalse(released.pop('rt')['enabled'])      # real-time mode is off unless asked for
+        self.assertEqual(d['settings'], released)
         self.assertEqual(d['checks']['byte_identical_to'], 'baseline/solve.py')
 
     def test_runnable_definitions_name_implemented_strategies(self):

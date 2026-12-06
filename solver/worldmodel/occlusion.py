@@ -57,19 +57,20 @@ def prism_edges(n):
     return E
 
 
-def prism_vertices(ring, h):
+def prism_vertices(ring, h, z0=0.0):
     n = len(ring)
     P = np.empty((2 * n, 3))
     P[:n, :2] = P[n:, :2] = ring
-    P[:n, 2] = 0.0
+    P[:n, 2] = z0
     P[n:, 2] = h
     return P
 
 
-def silhouette(cam, Rcw, tcw, ring, h):
-    """Convex hull of the image of the prism (one camera pose), cut at the near plane
-    but not at the image rectangle; empty if nothing is in front."""
-    P = prism_vertices(ring, h) @ Rcw.T + tcw
+def silhouette(cam, Rcw, tcw, ring, h, z0=0.0):
+    """Convex hull of the image of the prism from height ``z0`` to ``h`` (one camera
+    pose), cut at the near plane but not at the image rectangle; empty if nothing is
+    in front."""
+    P = prism_vertices(ring, h, z0) @ Rcw.T + tcw
     E = prism_edges(len(ring))
     a, b = P[E[:, 0]], P[E[:, 1]]
     alive = (a[:, 2] >= NEAR) | (b[:, 2] >= NEAR)
