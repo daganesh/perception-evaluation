@@ -1,10 +1,13 @@
-"""The solver's settings: hyper-parameters, class size priors, one strategy per seam, and
-the thresholds of the real-time mode (``rt``; off unless ``enabled``, docs/rt-mode.md).
+"""The solver's settings: hyper-parameters, class size priors, one strategy per seam, the
+thresholds of the real-time mode (``rt``; off unless ``enabled``, docs/rt-mode.md) and the image
+refinement of static boxes (``box_refine``; off when absent or not ``enabled``,
+docs/box-refine-default.md).
 
 ``solver/settings.json`` is the one set of settings the submitted program runs with.
 Experiments pass another file with ``--settings``; it must have exactly the same
 parameter keys (an unknown or missing key is an error, not a silent default). The
-``rt`` section may be absent from such a file: the mode is then off.
+``rt`` section may be absent from such a file: the mode is then off. So may the ``box_refine``
+section: the detection boxes are then used as given, as before the section existed.
 """
 import hashlib
 import json
@@ -28,7 +31,7 @@ def validate(settings, reference=None):
     (default: solver/settings.json). Strategy names are checked when the model is built."""
     ref = reference if reference is not None else json.loads(DEFAULT_PATH.read_text())
     problems = []
-    if set(settings) - {'rt'} != {'params', 'priors', 'algorithms'}:
+    if set(settings) - {'rt', 'box_refine'} != {'params', 'priors', 'algorithms'}:
         problems.append(f'top-level keys {sorted(settings)}')
     else:
         missing = set(ref['params']) - set(settings['params'])
@@ -48,6 +51,13 @@ def validate(settings, reference=None):
         for seam, choice in settings['algorithms'].items():
             if not isinstance(choice, dict) or set(choice) - {'name', 'params'} or 'name' not in choice:
                 problems.append(f'algorithms.{seam}: needs {{"name": ..., "params": {{...}}}}')
+        if 'box_refine' in settings:
+            br, ref_br = settings['box_refine'], ref.get('box_refine') or json.loads(DEFAULT_PATH.read_text())['box_refine']
+            if not isinstance(br, dict) or set(br) != set(ref_br):
+                problems.append(f'box_refine: keys must be exactly {sorted(ref_br)}')
+            else:
+                problems += [f'box_refine.{name}: {type(value).__name__}, expected {type(ref_br[name]).__name__}'
+                             for name, value in br.items() if type(value) is not type(ref_br[name])]
         if 'rt' in settings:
             rt, ref_rt = settings['rt'], ref.get('rt') or json.loads(DEFAULT_PATH.read_text())['rt']
             if not isinstance(rt, dict) or set(rt) - set(ref_rt) or 'enabled' not in rt:
@@ -64,6 +74,11 @@ def validate(settings, reference=None):
 # value, not the released one, so that an older definition still reproduces its run.
 RT_ADDED_LATER = {'freeze_size': False, 'batched_jacobian': False, 'cheap_fits': False, 'lean': False,
                   'explore_innovation_boxes': 1, 'fit_workers': 0}
+
+
+def without_box_refine(settings):
+    """``settings`` with the image refinement of static boxes off (detection boxes as given)."""
+    return {k: v for k, v in settings.items() if k != 'box_refine'}
 
 
 def rt_of(settings):

@@ -5,11 +5,14 @@
 
 The restructured baseline: the same algorithm, with the decisions that experiments
 vary behind named seams (docs/architecture.md). It runs with the one set of settings
-in solver/settings.json.
+in solver/settings.json. By default each static detection box is first refined from its
+own image with GrabCut (docs/box-refine-default.md).
 
     --rt              real-time mode: per track and image, skip the refit, refit from the
                       previous estimate only, or fit with every start (docs/rt-mode.md).
-                      Off by default; without it the output is the baseline's.
+                      Off by default.
+    --no-box-refine   use the detection boxes as given. With it (and without --rt) the
+                      output is the baseline's.
 
 Development options, used by experiments/run_iteration.py:
 
@@ -35,10 +38,14 @@ def main(argv=None):
     ap.add_argument('input_folder')
     ap.add_argument('submission_file')
     ap.add_argument('--rt', action='store_true', help='real-time mode (docs/rt-mode.md); off by default')
+    ap.add_argument('--no-box-refine', action='store_true',
+                    help='use the detection boxes as given (docs/box-refine-default.md)')
     ap.add_argument('--settings', help=argparse.SUPPRESS)
     ap.add_argument('--trace', help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
     settings = settings_mod.load(args.settings)
+    if args.no_box_refine:
+        settings = settings_mod.without_box_refine(settings)
     if args.rt:
         settings = settings_mod.with_rt(settings)
     trace = None
