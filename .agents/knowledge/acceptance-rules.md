@@ -55,6 +55,6 @@ export PYTHONDONTWRITEBYTECODE=1
   `combinations.json` (at most three open), run the merged settings as an
   iteration, then `combine.py COMBO --flags A B`. Do not assume effects add.
   One strategy per seam (`docs/flags-and-combinations.md`, sections 3, 5).
-- `real_time()` reads `settings["rt"]["enabled"]`. R2 counts step time as a harm only: a pure speed-up reads "no significant gain" (open, owner).
+- `real_time()` reads `settings["rt"]["enabled"]`. In real-time runs step time is a gain or a harm under R2 (owner, 2026-12-06); outside them it does not count.
 - `guardrail_exceptions` in a definition pass level 1 only, block promotion.
 - Compare with same-machine runs (`lx*` definitions): recorded `it001`-`it060` came from another machine.
