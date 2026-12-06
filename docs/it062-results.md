@@ -380,6 +380,11 @@ Not established:
 
 ## 9. For the owner
 
+**Closed by the owner (2026-12-06)**: not pursued further now; nothing adopted. The question of the reading
+was closed without choosing: reading A stays as implemented, reading B is not built. What remains is
+recorded as a future plan in [research directions](research-directions.md), section 8. The table below is
+as written before that decision.
+
 | item | state |
 |---|---|
 | it062 (1 m cap) | inconclusive; equal to it060 in effect. Not adopted |

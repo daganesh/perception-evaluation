@@ -5,7 +5,8 @@ and phase 2 steps 1-3 (`it001`, `c05`, `it030`, `it031`, `it020`, `it022`; [phas
 **no solution iteration accepted**, the latest accepted iteration is `it001`). Later, `it060` (predicted
 occlusion): **rejected** on run time, acceptance not met either ([it060 results](it060-results.md)); `it062`
 (its person occluder capped at 1 m) and `it062a` (no person occluder): **inconclusive** ([it062 results](it062-results.md)); `it063` (arms-out person
-silhouette): **inconclusive** ([it063 results](it063-results.md)). Not
+silhouette): **inconclusive** ([it063 results](it063-results.md)). The person-occluder line is closed for now;
+future plan: [research directions](research-directions.md), section 8. Not
 run: `it010`, `it040`, `it050`, `it051`, `it061`; `it021` is dropped. Sections 1-5 and 7-8 are as written before the runs, except section 5.1
 (11 variants). Each planned iteration has a draft definition in `experiments/iterations/` with
 `"status": "planned"`; the runner refuses it until the owner sets `"ready"`. Framework and interfaces: [architecture](architecture.md). Evidence behind the choices:

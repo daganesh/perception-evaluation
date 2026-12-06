@@ -208,6 +208,10 @@ Not established:
 
 ## 7. For the owner
 
+**Closed by the owner (2026-12-06)**: not pursued further now; nothing adopted. A better model of the body
+shape and its occlusions is recorded as a future plan in [research directions](research-directions.md),
+section 8. The table below is as written before that decision.
+
 | item | state |
 |---|---|
 | it063 (arms silhouette) | inconclusive; an option, off by default (`predicted_occlusion_person_arms`). Under the relaxed rule: improves flips, false positives, duplicates and `row_5`; harms position and `row_6` against the column-only option |
