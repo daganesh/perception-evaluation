@@ -1,0 +1,23 @@
+{
+ "comment": "Pre-declared before the simulated-cut check was run. Definitions: docs/box-refine.md section 4.1.",
+ "question": "Does a box cut by an image corner make GrabCut move its remaining (two-sided) edges, in general and not only on row_1?",
+ "boxes": "the 83 clean snapshot boxes of experiments/box_refine/cache (all four static classes); row_1 is never clean, so it is not among them",
+ "corners": ["bottom_left", "bottom_right", "top_left", "top_right"],
+ "cut_fractions": [0.15, 0.30],
+ "cut": "crop the image so that the crop's two lines through the box remove the given fraction of the detection box width and height at that corner; detection box clipped to the crop; person boxes shifted and clipped; GrabCut and refine_box unchanged (params.json)",
+ "kept_edges": "the two edges away from the cut corner (bottom_left: top, right)",
+ "truth": "the true silhouette clipped to the crop rectangle (other objects' occlusion not recomputed: these boxes are clean)",
+ "gross": "params.json verdict.gross_px / gross_rel: |error| > max(4 px, 15% of the truth extent across that edge)",
+ "confirm_rule": {
+  "fraction": 0.30,
+  "min_gross_share_rise": 0.05,
+  "text": "the corner-cut failure is general if, at the 0.30 cut, the gross-error share of GrabCut on kept edges is at least 5 percentage points above the same boxes and edges uncut"
+ },
+ "protection": {
+  "only_if": "confirm_rule holds",
+  "rule": "on a box with a detection edge at the image border, a two-sided edge that GrabCut moves by more than T x the box extent across it keeps the detection edge",
+  "T_candidates": [0.05, 0.10, 0.15, 0.20, 0.30],
+  "T_choice": "lowest median absolute error of kept edges over all simulated cuts (both fractions, all corners); ties to the larger T",
+  "held_out": "real border-cut snapshot boxes (edges whose state is clean) and row_1 on its 9 frames of the identity replay (static truth)"
+ }
+}

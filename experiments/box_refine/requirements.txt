@@ -1,0 +1,12 @@
+# Analysis only (experiments/box_refine); not a dependency of the solver.
+# Verified on macOS arm64, Python 3.13.13, CPU.
+-r ../../requirements.txt
+opencv-python-headless==5.1.0.95
+torch==2.15.0
+torchvision==0.29.2
+transformers==5.26.0
+huggingface_hub==2.6.0
+safetensors==0.8.0
+pillow==13.0.0
+# SAM 2.1 weights: facebook/sam2.1-hiera-large, revision 665f8e2ad61cf5f53d65644ff27c8ee525124610
+# (downloaded from the Hugging Face hub on first use, about 0.9 GB).
