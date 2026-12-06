@@ -45,13 +45,14 @@ Scorer view: a person out of view counts as kept if within
 contained them and the mean radius (baseline: 7/7 contained, mean 3.15 m).
 A tighter but still-honest radius is a possible improvement axis.
 
-## The person as an occluder of static objects (it060, it062)
+## The person as an occluder of static objects (it060, it062, it063; closed)
 
-- `predicted_occlusion` projects a confirmed person track as a body cylinder
-  (0.5 m across, 1.75 m high, no arms) at the filter position.
-  `predicted_occlusion_person_cap` uses it only while `report_xy`'s radius is
-  at most `person_max_radius_m` (hook `person_occludes`, `solver/worldmodel/observation.py`).
-- Measured (`docs/it062-results.md`): a 1 m cap changes nothing; removing the
-  person occluder restores `side_3` and `row_6`. The harm comes from a person
-  that is boxed, not from a stale position.
-- A person seen only with the feet cut keeps a radius over 1 m (bearing only).
+- Options, all off by default (`solver/worldmodel/observation.py`):
+  `predicted_occlusion` (person as a 0.5 m body column, always),
+  `predicted_occlusion_person_cap` (only while `report_xy`'s radius is within
+  `person_max_radius_m`; 0 = never), `predicted_occlusion_person_arms` (column
+  plus an arm bar along the filter velocity).
+- Measured (`docs/it062-results.md`, `docs/it063-results.md`): the cap changes
+  nothing; without the person `side_3` and `row_6` recover; the arms do not
+  repair them. The harm comes from a boxed person's column.
+- Closed by the owner; future plan: `docs/research-directions.md` section 8.
