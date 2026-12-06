@@ -197,7 +197,7 @@ large on that side.
 | case (6) | no verdict | no verdict | no verdict |
 
 No method is worse than the detection on any edge of any class. Per object (table in the results file)
-the clearest gains are on `back_2` (container) and `back_1` (drum). `row_2` (2 clean boxes, at 1.9 m) has
+the clearest gains are on `back_2` (container) and `back_1` (drum). `row_2` (2 clean boxes, about 4.3 m from the camera) has
 a 23 px disagreement between the image and the projected prism on its left side, for every method and
 the detection alike.
 
