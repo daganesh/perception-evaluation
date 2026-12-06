@@ -4,8 +4,8 @@ Full description, thresholds, criteria and results: `docs/rt-mode.md`.
 
 ## What it is
 
-- `python solver/solve.py <input_folder> <submission_file> --rt`. Off by default; without the flag the
-  output is byte-identical to `baseline/solve.py`.
+- `python solver/solve.py <input_folder> <submission_file> --rt`. Off by default; without it and with
+  `--no-flag person_three_boxes` the output is byte-identical to `baseline/solve.py`.
 - Code: `solver/worldmodel/realtime.py`, class `RtPathSelection`. `WorldModel.__init__` wraps the
   configured `start_generation` strategy with it when `settings["rt"]["enabled"]` is true.
 - Per static track and image it hands the fit one of three start lists: `skip` (none; the box is stored,

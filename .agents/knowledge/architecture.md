@@ -44,3 +44,13 @@ New solver code must live **outside** `baseline/` and be callable as
 numpy, scipy (`least_squares`, `linear_sum_assignment`); jsonschema is used
 only by the scorer. The baseline never reads the images; a new solver may.
 No ROS, simulator or network access is needed.
+
+## Solver flags (`solver/flags.json`)
+
+- `solver/settings.json` stays the baseline. The program adds the flags marked `"default": true`
+  (`settings.with_flags`), with and without `--rt`. `--flag NAME` / `--no-flag NAME` change the set.
+- `person_three_boxes` (`it030`, reporting seam): **on by default** (owner, 2026-12-06).
+  `predicted_occlusion` (`it060`, observation model): off, opt-in.
+- `--settings FILE` is taken as written: no default flag is added (the experiment runner relies on it).
+- Baseline output: `python solver/solve.py IN OUT --no-flag person_three_boxes`.
+- One flag per seam; to promote a variant, add it to `flags.json` (tests: `solver/tests/test_flags.py`).
