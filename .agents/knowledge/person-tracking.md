@@ -44,3 +44,15 @@ Scorer view: a person out of view counts as kept if within
 `1 m + 1.5 m/s * dt` of truth; it also reports how often your radius
 contained them and the mean radius (baseline: 7/7 contained, mean 3.15 m).
 A tighter but still-honest radius is a possible improvement axis.
+
+## The person as an occluder of static objects (it060, it062, it063; closed)
+
+- Options, all off by default (`solver/worldmodel/observation.py`):
+  `predicted_occlusion` (person as a 0.5 m body column, always),
+  `predicted_occlusion_person_cap` (only while `report_xy`'s radius is within
+  `person_max_radius_m`; 0 = never), `predicted_occlusion_person_arms` (column
+  plus an arm bar along the filter velocity).
+- Measured (`docs/it062-results.md`, `docs/it063-results.md`): the cap changes
+  nothing; without the person `side_3` and `row_6` recover; the arms do not
+  repair them. The harm comes from a boxed person's column.
+- Closed by the owner; future plan: `docs/research-directions.md` section 8.

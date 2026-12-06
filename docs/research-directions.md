@@ -64,3 +64,28 @@ but optimized only after the accuracy results settle. Evidence is in [findings](
   projection (`project_prism` dominates); recursive per-object update.
 - **Test:** repeated runs without the profiler, time and accuracy together.
 - **Risk:** losing accuracy. No latency requirement is given by the assignment.
+
+## 8. Person body shape and its occlusions (future plan; closed for now)
+- **State:** closed by the owner after `it062`, `it062a` and `it063` ([it062](it062-results.md),
+  [it063](it063-results.md)); nothing adopted. The options stay in the solver, off by default.
+- **Problem:** predicting what a person hides makes `side_3` and `row_6` worse in yaw (wrong-yaw images,
+  11 variants: 344 -> 548 and 203 -> 296), and it does so while the person is boxed. Capping the
+  person by its stated radius (1 m) changes nothing. Adding the arms does not repair it: `side_3` is
+  untouched by the arms, so the body column itself harms it.
+- **What is known:** predicted occlusion from static tracks alone is the best variant on yaw (share
+  0.183 -> 0.150, no object worse). The column is a median 37 px short of the person's own box per side;
+  column plus an arm bar along the heading is right on average (-1.6 px) but within 5 px on only 31% of
+  the sides. The arms lie along the direction of travel in this simulator.
+- **Ideas, in order:** (1) trace which occluder moved which edge of which box, to see how a boxed
+  person's column bends `side_3`; (2) use the person's own detection box in that image for the image
+  extent of the body (no yaw needed while boxed), and the 3D shape only when not boxed; (3) a measured
+  outline from the images where the person is whole, in place of column and bar; (4) carry the person's
+  position uncertainty into the silhouette, so that an edge is only moved where the person surely is;
+  (5) re-predict the silhouette at fit time for a moving occluder; it is fixed when the box is stored.
+- **Test:** the arms of `it062`/`it063` on one machine (results differ between machines); per object and
+  per variant; `side_3` and `row_6` back to the baseline's without losing `row_5`'s gain; position and
+  the false-positive guardrail not harmed.
+- **Risk:** one person in one fixed pose on one path; a shape fitted here describes this simulator.
+  A real person's arms and heading are not a bar along the velocity. Each step costs run time
+  (median step +200 ms without the person, +580 to +660 ms with it).
+
