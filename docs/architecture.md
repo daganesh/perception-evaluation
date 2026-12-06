@@ -78,13 +78,14 @@ this never changes an output here (the trace footer counts `lookups_without_pose
 A seam is a decision that experiments vary. A strategy is a class registered with
 `@register(seam, name)`, built as `Strategy(cfg, params)` where `cfg` is the shared parameter dictionary
 (`settings["params"]`) and `params` its own (`settings["algorithms"][seam]["params"]`). Implemented besides
-`baseline`: `view_quality` and `online_shortfall` (observation_model), `suppress_near_tracked`
+`baseline`: `view_quality`, `online_shortfall`, `predicted_occlusion`, `predicted_occlusion_person_cap` and
+`predicted_occlusion_person_arms` (observation_model), `suppress_near_tracked`
 (person_tracks) and `person_min_boxes` (reporting).
 Unknown strategy names are an error, so a planned iteration cannot run before its strategy exists.
 
 | Seam | Contract | Baseline behaviour | Parameters used | Planned alternatives |
 |---|---|---|---|---|
-| `observation_model` | `flags(box, others) -> [bool]*4` edges that may be hidden (one-sided in the fit); `sigmas(boxes, flags, confidences, cam) -> (N,4)` pixel noise per edge; `shrink() -> [float]*4` detector model of every predicted box; `update(model) -> dict or None` called at the end of each step; `occlusion(model, track, pose, box)` and `replacement(obs, Rcw, tcw, shrink, cam)` (it060, below) | nearer box (lower bottom edge) covering most of an edge flags it; sigma = hypot(1 px, 5% of box size); shrink = `shrink`; learns nothing | `occ_*`, `px_sigma`, `rel_sigma`, `shrink` | implemented: `view_quality` (it020), `online_shortfall` (it022), `predicted_occlusion` (it060); `confidence` (it021, dropped) |
+| `observation_model` | `flags(box, others) -> [bool]*4` edges that may be hidden (one-sided in the fit); `sigmas(boxes, flags, confidences, cam) -> (N,4)` pixel noise per edge; `shrink() -> [float]*4` detector model of every predicted box; `update(model) -> dict or None` called at the end of each step; `occlusion(model, track, pose, box)` and `replacement(obs, Rcw, tcw, shrink, cam)` (it060, below) | nearer box (lower bottom edge) covering most of an edge flags it; sigma = hypot(1 px, 5% of box size); shrink = `shrink`; learns nothing | `occ_*`, `px_sigma`, `rel_sigma`, `shrink` | implemented: `view_quality` (it020), `online_shortfall` (it022), `predicted_occlusion` (it060), `predicted_occlusion_person_cap` (it062), `predicted_occlusion_person_arms` (it063); `confidence` (it021, dropped) |
 | `static_association` | `associate(tracks, preds, dets, boxes, classes) -> (matched {track id: det index}, log)` | per class, Hungarian on max(IoU, 0.6 x containment), x0.9 if unconfirmed; gate 0.25, 0.12 while young | `gate`, `gate_young`, `young_hits` | `border_containment` (it051) |
 | `start_generation` | `starts(track, obs, res, lo, hi) -> [(kind, p0)]`, first = current estimate | current; while young or border-cut, the 2 cheapest of a fan of ranges; every 2nd box the quarter-turned footprint (two ways) and the snapped yaw | `multistart_hits`, `flip_every`, `snap_start` | `both_orientations` (it010) |
 | `yaw_selection` | `select(track, fits) -> index or None`, `fits = [(kind, p0, result or None)]` | lowest cost; past `multistart_hits` boxes another start must win by `switch_margin` | `switch_margin`, `multistart_hits` | `evidence_hysteresis` (it010); margin probes (it011a/b) |
@@ -121,6 +122,18 @@ per stored box, which flags and sigmas cannot express. Two methods were added; t
   calls it once per fit. `two_sided` edges ignore their occlusion flags, and
   `predict(ring, h, pred) -> pred` puts the box around the visible part of the silhouette at those edges
   (`nan`, and so the fit's fixed residual of 5, where nothing would be left).
+
+`predicted_occlusion_person_cap` (it062) is `predicted_occlusion` with one rule added through the hook
+`person_occludes(track, person)`: a confirmed person track nearer than the target is an occluder only
+while the radius the track states for its own position at that image (`PersonTrack.report_xy`) is at
+most `person_max_radius_m` (0 means never). The rule reads the radius, not the person's box, so a person
+cut by the image is treated alike. Each decision is traced per step under `observation_model.people` as
+`[track id, person id, stated radius, used, boxed in this image]`. No contract change.
+
+`predicted_occlusion_person_arms` (it063) adds a second convex silhouette per occluding person through
+the hook `more_silhouettes(model, ids, Rcw, tcw)`: an arm bar (`observation.arm_bar`) at shoulder height
+along the person filter's velocity, none below `arm_min_speed_mps`. `occlusion.silhouette` takes a
+bottom height for this (default 0, the floor). The cap applies as before.
 
 Association, births, reporting and the person filter still use the unoccluded projection. The geometry
 (`occlusion.py`) is exact polygon work, vectorised over a fit's boxes because it runs inside every
