@@ -19,6 +19,7 @@ from common import Inputs  # noqa: E402
 import analyse  # noqa: E402
 import refine  # noqa: E402
 import truth as T  # noqa: E402
+import edge_check  # noqa: E402
 
 W, H = 640, 360
 
@@ -152,6 +153,23 @@ class Truth(unittest.TestCase):
     def test_yaw_error_symmetry(self):
         self.assertAlmostEqual(T.yaw_error(math.pi + 0.1, 0.0, math.pi), 0.1)
         self.assertAlmostEqual(T.yaw_error(math.pi / 2 - 0.1, 0.0, math.pi / 2), 0.1)
+
+
+class EdgeCheck(unittest.TestCase):
+    """A diamond silhouette: the extreme vertex on each side points outward, as on a real box."""
+    HULL = np.array([[200.0, 125.0], [230.0, 100.0], [260.0, 125.0], [230.0, 150.0]])
+
+    def walk(self, inset: int):
+        gray = np.full((H, W), 220, np.uint8)
+        obj = np.array([[200 + inset, 125], [230, 100 + inset], [260 - inset, 125], [230, 150 - inset]], np.int32)
+        cv2.fillPoly(gray, [obj], 40)
+        return [edge_check.first_object_pixel(gray, self.HULL, e, 25) for e in range(4)]
+
+    def test_object_inset_from_true_edge(self):
+        self.assertEqual(self.walk(3), [3, 3, 3, 3])
+
+    def test_object_at_true_edge(self):
+        self.assertEqual(self.walk(0), [0, 0, 0, 0])
 
 
 class Verdict(unittest.TestCase):

@@ -178,9 +178,11 @@ large on that side.
 * **Bias moves less.** The detector's bottom inset shrinks from -8.8% to -5.0% (GrabCut) or -6.4% (SAM).
   But every method sits 1.6-2.9 px inside the true prism on *every* edge, drums and containers
   included. In the overlays the masks follow the rendered objects closely and the prism (orange) is
-  slightly larger than the asset all round. The remaining inset is therefore most likely the
-  yardstick's (the asset does not fill its `size_m` prism, or soft rendered edges), not the
-  segmenter's. Without true masks the two cannot be separated.
+  slightly larger than the asset all round. **A mask-free check on the image confirms that the
+  remaining inset belongs to the yardstick, not the segmenter** (section 3): at the outermost point of
+  the true prism the image shows background, and the object begins a median 2 px further in on every
+  edge and every class. Measured against the rendered objects, the masks' remaining error is close to
+  zero on most edges. The detector's own bottom gap to the real object is about 1.5-2 px, not 3.7 px.
 * **Top edge.** GrabCut cuts the top 1.7 px short (it drops the pale lid rims of containers and drums).
   SAM keeps the top (-0.3 px) and wins there. On pallets SAM's top is +2.0 px above the prism, because the
   loads stick out above it.
@@ -266,8 +268,9 @@ with all prompts, on CPU in float32. The MPS GPU was not used.
 * 30 images, 83 clean boxes (case 6), one scene; the detector noise is this kit's synthetic noise.
   The simulator is easy (flat pale floor, saturated colours, no noise or blur), so this pass is
   optimistic for real images.
-* The yardstick is the prism, not the asset. Both segmenters end about 2 px inside it on every side;
-  "how close to the true object" is known only up to that gap.
+* The yardstick is the prism, not the asset. The rendered objects end about 2 px inside it on every
+  side (section 3), so all absolute errors here carry that offset. Comparisons between methods do
+  not, because every method is measured against the same prism.
 * Parameters were not tuned (GrabCut's come from the earlier study; SAM's are defaults). The person-box
   fallback probably costs gains.
 
@@ -281,11 +284,19 @@ GrabCut-refined boxes (cheap: 19 ms) into the solver's box fit with a per-edge i
 against `it001`. SAM is slightly better on tops but about 50 times slower on CPU. The single-view
 footprint axis could seed yaw hypotheses, but the long side has to come from more than one view.
 
+**Future improvement: fix the ground truth for image work.** The `size_m` prisms are about 2 px (3-4%)
+larger than what the renderer draws, so every image-level measurement is offset by the yardstick
+itself. Options, best first: true instance masks or visible-silhouette boxes exported from the
+simulator; asset-accurate dimensions (or the assets' meshes) in `ground_truth.jsonl`; failing those, a
+per-class prism-to-asset correction measured once on clean views and stated as such. The same gap
+also sits inside the solver's tuned constants (the bottom shortfall 0.055 and the sides it treats as
+exact), so a corrected ground truth would also let those be re-derived rather than tuned.
+
 ### 2.9 Reproduction
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r experiments/box_refine/requirements.txt
-.venv/bin/python -m unittest discover -s experiments/box_refine -p 'test_*.py' -v    # 14 tests, < 1 s
+.venv/bin/python -m unittest discover -s experiments/box_refine -p 'test_*.py' -v    # 16 tests, < 1 s
 .venv/bin/python experiments/box_refine/run.py            # about 4 min on a laptop CPU; downloads SAM 2.1 once
 .venv/bin/python experiments/box_refine/analyse.py        # -> experiments/results/box_refine.{md,json}
 .venv/bin/python experiments/box_refine/analyse.py --person-diameter 0.5 --out experiments/results/box_refine_person0p5
@@ -293,3 +304,46 @@ python3 -m venv .venv && .venv/bin/pip install -r experiments/box_refine/require
 ```
 
 New files only; no solver file, existing tool or result was changed.
+
+## 3. Post hoc: is the remaining inset the segmenter's or the yardstick's?
+
+Added after the results were seen. Script: `experiments/box_refine/edge_check.py` (2 unit tests);
+outputs `experiments/results/box_refine_edge_check.md` (primary occluder) and
+`..._edge_check_person0p5.md`.
+
+**Check, without any mask.** For every clean box, take the outermost vertex of the projected true prism
+on each side. Walk inward from the true edge along the image row (left, right) or column (top, bottom),
+and find the first pixel whose grey level differs by more than 25 levels from the background 3 px
+outside the true edge. If the segmenters were cutting objects short, the image would show the object
+right at the true edge (distance about 0).
+
+| edge (83 clean boxes) | all | pallet | container | case | drum | masks' signed error, GrabCut / SAM |
+|---|---|---|---|---|---|---|
+| left | 2.0 [1-4] | 2.0 | 2.0 | 3.0 | 1.0 | -1.8 / -1.7 |
+| top | 2.0 [0-3] | 2.0 | 1.0 | 3.0 | 1.5 | -1.9 / -0.3 |
+| right | 2.0 [1-3] | 1.5 | 2.0 | 5.0 | 2.0 | -2.5 / -2.5 |
+| bottom | 2.0 [1-3] | 2.0 | 2.0 | - | 2.0 | -2.1 / -2.9 |
+
+Median distance in px from the true edge to the first object pixel [interquartile range], per class;
+right column: the masks' median signed error against the prism on the same boxes. The 0.5 m person
+run gives the same picture (105 boxes, medians 1.5-2.0 px).
+
+* **The image ends where the masks end.** On every edge and every class, the object begins a median
+  1-3 px inside the prism (5 px on the right side of the six flat cases). That is the size of the masks'
+  inset. Image edges are sharp (object to background in 1-3 px), so blur does not explain it. Example:
+  drum `back_1` at 9.5 s, true bottom at row 262.1; rows 260-266 are floor, and the drum ends at row 259.
+* **Not a calibration mismatch.** A wrong focal length or principal point in the renderer would move
+  each object toward or away from the image centre: inside the prism on one side, outside on the other.
+  Here every object is inside on both sides.
+* **Most likely cause:** the rendered assets do not fill their `size_m` prisms (rounded or chamfered
+  corners, lids and rims, drums a little narrower than the listed diameter). Without the assets or true
+  masks this cannot be pinned down per object.
+* **Consequences.** (1) Against the rendered objects, the segmentations are nearly unbiased on most
+  edges; GrabCut's top (rims dropped) and SAM's bottom keep a small inset. (2) The detector's sides are
+  also mostly this offset, and its true bottom gap to the object is about 1.5-2 px. The synthetic
+  detector boxes appear to be drawn around the rendered object, not the listed size. (3) Verdicts
+  between methods are unchanged. (4) A solver fitting `size_m`-type prisms should expect refined boxes
+  about 2 px inside every edge; the inset is symmetric, so it biases fitted size, not position.
+* Limits: the walk is along one row or column at a single vertex per side, and the 25-level threshold
+  marks the start of the transition, so it slightly favours small distances. Pallets carry loads that
+  may stick out (negative quartiles on the pallet top and right).
