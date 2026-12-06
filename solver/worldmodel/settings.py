@@ -1,8 +1,10 @@
-"""The solver's settings: hyper-parameters, class size priors and one strategy per seam.
+"""The solver's settings: hyper-parameters, class size priors, one strategy per seam, and
+the thresholds of the real-time mode (``rt``; off unless ``enabled``, docs/rt-mode.md).
 
 ``solver/settings.json`` is the one set of settings the submitted program runs with.
 Experiments pass another file with ``--settings``; it must have exactly the same
-parameter keys (an unknown or missing key is an error, not a silent default).
+parameter keys (an unknown or missing key is an error, not a silent default). The
+``rt`` section may be absent from such a file: the mode is then off.
 """
 import hashlib
 import json
@@ -26,7 +28,7 @@ def validate(settings, reference=None):
     (default: solver/settings.json). Strategy names are checked when the model is built."""
     ref = reference if reference is not None else json.loads(DEFAULT_PATH.read_text())
     problems = []
-    if set(settings) != {'params', 'priors', 'algorithms'}:
+    if set(settings) - {'rt'} != {'params', 'priors', 'algorithms'}:
         problems.append(f'top-level keys {sorted(settings)}')
     else:
         missing = set(ref['params']) - set(settings['params'])
@@ -46,8 +48,37 @@ def validate(settings, reference=None):
         for seam, choice in settings['algorithms'].items():
             if not isinstance(choice, dict) or set(choice) - {'name', 'params'} or 'name' not in choice:
                 problems.append(f'algorithms.{seam}: needs {{"name": ..., "params": {{...}}}}')
+        if 'rt' in settings:
+            rt, ref_rt = settings['rt'], ref.get('rt') or json.loads(DEFAULT_PATH.read_text())['rt']
+            if not isinstance(rt, dict) or set(rt) - set(ref_rt) or 'enabled' not in rt:
+                problems.append(f'rt: keys must be among {sorted(ref_rt)}, with "enabled"')
+            else:
+                problems += [f'rt.{name}: {type(value).__name__}, expected {type(ref_rt[name]).__name__}'
+                             for name, value in rt.items() if type(value) is not type(ref_rt[name])]
     if problems:
         raise ValueError('invalid settings: ' + '; '.join(problems))
+
+
+# Keys added to the real-time section after iterations had been defined without them, with
+# the value that leaves the mode as it was then. A settings file lacking one gets this
+# value, not the released one, so that an older definition still reproduces its run.
+RT_ADDED_LATER = {'freeze_size': False, 'batched_jacobian': False, 'cheap_fits': False, 'lean': False,
+                  'explore_innovation_boxes': 1, 'fit_workers': 0}
+
+
+def rt_of(settings):
+    """The real-time section with every key, or None when the mode is off."""
+    rt = settings.get('rt')
+    if rt is None or not rt['enabled']:
+        return None
+    return {**json.loads(DEFAULT_PATH.read_text())['rt'], **RT_ADDED_LATER, **rt}
+
+
+def with_rt(settings):
+    """``settings`` with the real-time mode on (what ``--rt`` does). A settings file
+    without an ``rt`` section takes the thresholds of solver/settings.json."""
+    rt = settings.get('rt') or json.loads(DEFAULT_PATH.read_text())['rt']
+    return {**settings, 'rt': {**rt, 'enabled': True}}
 
 
 def digest(settings):

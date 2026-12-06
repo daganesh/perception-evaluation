@@ -1,0 +1,33 @@
+test_every_input_identical (solver.tests.test_reproduction.FullReproduction.test_every_input_identical) ... 
+byte-identical: {
+ "session_a/official": true,
+ "session_a/all_frames": true,
+ "identity/official": true,
+ "identity/all_frames": true,
+ "loop/official": true,
+ "loop/all_frames": true,
+ "speed_1p5/official": true,
+ "speed_1p5/all_frames": true,
+ "later_start_a/official": true,
+ "later_start_a/all_frames": true,
+ "noise_s0/official": true,
+ "noise_s0/all_frames": true,
+ "noise_s1/official": true,
+ "noise_s1/all_frames": true,
+ "noise_s2/official": true,
+ "noise_s2/all_frames": true,
+ "noise_s3/official": true,
+ "noise_s3/all_frames": true,
+ "noise_s4/official": true,
+ "noise_s4/all_frames": true,
+ "noise_s5/official": true,
+ "noise_s5/all_frames": true,
+ "no_bottom_bias/official": true,
+ "no_bottom_bias/all_frames": true
+}
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 907.763s
+
+OK

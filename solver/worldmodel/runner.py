@@ -65,5 +65,6 @@ def run(inp, settings, trace=None):
         out.append(snap)
         if trace is not None:
             trace.snapshot(t, snap, 1e3 * (clock() - start))
+    wm.close()
     wm.poses = poses
     return out, wm

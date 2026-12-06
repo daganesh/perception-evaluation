@@ -1,0 +1,239 @@
+{
+ "name": "it075_rt_innovation_twice",
+ "status": "done",
+ "decision": "rejected",
+ "created": "2026-12-05",
+ "parent": "it074_rt_no_redundant_work",
+ "hypothesis": "A single box more than explore_innovation sigma off is usually noise; refitting once and exploring only if the next box is off too saves most of the multi-starts those boxes buy.",
+ "change": "rt.explore_innovation_boxes = 2: the first contradicting box of a run gets one fit of all parameters from the previous estimate at default tolerances; the second in a row explores.",
+ "expected_effect": "Mean step time at least 5% below it074; accuracy within the budget against the default.",
+ "interfaces": [
+  "start_generation"
+ ],
+ "inputs": {
+  "set": "dev"
+ },
+ "solver": "solver/solve.py",
+ "settings": {
+  "params": {
+   "px_sigma": 1.0,
+   "rel_sigma": 0.05,
+   "shrink": [
+    0.0,
+    0.0,
+    0.0,
+    0.055
+   ],
+   "f_scale": 2.0,
+   "yaw_sigma": 0.6,
+   "multistart_hits": 6,
+   "flip_every": 2,
+   "switch_margin": 1.0,
+   "snap_start": true,
+   "max_obs": 300,
+   "occ_margin_px": 2.0,
+   "occ_margin_rel": 0.06,
+   "occ_frac": 0.8,
+   "occ_frac_side": 0.6,
+   "gate": 0.25,
+   "gate_young": 0.12,
+   "young_hits": 10,
+   "confirm_hits": 3,
+   "tentative_ttl": 6,
+   "report_hits": 2,
+   "report_conf": 0.8,
+   "dup_iou": 0.5,
+   "merge_dist": 0.5,
+   "person_acc": 0.5,
+   "person_shoulder": 1.4,
+   "person_cut_sigma": 1.5,
+   "person_coast": 0.5,
+   "person_chi2": 16.0,
+   "person_slack": 0.3,
+   "person_gate": 1.0,
+   "person_fresh": 1.0,
+   "person_return_hits": 3,
+   "person_return_s": 0.6,
+   "person_confirm": 4,
+   "person_merge": 1.0
+  },
+  "priors": {
+   "pallet": {
+    "l": [
+     1.08,
+     0.2
+    ],
+    "w": [
+     1.08,
+     0.2
+    ],
+    "h": [
+     0.8,
+     0.35
+    ]
+   },
+   "container": {
+    "l": [
+     1.2,
+     0.05
+    ],
+    "w": [
+     1.0,
+     0.05
+    ],
+    "h": [
+     0.77,
+     0.2
+    ]
+   },
+   "case": {
+    "l": [
+     0.7,
+     0.12
+    ],
+    "w": [
+     0.43,
+     0.05
+    ],
+    "h": [
+     0.31,
+     0.08
+    ]
+   },
+   "drum": {
+    "l": [
+     0.6,
+     0.07
+    ],
+    "w": [
+     0.6,
+     0.07
+    ],
+    "h": [
+     0.9,
+     0.15
+    ]
+   }
+  },
+  "algorithms": {
+   "observation_model": {
+    "name": "baseline",
+    "params": {}
+   },
+   "static_association": {
+    "name": "baseline",
+    "params": {}
+   },
+   "start_generation": {
+    "name": "baseline",
+    "params": {}
+   },
+   "yaw_selection": {
+    "name": "baseline",
+    "params": {}
+   },
+   "person_measurement": {
+    "name": "baseline",
+    "params": {}
+   },
+   "person_tracks": {
+    "name": "baseline",
+    "params": {}
+   },
+   "reporting": {
+    "name": "baseline",
+    "params": {}
+   }
+  },
+  "rt": {
+   "enabled": true,
+   "skip_min_hits": 20,
+   "skip_innovation": 2.0,
+   "skip_max_run": 4,
+   "explore_innovation": 4.0,
+   "explore_bearing_deg": 10.0,
+   "explore_range_ratio": 1.25,
+   "explore_max_boxes": 20,
+   "settled_gap": 1.0,
+   "same_minimum_m": 0.05,
+   "same_minimum_deg": 10.0,
+   "freeze_size": false,
+   "freeze_min_hits": 20,
+   "freeze_size_tol_m": 0.01,
+   "freeze_window": 3,
+   "freeze_bearing_deg": 20.0,
+   "freeze_max_run": 4,
+   "batched_jacobian": true,
+   "cheap_fits": true,
+   "refine_tol": 0.0001,
+   "refine_max_nfev": 15,
+   "fan_boxes": 3,
+   "lean": true,
+   "explore_innovation_boxes": 2
+  }
+ },
+ "acceptance": [
+  {
+   "id": "B1",
+   "text": "In-view position mean (official) not worse than the default by more than 10 mm on the mean over the 11 dev variants.",
+   "metric": "off_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "baseline",
+   "max_delta": 0.01
+  },
+  {
+   "id": "B2",
+   "text": "Static position mean (all images) not worse than the default by more than 10 mm on the mean.",
+   "metric": "af_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "baseline",
+   "max_delta": 0.01
+  },
+  {
+   "id": "B3",
+   "text": "Wrong-yaw share not worse than the default by more than 0.02 on the mean.",
+   "metric": "af_yaw45_share",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "baseline",
+   "max_delta": 0.02
+  },
+  {
+   "id": "B4",
+   "text": "In-view yaw error mean not worse than the default by more than 0.04 rad on the mean.",
+   "metric": "off_yaw_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "baseline",
+   "max_delta": 0.04
+  }
+ ],
+ "rejection": [
+  {
+   "id": "BR1",
+   "text": "In-view position mean worse than the default by more than 10 mm on the mean.",
+   "metric": "off_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "baseline",
+   "min_delta": 0.01
+  },
+  {
+   "id": "BR2",
+   "text": "Wrong-yaw share worse than the default by more than 0.02 on the mean.",
+   "metric": "af_yaw45_share",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "baseline",
+   "min_delta": 0.02
+  }
+ ],
+ "depends_on": [
+  "it074_rt_no_redundant_work"
+ ],
+ "decision_gate": "Stage 3b of docs/rt-mode.md section 9. Its declared trigger was \"only if T is not met\"; T is met on the mean (90 ms) but the original recording is at 119 ms, so it is run for the margin and that deviation is stated in the results. Also required: no guardrail regression against the default; mean step time at least 5% below it074 in the one-job paired repeat.",
+ "overfitting_risk": "One threshold (2 boxes), fixed before any run; one scene.",
+ "notes": "Pre-declaration: docs/rt-mode.md section 9, stage 3. Result: mean step 89 -> 83 ms and means within budget, but guardrail regression: off_mem_pos_mean on noise_s0 (0.067 -> 0.128 m) and noise_s2 (0.074 -> 0.122 m); side_1 locks on the wrong quarter turn for about 143 images. Rejected; explore_innovation_boxes stays 1."
+}
