@@ -1,0 +1,52 @@
+# Real-time mode (`--rt`)
+
+Full description, thresholds, criteria and results: `docs/rt-mode.md`.
+
+## What it is
+
+- `python solver/solve.py <input_folder> <submission_file> --rt`. Off by default; without the flag the
+  output is byte-identical to `baseline/solve.py`.
+- Code: `solver/worldmodel/realtime.py`, class `RtPathSelection`. `WorldModel.__init__` wraps the
+  configured `start_generation` strategy with it when `settings["rt"]["enabled"]` is true.
+- Per static track and image it hands the fit one of three start lists: `skip` (none; the box is stored,
+  the estimate kept), `refine` (the previous estimate only), `full` (the wrapped strategy's starts).
+  It only removes optimiser runs the default would have done at that box.
+- Signals: track age (`hits`), innovation of the new box against the current estimate (in edge
+  sigmas), outcome of the last exploration (settled or not), viewpoint change since then, boxes since
+  then. State is kept on the track (`track.rt`).
+
+## Settings
+
+- Thresholds are the `rt` section of `solver/settings.json` (`enabled` is false there). `--rt` sets
+  `enabled`. `settings.validate` accepts a settings file without `rt` (mode off), which is why older
+  iteration definitions stay valid; when present its keys and types must match.
+- In an iteration definition, turn the mode on with `"rt": {"enabled": true, ...}` in `settings`
+  (see `experiments/iterations/it070_rt_path_selection.json`). The runner passes no flags.
+
+## Seam contract additions (used by the mode, harmless to others)
+
+- `start_generation.starts(...)` may return `[]`: no optimiser run, the estimate is kept.
+- Optional `start_generation.fitted(track, fits, chosen) -> dict or None`, called by
+  `StaticTrack.fit` after the selection.
+
+## Measuring
+
+- Work is counted, not timed: `StaticTrack.fit` counts calls of its residual function; the trace has it
+  per fit as `nres`, with the path as `rt: {path, reason, settled, innovation}`.
+- `python experiments/rt_report.py experiments/runs/<default> experiments/runs/<rt> [--repeat DIR]`
+  writes work per step, path counts and wall time (`experiments/results/<rt>_rt_report.md`).
+- Paired wall time: `python experiments/repeat_step_time.py experiments/runs/<rt> <parent> --jobs N --tag T`.
+- `python experiments/rt_deadline.py experiments/runs/<rt> --ms-per-residual C --fixed-ms F --scale 1 0.5`
+  replays with dropped images under a cost-model clock.
+- Tests: `python -m unittest discover -s solver/tests -p "test_realtime.py"` (about 90 s).
+
+## Gotchas
+
+- Recorded results in `experiments/results/` came from another machine (arm64 macOS). The default
+  solver's output differs slightly on x86 Linux (about 1 mm, a few wrong-yaw images), although it is
+  byte-identical to `baseline/solve.py` on the same machine. Compare against a default run regenerated
+  on the same machine: `compare.py <it> --parent experiments/runs/<default>/summary.json`.
+- The runner refuses to re-run a recorded iteration and a dirty tree. To regenerate a run folder, move
+  `experiments/results/<name>.json` aside, run with `--allow-dirty`, then `git checkout` the file.
+- Result so far (`it070`): half the residual evaluations, means within tolerance, one per-object
+  criterion failed; verdict inconclusive. The mode is not the default.

@@ -1,0 +1,162 @@
+"""Real-time mode (``--rt``): the mechanics of path selection, not its accuracy.
+
+    python -m unittest solver.tests.test_realtime -v     (or discover -s solver/tests)
+
+Runs the mode on a 30-image prefix of session_a with a snapshot at every image.
+Accuracy and work on the development variants are measured by iteration
+it070_rt_path_selection (docs/rt-mode.md).
+"""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(REPO / 'solver'), str(REPO / 'benchmark'), str(REPO / 'tools'), str(REPO / 'solver' / 'tests')]
+from test_reproduction import prefix_input, text  # noqa: E402
+from worldmodel import settings as settings_mod  # noqa: E402
+from worldmodel.realtime import RtPathSelection  # noqa: E402
+from worldmodel.runner import run  # noqa: E402
+from worldmodel.trace import Trace, read as read_trace  # noqa: E402
+
+IMAGES = 30
+
+
+class RealTimeMode(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.root = Path(cls.tmp.name)
+        cls.inp = prefix_input(REPO / 'session_a' / 'input', IMAGES, cls.root / 'prefix')
+        cls.default = settings_mod.load()
+        cls.rt = settings_mod.with_rt(cls.default)
+        cls.trace_path = cls.root / 'rt.trace.gz'
+        trace = Trace(cls.trace_path, {})
+        cls.out, cls.model = run(str(cls.inp), cls.rt, trace)
+        trace.close()
+        cls.steps = [r for r in read_trace(cls.trace_path) if r['type'] == 'step']
+        cls.fits = [f for s in cls.steps for f in s['fits']]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_off_by_default_and_flag_turns_it_on(self):
+        self.assertFalse(self.default['rt']['enabled'])
+        self.assertTrue(self.rt['rt']['enabled'])
+        self.assertFalse(self.default['rt']['enabled'], 'with_rt must not change its argument')
+        self.assertNotIsInstance(run(str(prefix_input(self.inp, 2, self.root / 'two')), self.default)[1]
+                                 .seams['start_generation'], RtPathSelection)
+        self.assertIsInstance(self.model.seams['start_generation'], RtPathSelection)
+
+    def test_settings_without_rt_section_are_valid_and_off(self):
+        old = {k: v for k, v in self.default.items() if k != 'rt'}
+        settings_mod.validate(old)
+        cut = prefix_input(self.inp, 6, self.root / 'six')
+        self.assertEqual(text(run(str(cut), old)[0]), text(run(str(cut), self.default)[0]))
+        self.assertEqual(settings_mod.with_rt(old)['rt'], self.rt['rt'])
+
+    def test_rt_section_is_validated(self):
+        bad = copy.deepcopy(self.default)
+        bad['rt']['unknown_threshold'] = 1.0
+        with self.assertRaises(ValueError):
+            settings_mod.validate(bad)
+        bad = copy.deepcopy(self.default)
+        bad['rt']['skip_min_hits'] = 20.0
+        with self.assertRaises(ValueError):
+            settings_mod.validate(bad)
+
+    def test_every_fit_records_a_path_and_its_work(self):
+        self.assertTrue(self.fits)
+        for f in self.fits:
+            self.assertIn(f['rt']['path'], ('skip', 'refine', 'full'))
+            runs = len(f['starts'])
+            if f['rt']['path'] == 'skip':
+                self.assertEqual((runs, f['nres'], f['chosen']), (0, 0, None))
+            elif f['rt']['path'] == 'refine':
+                self.assertEqual([s['kind'] for s in f['starts']], ['current'])
+                self.assertGreater(f['nres'], 0)
+            else:
+                self.assertGreaterEqual(runs, 1)
+        paths = {f['rt']['path'] for f in self.fits}
+        self.assertEqual(paths, {'skip', 'refine', 'full'}, 'the prefix should exercise all three paths')
+
+    def test_young_tracks_get_the_default_starts(self):
+        young = self.default['params']['multistart_hits']
+        for f in self.fits:
+            if f['hits'] <= young:
+                self.assertEqual((f['rt']['path'], f['rt']['reason']), ('full', 'young'))
+                self.assertIn('fan', [s['kind'] for s in f['starts']])
+
+    def test_skip_rules(self):
+        rt = self.rt['rt']
+        run_length = {}
+        for f in self.fits:
+            if f['rt']['path'] == 'skip':
+                self.assertGreaterEqual(f['hits'], rt['skip_min_hits'])
+                self.assertLessEqual(f['rt']['innovation'], rt['skip_innovation'])
+                self.assertTrue(f['rt']['settled'])
+                run_length[f['id']] = run_length.get(f['id'], 0) + 1
+                self.assertLessEqual(run_length[f['id']], rt['skip_max_run'])
+            else:
+                run_length[f['id']] = 0
+
+    def test_a_skipped_box_is_stored_and_the_estimate_kept(self):
+        before = {}
+        checked = 0
+        for s in self.steps:
+            after = {k['id']: k for k in s['tracks']}
+            for f in s['fits']:
+                if f['rt']['path'] == 'skip' and f['id'] in before and f['id'] in after:
+                    self.assertEqual(after[f['id']]['p'], before[f['id']]['p'])
+                    self.assertEqual(after[f['id']]['hits'], before[f['id']]['hits'] + 1)
+                    self.assertEqual(after[f['id']]['last_seen'], s['t'])
+                    checked += 1
+            before = after
+        self.assertGreater(checked, 0)
+
+    def test_less_work_than_the_default(self):
+        path = self.root / 'default.trace.gz'
+        trace = Trace(path, {})
+        run(str(self.inp), self.default, trace)
+        trace.close()
+        default = sum(f['nres'] for r in read_trace(path) if r['type'] == 'step' for f in r['fits'])
+        self.assertLess(sum(f['nres'] for f in self.fits), default)
+
+    def test_deterministic_and_causal(self):
+        again, _ = run(str(self.inp), self.rt)
+        self.assertEqual(text(again), text(self.out))
+        shorter, _ = run(str(prefix_input(self.inp, IMAGES - 8, self.root / 'shorter')), self.rt)
+        self.assertEqual(text(shorter), text(self.out[:IMAGES - 8]))
+
+    def test_command_line_flag(self):
+        cut = prefix_input(self.inp, 8, self.root / 'cli')
+        outs = {}
+        for name, extra in (('default', []), ('rt', ['--rt'])):
+            outs[name] = self.root / f'cli_{name}.jsonl'
+            subprocess.run([sys.executable, str(REPO / 'solver' / 'solve.py'), str(cut), str(outs[name]), *extra],
+                           check=True, capture_output=True)
+        self.assertEqual(outs['default'].read_text(), text(run(str(cut), self.default)[0]))
+        self.assertEqual(outs['rt'].read_text(), text(run(str(cut), self.rt)[0]))
+
+
+class Signals(unittest.TestCase):
+    def test_same_minimum_treats_a_swapped_footprint_as_one_state(self):
+        class Track:
+            cls = 'pallet'
+        gate = RtPathSelection(None, {}, {'same_minimum_m': 0.05, 'same_minimum_deg': 10.0})
+        a = np.array([1.0, 2.0, 0.3, 1.2, 1.0, 0.8])
+        swapped = np.array([1.0, 2.0, 0.3 - np.pi / 2, 1.0, 1.2, 0.8])      # the same box, described the other way
+        turned = np.array([1.0, 2.0, 0.3 + np.pi / 2, 1.2, 1.0, 0.8])
+        self.assertTrue(gate.same_minimum(Track, a, swapped))
+        self.assertFalse(gate.same_minimum(Track, a, turned))
+        self.assertFalse(gate.same_minimum(Track, a, a + np.array([0.06, 0, 0, 0, 0, 0])))
+
+
+if __name__ == '__main__':
+    unittest.main()

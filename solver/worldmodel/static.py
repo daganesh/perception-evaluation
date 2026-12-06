@@ -88,8 +88,10 @@ class StaticTrack:
         pr = self.prior
         drum = self.cls == 'drum'
         fs = cfg['f_scale']
+        evaluations = [0]      # calls of the residual function: the deterministic work measure
 
         def res(p):
+            evaluations[0] += 1
             ring, h = ring_of(self.cls, p)
             pred = self.cam.project_prism(Rcw, tcw, ring, h, shrink)
             if replacement is not None:
@@ -108,7 +110,8 @@ class StaticTrack:
 
         lo = [-np.inf, -np.inf, 0.2, 0.1] if drum else [-np.inf, -np.inf, -np.inf, 0.2, 0.2, 0.1]
         hi = [np.inf, np.inf, 1.5, 2.5] if drum else [np.inf, np.inf, np.inf, 2.5, 2.5, 2.5]
-        starts = self.model.seams['start_generation'].starts(self, obs, res, lo, hi)
+        start_gen = self.model.seams['start_generation']
+        starts = start_gen.starts(self, obs, res, lo, hi)     # may be empty (real-time mode: no refit)
         fits = []
         for kind, p0 in starts:
             try:
@@ -119,9 +122,11 @@ class StaticTrack:
         chosen = self.model.seams['yaw_selection'].select(self, fits)
         if chosen is not None:
             self.p = fits[chosen][2].x
+        fitted = getattr(start_gen, 'fitted', None)
+        info = fitted(self, fits, chosen) if fitted is not None else None
         trace = self.model.trace
         if trace is not None:
-            trace.fit(self, len(obs), fits, chosen)
+            trace.fit(self, len(obs), fits, chosen, evaluations[0], info)
 
     def is_cut(self, box):
         m = max(3.0, 0.1 * max(box[2] - box[0], box[3] - box[1]))
