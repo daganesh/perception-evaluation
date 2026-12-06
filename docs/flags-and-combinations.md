@@ -187,6 +187,13 @@ and real-time mode's four fit workers compete with the other runs. Mean over the
 p95: default 1040 ms, `it030` 1009, real-time 325, real-time + `it030` 336, `it060` 3279,
 `it030` + `it060` 3188, real-time + `it060` 1515.
 
+A one-job repeat of real-time + `it060` next to the default (`repeat_step_time.py`,
+`experiments/results/cmb03_rt_it060_timing_jobs1.json`; output identical to the recorded run on all 11
+variants) gives the same reading: step p50 318 ms against 626 ms (better on 11 of 11), step p95
+1611 ms against 1230 ms (**worse on 11 of 11**). The typical step is faster than the default's, the
+slow steps are slower; the step-time harm does not depend on the load. (The first two variants of the
+repeat ran while the test suite was running on another CPU.)
+
 Promotion checklist: `cmb01` fails the three checks `it060` fails; `cmb02` fails "the gain does not
 rest on one object", which here looks at the small, non-significant static differences that real-time
 mode makes (`side_1`), not at the person gain; both also fail "no guardrail breach passed by an
