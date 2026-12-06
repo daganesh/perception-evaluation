@@ -1,6 +1,6 @@
 {
   "name": "it080_box_refine_grabcut",
-  "status": "ready",
+  "status": "done",
   "created": "2026-12-06",
   "parent": "it001_baseline_dev11",
   "hypothesis": "Static detection boxes refined from their own image with GrabCut fit the objects better than the detector's boxes (docs/box-refine.md: better on every edge of every class on the 83 clean snapshot boxes, spread about 3x smaller; still better on cut boxes, section 4). With unchanged solver settings the static fit then places objects better. An offline replay on the 11 dev variants (docs/box-refine-replay.md, arm gc_all) measured 0.141 -> 0.127 m official position mean, better on 11 of 11.",
