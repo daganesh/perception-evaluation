@@ -66,11 +66,14 @@ a refinement method.
   4. top corners `T_left`, `T_right` = upper ends of the side edges; for two faces the inner edge
      between them is searched from `B_front` over directions within 20 degrees (1-degree steps) of the
      mean side-edge direction, length = mean side-edge length, scored by the mean image gradient across
-     the line; `T_front` = intersection of the best line with the line through `T_left` parallel to
-     `B_front - B_left` (parallelogram completion if they do not meet within the mask widened 2 px);
+     the line; `T_front` = the point of the best line nearest to the projection of the front vertical
+     edge's top: `B_front` back-projected to the floor (calibration, input robot pose) and raised by the
+     mean of the heights read off `B_left`-`T_left` and `B_right`-`T_right` (amended, see 1.8;
+     parallelogram completion `T_left + B_front - B_left` if the back-projection fails);
   5. face quadrilaterals: (`B_left`, `B_front`, `T_front`, `T_left`) and (`B_front`, `B_right`,
      `T_right`, `T_front`), or (`B_left`, `B_right`, `T_right`, `T_left`) for one face;
-  6. the refined box is the bounding box of the polygon of step 1;
+  6. the refined box is the bounding box of the polygon of step 1, with the mask method's per-edge
+     fallbacks applied; where no corners are found, the mask method's own refined box;
   7. **single-view yaw**: `B_left`, `B_front`, `B_right` back-projected to the floor with the
      calibration and the input robot pose; yaw = direction of the longer floor edge. With one face only
      the axis is given, not which side is long.
@@ -122,3 +125,12 @@ box cyan, corners magenta.
 colours, no blur or noise), so a pass is optimistic for real images. An upper bound for the use of
 better boxes exists: with true projected boxes as input the solver's mean position error went from
 0.136 m to 0.060 m (`c02_ceiling_true_edges`).
+
+### 1.8 Amendments before any measurement
+
+* `T_front` (1.3, step 4). Declared first as the intersection of the inner-edge line with the line
+  through `T_left` parallel to `B_front - B_left`. The synthetic unit test (a container rendered 5 m
+  away) put it 24 px off: at these ranges the image lines of parallel 3D edges converge too much. Replaced
+  by the calibrated construction above before any real image was refined.
+* The corner method's box keeps its mask's per-edge fallbacks (1.3, step 6): this was implied by "the
+  same for every mask" and is now written out.
