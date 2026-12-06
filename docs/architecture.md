@@ -33,6 +33,7 @@ solver/worldmodel/
   observation.py  occlusion flags, edge noise, detector shrink; seam observation_model
   occlusion.py    convex silhouettes and the box around a silhouette less its occluders
   static.py       StaticTrack (prism fit by robust least squares); seams start_generation, yaw_selection
+  realtime.py     real-time mode (--rt): per track and image, no refit, refit from the previous estimate, or every start
   person.py       PersonTrack (constant-velocity Kalman filter); seams person_measurement, person_tracks
   world.py        WorldModel.step / snapshot; seams static_association, reporting
   seams.py        the registry: seam names, register(), build()
@@ -126,10 +127,26 @@ Association, births, reporting and the person filter still use the unoccluded pr
 residual evaluation; `solver/tests/test_occlusion.py` checks it against dense sampling of every boundary.
 The strategy reads the world model's own tracks at the moment of storing, nothing newer.
 
+**Contract change for the real-time mode** (start generation; [real-time mode](rt-mode.md)). Two
+additions, neither changes the default's arithmetic:
+
+* `starts(...)` may return an empty list. The fit then runs no optimiser, `yaw_selection` gets no fits
+  and returns `None`, and the track keeps its estimate; the box is stored as always.
+* `fitted(track, fits, chosen) -> dict or None` (optional): `StaticTrack.fit` calls it after the
+  selection, so a start strategy can learn from the outcome of its starts. The baseline has none.
+
+The mode itself is not a registered strategy but a wrapper, `realtime.RtPathSelection`, that
+`WorldModel` puts around whichever `start_generation` strategy the settings name when `rt.enabled` is
+true (`--rt`). It returns no start (`skip`), the previous estimate (`refine`) or the wrapped strategy's
+starts (`full`). Its thresholds are the `rt` section of the settings, which a settings file may omit
+(mode off). The fit also counts the calls of its residual function; the trace records them per fit
+(`nres`) with the path taken (`rt`), which is the deterministic work measure of
+`experiments/rt_report.py`.
+
 ### Settings
 
-`solver/settings.json` holds `params` (every former `CFG` constant), `priors` (the former `PRIOR`) and
-`algorithms` (one strategy per seam). `settings.validate` rejects a missing or unknown key and a changed
+`solver/settings.json` holds `params` (every former `CFG` constant), `priors` (the former `PRIOR`),
+`algorithms` (one strategy per seam) and `rt` (the real-time mode's thresholds; `enabled` is false). `settings.validate` rejects a missing or unknown key and a changed
 type (an `int` stays an `int`, since that, too, can change results). `--settings FILE` runs another file
 of the same shape; this is a development option used by the experiment runner. The submitted program
 runs with `solver/settings.json` only; promoting an accepted iteration means copying its settings there.
