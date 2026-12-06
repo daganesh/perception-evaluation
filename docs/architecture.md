@@ -4,7 +4,9 @@ Status: with `solver/settings.json` the solver in `solver/` is the baseline algo
 produces byte-identical output to `baseline/solve.py` on every non-held-out input
 (`solver/tests/test_reproduction.py`, iterations `it000_baseline_refactor` and `it001_baseline_dev11`).
 Phase 2 added alternative strategies behind three seams, and it060 one more observation model; none is
-selected in `solver/settings.json` (promotion is gate G3, [phase 2 results](phase2-results.md)). This note explains the
+selected in `solver/settings.json` (promotion is gate G3, [phase 2 results](phase2-results.md)). Since it080
+the released settings refine every static detection box from its own image with GrabCut before the step
+([box refinement by default](box-refine-default.md)); with `--no-box-refine` the output is the baseline's again. This note explains the
 responsibilities, the interfaces ("seams") that the [experiment plan](experiment-plan.md) varies, and
 how runs are recorded.
 
@@ -38,6 +40,7 @@ solver/worldmodel/
   world.py        WorldModel.step / snapshot; seams static_association, reporting
   seams.py        the registry: seam names, register(), build()
   settings.py     load and validate settings
+  box_refine.py   optional GrabCut refinement of static detection boxes from the image of the same instant
   runner.py       reads an input folder, causal pose lookup, the loop over detections and output instants
   trace.py        optional per-step intermediate state
 ```
@@ -47,6 +50,8 @@ makes byte identity possible (floating-point results depend on it).
 
 ### One step (one image), in order
 
+0. If `box_refine` is enabled (the default since it080): each pallet, container, case and drum box is
+   replaced by its GrabCut refinement on this image (`box_refine.py`; person boxes are not refined).
 1. Keep detections of known classes.
 2. **Static association** (seam `static_association`): predicted box of every static track vs the
    detections of its class.
@@ -159,7 +164,9 @@ starts (`full`). Its thresholds are the `rt` section of the settings, which a se
 ### Settings
 
 `solver/settings.json` holds `params` (every former `CFG` constant), `priors` (the former `PRIOR`),
-`algorithms` (one strategy per seam) and `rt` (the real-time mode's thresholds; `enabled` is false). `settings.validate` rejects a missing or unknown key and a changed
+`algorithms` (one strategy per seam), `box_refine` (image refinement of static boxes; `enabled` is true
+since it080; an absent section means off, so older settings files reproduce their runs) and `rt` (the
+real-time mode's thresholds; `enabled` is false). `settings.validate` rejects a missing or unknown key and a changed
 type (an `int` stays an `int`, since that, too, can change results). `--settings FILE` runs another file
 of the same shape; this is a development option used by the experiment runner. The submitted program
 runs with `solver/settings.json` only; promoting an accepted iteration means copying its settings there.
