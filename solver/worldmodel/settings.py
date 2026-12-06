@@ -1,7 +1,9 @@
 """The solver's settings: hyper-parameters, class size priors, one strategy per seam, and
 the thresholds of the real-time mode (``rt``; off unless ``enabled``, docs/rt-mode.md).
 
-``solver/settings.json`` is the one set of settings the submitted program runs with.
+``solver/settings.json`` holds the baseline settings; ``solver/flags.json`` names the
+accepted variants, each one strategy on one seam, and says which are on by default. The
+submitted program runs with settings.json plus the default flags (``with_flags``).
 Experiments pass another file with ``--settings``; it must have exactly the same
 parameter keys (an unknown or missing key is an error, not a silent default). The
 ``rt`` section may be absent from such a file: the mode is then off.
@@ -13,6 +15,7 @@ from pathlib import Path
 from .seams import SEAMS
 
 DEFAULT_PATH = Path(__file__).resolve().parent.parent / 'settings.json'
+FLAGS_PATH = Path(__file__).resolve().parent.parent / 'flags.json'
 PRIOR_KEYS = {'l', 'w', 'h'}
 
 
@@ -79,6 +82,40 @@ def with_rt(settings):
     without an ``rt`` section takes the thresholds of solver/settings.json."""
     rt = settings.get('rt') or json.loads(DEFAULT_PATH.read_text())['rt']
     return {**settings, 'rt': {**rt, 'enabled': True}}
+
+
+def flags():
+    """The named opt-in variants of solver/flags.json: name -> {default, seam, strategy, ...}."""
+    return json.loads(FLAGS_PATH.read_text())
+
+
+def default_flags():
+    return [name for name, f in flags().items() if f['default']]
+
+
+def with_flags(settings, on=(), off=(), defaults=True):
+    """``settings`` with flags applied: those on by default (unless ``defaults`` is
+    false), plus ``on``, minus ``off``. Each flag puts its strategy on its seam.
+    ValueError for an unknown name, a name both on and off, two flags on one seam, or a
+    seam that ``settings`` already gives to another strategy."""
+    known = flags()
+    unknown = sorted((set(on) | set(off)) - set(known))
+    if unknown:
+        raise ValueError(f'unknown flag {", ".join(unknown)}; known: {", ".join(sorted(known))}')
+    if set(on) & set(off):
+        raise ValueError(f'flag both on and off: {", ".join(sorted(set(on) & set(off)))}')
+    names = [n for n in known if (n in on or (defaults and known[n]['default'])) and n not in off]
+    algorithms = dict(settings['algorithms'])
+    taken = {}
+    for name in names:
+        seam, strategy = known[name]['seam'], known[name]['strategy']
+        if seam in taken:
+            raise ValueError(f'flags {taken[seam]} and {name} both set {seam}: one strategy per seam')
+        if algorithms[seam]['name'] != 'baseline' and algorithms[seam] != strategy:
+            raise ValueError(f'flag {name}: {seam} is already {algorithms[seam]["name"]} in the settings')
+        taken[seam] = name
+        algorithms[seam] = {'name': strategy['name'], 'params': dict(strategy['params'])}
+    return {**settings, 'algorithms': algorithms}
 
 
 def digest(settings):
