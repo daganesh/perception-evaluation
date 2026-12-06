@@ -8,7 +8,8 @@ run: `it010`, `it040`, `it050`, `it051`, `it061`; `it021` is dropped. Sections 1
 (11 variants) and **section 5.2, a rule revision (R1, 2026-12-05) made after seeing results**: paired statistics,
 guardrail tolerances, run time only in real-time mode. Re-judged post hoc under R1 ([rules revision R1](rules-revision-r1.md)):
 `it060` meets the revised criteria with open concerns, `it020`, `it022`, `it031` inconclusive, `it030` rejected; nothing
-is adopted by that. Each planned iteration has a draft definition in `experiments/iterations/` with
+is adopted by that. **Section 5.3 (rule R2, 2026-12-06)** separates "accepted as a flag" from "promoted to default":
+post hoc, `it060` is accepted as a flag and nothing is a candidate for the default ([flags and combinations](flags-and-combinations.md)). Each planned iteration has a draft definition in `experiments/iterations/` with
 `"status": "planned"`; the runner refuses it until the owner sets `"ready"`. Framework and interfaces: [architecture](architecture.md). Evidence behind the choices:
 [findings](findings.md), [variants](variants.md), [research directions](research-directions.md).
 
@@ -270,6 +271,53 @@ field once the flag lands. Run times of runs without it stay recorded and report
   recorded as such; it does not by itself change the parent or `solver/settings.json` (G3).
 - Section 2's warning on multiple comparisons grows: the rules themselves are now one more thing chosen
   after seeing data.
+
+### 5.3 Rule R2 (2026-12-06): accepted as a flag, promoted to default
+
+The owner's decision (2026-12-05/06): "our acceptance criteria is too harsh. A variant algorithm may be
+accepted if one criteria is improved and others not significantly harmed. We can add those variants as a
+flag. Why? Because maybe a combination of flags may gain combined effect." **Again a rule change made
+after seeing results**; every run before this date is judged post hoc. Code: `experiments/flags.py`
+(the rule), `experiments/combine.py` (combinations); details and the flag-to-seam proposal:
+[flags and combinations](flags-and-combinations.md).
+
+**Two levels, kept apart in every output.**
+
+| Level | Meaning | Who decides | Effect on `solver/settings.json` |
+|---|---|---|---|
+| 1. Accepted as a flag | the variant may be offered as an opt-in setting and used in combinations | `compare.py` reports it; the owner confirms | none: the default stays the baseline's |
+| 2. Promoted to default | the variant becomes part of the default settings | the owner only (gate G3) | changed by the owner's decision, never by an acceptance |
+
+**Level 1: accepted as a flag** when, against the baseline settings on the development variants,
+
+- at least one **primary metric** shows a **significant gain**: `off_pos_mean`, `af_pos_mean`,
+  `af_yaw45_share`, `af_person_images_extra`. "Significant" is section 5.2's consistent gain: the mean is
+  better, the sign test over the paired variants gives p < 0.05 **and** the 95% bootstrap interval of
+  the mean excludes zero;
+- and nothing is **significantly harmed**. "Significant" is section 5.2's systematic harm: the mean is
+  worse beyond the limit and the sign test gives p < 0.05 **or** the interval excludes zero. Checked on:
+  every primary metric (limit 0); every guardrail with section 5.2's tolerances (one variant beyond
+  max(floor, seed range), or systematic); every object (limit 10 wrong-yaw images or 5 cm on its mean
+  over variants); and, **in real-time mode only**, the step times.
+
+The same primary metrics are used for every variant whatever its definition says, so that flags and
+combinations are judged on one yardstick. A definition's own no-harm bounds and effect sizes no longer
+block at this level; they stay visible in the two other verdicts. This is looser than R1 in that
+respect and stricter in another: a significant harm to a primary metric that the definition did not
+name now blocks.
+
+**Level 2: candidate for promotion** (a checklist for the owner, not a decision): accepted as a flag;
+no primary metric worse on the mean; no object worse on its mean beyond the limits, tested or not; no
+pooled per-object gain that rests on one object (section 6); and run time judged, that is, the run was
+made in real-time mode. Promotion also needs the held-out run of gate G3.
+
+**Combinations of flags** are judged by `combine.py`: the combination under this rule against the
+baseline, against each flag alone, and the interaction `d_combination - sum of d_flag` per variant
+("larger than additive", "smaller than additive", or "no departure from additive shown"). Effects are
+not assumed to add: the phase 1 ceilings do not (`c04` gains 7.3 cm in all-images position where `c01`
+to `c03` sum to 9.8 cm). Combinations are **declared before they are run** in
+`experiments/combinations.json`, at most three open at a time, only of flags accepted individually,
+pairs before triples; anything else is reported as exploratory.
 
 ### Decision gates
 
