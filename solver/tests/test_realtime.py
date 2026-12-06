@@ -67,6 +67,9 @@ class RealTimeMode(unittest.TestCase):
             del older['rt'][key]
         settings_mod.validate(older)
         self.assertFalse(settings_mod.rt_of(older)['freeze_size'])
+        bare = {**older, 'rt': {k: v for k, v in older['rt'].items() if k not in settings_mod.RT_ADDED_LATER}}
+        self.assertEqual({k: settings_mod.rt_of(bare)[k] for k in settings_mod.RT_ADDED_LATER},
+                         settings_mod.RT_ADDED_LATER, 'an older definition keeps the mode as it was')
         self.assertIsNone(settings_mod.rt_of(self.default))
         cut = prefix_input(self.inp, 24, self.root / 'older')
         self.assertEqual(text(run(str(cut), older)[0]), text(self.out[:24]))
@@ -101,6 +104,7 @@ class RealTimeMode(unittest.TestCase):
         for f in self.fits:
             if f['hits'] <= young:
                 self.assertEqual((f['rt']['path'], f['rt']['reason']), ('full', 'young'))
+            if f['hits'] <= self.rt['rt']['fan_boxes']:      # the fan phase (cheap_fits; else all young boxes)
                 self.assertIn('fan', [s['kind'] for s in f['starts']])
 
     def test_skip_rules(self):
@@ -199,6 +203,112 @@ class FrozenSizes(unittest.TestCase):
 
     def test_deterministic(self):
         self.assertEqual(text(run(str(self.inp), self.settings)[0]), text(self.out))
+
+
+class BatchedJacobian(unittest.TestCase):
+    """``batched_jacobian``: scipy's forward difference, all columns from one projection."""
+
+    def test_same_jacobian_as_scipy_and_same_output(self):
+        from scipy.optimize._numdiff import approx_derivative
+        from worldmodel import static
+        with tempfile.TemporaryDirectory() as tmp:
+            inp = prefix_input(REPO / 'session_a' / 'input', 24, Path(tmp) / 'prefix')
+            plain = settings_mod.with_rt(settings_mod.load())
+            plain['rt'].update(batched_jacobian=False, lean=False, fit_workers=0)     # counted in this process
+            batched = copy.deepcopy(plain)
+            batched['rt']['batched_jacobian'] = True
+            lean = copy.deepcopy(batched)
+            lean['rt']['lean'] = True
+            worst, count = [0.0], [0]
+            original = static._batched_jacobian
+
+            def checked(many, p0, free, lo, hi, last=None):
+                jac = original(many, p0, free, lo, hi, last)
+                idx = np.arange(len(p0)) if free is None else np.asarray(free)
+
+                def fun(q):
+                    p = np.array(p0, float)
+                    p[idx] = q
+                    return many(p[None])[0]
+
+                def both(q):
+                    ours = jac(q)
+                    ref = approx_derivative(fun, q, method='2-point', bounds=(np.asarray(lo)[idx], np.asarray(hi)[idx]))
+                    worst[0] = max(worst[0], float(np.max(np.abs(ours - ref) / (1 + np.abs(ref)))))
+                    count[0] += 1
+                    return ours
+                return both
+            static._batched_jacobian = checked
+            try:
+                out, _ = run(str(inp), batched)
+                seen = count[0]
+                out_lean, _ = run(str(inp), lean)      # base row reused, fan costs batched
+            finally:
+                static._batched_jacobian = original
+            self.assertGreater(count[0], 1000)
+            self.assertLess(worst[0], 1e-9)
+            self.assertEqual(count[0], 2 * seen)
+            self.assertEqual(text(out), text(run(str(inp), plain)[0]))
+            self.assertEqual(text(out_lean), text(out))
+
+
+class CheapFits(unittest.TestCase):
+    """``cheap_fits``: looser convergence on refine fits, the fan on the first boxes only."""
+
+    def test_refine_steps_are_capped_and_the_fan_phase_is_short(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inp = prefix_input(REPO / 'session_a' / 'input', 30, Path(tmp) / 'prefix')
+            settings = settings_mod.with_rt(settings_mod.load())
+            settings['rt'].update(cheap_fits=True, batched_jacobian=True)
+            path = Path(tmp) / 'trace.gz'
+            trace = Trace(path, {})
+            out, _ = run(str(inp), settings, trace)
+            trace.close()
+            fits = [f for r in read_trace(path) if r['type'] == 'step' for f in r['fits']]
+            rt = settings['rt']
+            refine = [f for f in fits if f['rt']['path'] == 'refine']
+            self.assertTrue(refine)
+            for f in refine:
+                self.assertLessEqual(f['starts'][0]['nfev'], rt['refine_max_nfev'])
+            late_fan = [f for f in fits if rt['fan_boxes'] < f['hits'] <= settings['params']['multistart_hits']
+                        and 'fan' in [s['kind'] for s in f['starts']]]
+            early = [f for f in fits if f['hits'] <= rt['fan_boxes']]
+            self.assertTrue(all('fan' in [s['kind'] for s in f['starts']] for f in early))
+            young = [f for f in fits if rt['fan_boxes'] < f['hits'] <= settings['params']['multistart_hits']]
+            self.assertLess(len(late_fan), len(young), 'past fan_boxes only a cut box brings the fan')
+            self.assertEqual(text(run(str(inp), settings)[0]), text(out))
+
+
+class ParallelFits(unittest.TestCase):
+    """``fit_workers``: independent fits in worker processes, same result as in turn."""
+
+    def test_same_output_and_trace_as_sequential_and_fallbacks(self):
+        from worldmodel import parallel
+        with tempfile.TemporaryDirectory() as tmp:
+            inp = prefix_input(REPO / 'session_a' / 'input', 24, Path(tmp) / 'prefix')
+            base = settings_mod.with_rt(settings_mod.load())
+            rows = {}
+            for workers in (0, 2):
+                settings = copy.deepcopy(base)
+                settings['rt']['fit_workers'] = workers
+                path = Path(tmp) / f'trace{workers}.gz'
+                trace = Trace(path, {})
+                out, model = run(str(inp), settings, trace)
+                trace.close()
+                self.assertIsNone(model.pool, 'the runner stops the workers')
+                steps = [r for r in read_trace(path) if r['type'] == 'step']
+                rows[workers] = (text(out), [(r['fits'], r['tracks']) for r in steps])
+            self.assertEqual(rows[2], rows[0])
+            self.assertEqual(parallel.usable(base, 2), parallel.cpus() >= 2)
+            self.assertFalse(parallel.usable(base, 1))
+            other = copy.deepcopy(base)
+            other['algorithms']['observation_model'] = {'name': 'view_quality', 'params': {}}
+            self.assertFalse(parallel.usable(other, 4), 'only with seams that keep no state and read no other track')
+            cpus, parallel.cpus = parallel.cpus, lambda: 1      # no spare CPU: the sequential path
+            try:
+                self.assertFalse(parallel.usable(base, 4))
+            finally:
+                parallel.cpus = cpus
 
 
 class Signals(unittest.TestCase):

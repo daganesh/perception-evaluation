@@ -68,6 +68,14 @@
     "freeze_size_tol_m": 0.01,
     "freeze_window": 3,
     "freeze_bearing_deg": 20.0,
-    "freeze_max_run": 4
+    "freeze_max_run": 4,
+    "batched_jacobian": true,
+    "cheap_fits": true,
+    "refine_tol": 1e-4,
+    "refine_max_nfev": 15,
+    "fan_boxes": 3,
+    "lean": true,
+    "explore_innovation_boxes": 1,
+    "fit_workers": 4
   }
 }

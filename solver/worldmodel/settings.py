@@ -59,14 +59,19 @@ def validate(settings, reference=None):
         raise ValueError('invalid settings: ' + '; '.join(problems))
 
 
+# Keys added to the real-time section after iterations had been defined without them, with
+# the value that leaves the mode as it was then. A settings file lacking one gets this
+# value, not the released one, so that an older definition still reproduces its run.
+RT_ADDED_LATER = {'freeze_size': False, 'batched_jacobian': False, 'cheap_fits': False, 'lean': False,
+                  'explore_innovation_boxes': 1, 'fit_workers': 0}
+
+
 def rt_of(settings):
-    """The real-time section with every key, or None when the mode is off. Keys a settings
-    file does not have (an iteration defined before the key existed) take the value of
-    solver/settings.json, where every later addition is off."""
+    """The real-time section with every key, or None when the mode is off."""
     rt = settings.get('rt')
     if rt is None or not rt['enabled']:
         return None
-    return {**json.loads(DEFAULT_PATH.read_text())['rt'], **rt}
+    return {**json.loads(DEFAULT_PATH.read_text())['rt'], **RT_ADDED_LATER, **rt}
 
 
 def with_rt(settings):

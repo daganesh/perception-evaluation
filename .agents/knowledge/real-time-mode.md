@@ -48,8 +48,13 @@ Full description, thresholds, criteria and results: `docs/rt-mode.md`.
   on the same machine: `compare.py <it> --parent experiments/runs/<default>/summary.json`.
 - The runner refuses to re-run a recorded iteration and a dirty tree. To regenerate a run folder, move
   `experiments/results/<name>.json` aside, run with `--allow-dirty`, then `git checkout` the file.
-- Result so far (`it070`): half the residual evaluations, means within tolerance, one per-object
-  criterion failed; verdict inconclusive. The mode is not the default.
-- `rt.freeze_size` (`it071`, rejected, off): a refine fit that keeps `l, w, h`. A start may be
-  `(kind, p0, free_indices)`; `StaticTrack.fit` then fits only those parameters. `rt` keys missing
-  from a settings file take the value in `solver/settings.json` (`settings.rt_of`).
+- State: `--rt` = path selection + batched Jacobian + cheap refine fits + short fan phase +
+  parallel fits (`it070`, `it072`-`it074`, `it076`): mean step 58 ms with four free CPUs, 90 ms on
+  one (default 409 ms), means within budget; p95 140 / 240 ms, so not hard real-time. Rejected:
+  `freeze_size` (`it071`), `explore_innovation_boxes = 2` (`it075`).
+- Parallel fits: `worldmodel/parallel.py` (`FitPool`); only with baseline `observation_model`,
+  `start_generation`, `yaw_selection` and two or more usable CPUs; output identical to sequential.
+  Time it with `repeat_step_time.py --jobs 1` only; prefix `taskset -c 0` for the one-CPU case.
+- A start may be `(kind, p0, options)` with `free`, `tol`, `max_nfev`; `StaticTrack.fit` passes them
+  to `static._solve`. `rt` keys an older definition lacks take `settings.RT_ADDED_LATER` (neutral).
+- Step time is now driven by projection calls and array size (`ncalls` in the trace), not by `nres`.

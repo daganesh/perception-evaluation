@@ -26,6 +26,8 @@ class RtPathSelection:
     def __init__(self, inner, cfg, rt):
         self.inner, self.cfg, self.rt = inner, cfg, rt
         self.projections = 0     # innovation projections (one pose each), for the work count
+        if rt.get('cheap_fits'):   # the wrapped strategy with a shorter fan phase, for young tracks
+            self.young = type(inner)({**cfg, 'multistart_hits': rt['fan_boxes']}, dict(inner.params))
 
     # --- signals -----------------------------------------------------------------------
     def innovation(self, track, o):
@@ -71,7 +73,9 @@ class RtPathSelection:
         if not st['settled']:
             return 'full', 'unsettled', innovation
         if innovation > rt['explore_innovation']:
-            return 'full', 'innovation', innovation
+            if st['over'] + 1 >= rt['explore_innovation_boxes']:
+                return 'full', 'innovation', innovation
+            return 'refine', 'contradicted', innovation      # a first such box: refit, do not explore yet
         bearing, rng = self.view(track, obs[-1][0])
         turn = abs((bearing - st['bearing'] + math.pi) % (2 * math.pi) - math.pi)
         ratio = max(rng, st['range']) / max(min(rng, st['range']), 1e-6)
@@ -99,6 +103,7 @@ class RtPathSelection:
 
     # --- the start_generation contract ----------------------------------------------------
     def starts(self, track, obs, res, lo, hi):
+        rt = self.rt
         path, reason, innovation = self.decide(track, obs)
         track.rt_decision = (path, reason, innovation)
         track.rt_frozen = False
@@ -106,11 +111,33 @@ class RtPathSelection:
             return []
         if path == 'refine':
             p0 = np.clip(track.p, np.array(lo) + 1e-6, np.array(hi) - 1e-6)
+            options = {}
+            if reason == 'contradicted':     # all parameters, default tolerances
+                return [('current', p0)]
             track.rt_frozen = self.freeze(track)
             if track.rt_frozen:     # position (and yaw) only; the sizes stay
-                return [('current', p0, [0, 1] if track.cls == 'drum' else [0, 1, 2])]
-            return [('current', p0)]
-        return self.inner.starts(track, obs, res, lo, hi)
+                options['free'] = [0, 1] if track.cls == 'drum' else [0, 1, 2]
+            if rt['cheap_fits']:    # a warm start of a settled track: centimetres, not eight digits
+                options.update(tol=rt['refine_tol'], max_nfev=rt['refine_max_nfev'])
+            return [('current', p0, options)] if options else [('current', p0)]
+        inner = self.young if (rt['cheap_fits'] and reason == 'young') else self.inner
+        return inner.starts(track, obs, self._fan_in_one_call(track, obs, res, inner), lo, hi)
+
+    def _fan_in_one_call(self, track, obs, res, inner):
+        """``res`` with the residuals of the range fan's candidates ready, from one batched
+        projection: the wrapped strategy asks for them one at a time. Same values."""
+        many = getattr(res, 'many', None)
+        if many is None or not (track.hits <= inner.cfg['multistart_hits'] or track.is_cut(obs[-1][1])):
+            return res
+        cand = track.candidates(obs[-1][0], obs[-1][1])
+        if not cand:
+            return res
+        ready = {c.tobytes(): r for c, r in zip(cand, many(np.array(cand)))}
+
+        def cached(p):
+            r = ready.get(np.asarray(p, float).tobytes())
+            return res(p) if r is None else r
+        return cached
 
     def fitted(self, track, fits, chosen):
         """Record what this fit says about the track; returns the decision for the trace."""
@@ -119,8 +146,9 @@ class RtPathSelection:
         if st is None:
             st = track.rt = {'n_obs': 0, 'skipped': 0, 'explored_hits': None, 'settled': False,
                              'bearing': 0.0, 'range': 0.0, 'idle': 0,
-                             'sizes': [], 'frozen': 0, 'bearing0': None, 'bearing_lo': 0.0, 'bearing_hi': 0.0}
+                             'over': 0, 'sizes': [], 'frozen': 0, 'bearing0': None, 'bearing_lo': 0.0, 'bearing_hi': 0.0}
         self._seen_from(track, st)
+        st['over'] = st['over'] + 1 if (innovation is not None and innovation > self.rt['explore_innovation']) else 0
         frozen = getattr(track, 'rt_frozen', False)
         if frozen:
             st['frozen'] += 1

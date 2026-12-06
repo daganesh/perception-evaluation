@@ -6,7 +6,7 @@ Observes only: nothing here feeds back into the estimate. Line types:
 * ``step``: one image: the detections, association scores and pairs (static and
   person), births, suppressed second boxes, merges, dropped tracks, every fit
   (each start, its minimum and cost, the start chosen, the number of residual
-  evaluations ``nres`` and, in real-time mode, the path taken), the state of every
+  evaluations ``nres``, of projection calls ``ncalls`` and, in real-time mode, the path taken), the state of every
   track after the step, and the step's wall time in ms; with an observation model
   that learns while running, also what it holds after the step;
 * ``snapshot``: an output instant: the ids reported and the wall time in ms;
@@ -43,9 +43,9 @@ class Trace:
     def _write(self, row):
         self.fh.write(json.dumps(row, separators=(',', ':')) + '\n')
 
-    def fit(self, track, n_obs, fits, chosen, nres=None, info=None):
+    def fit(self, track, n_obs, fits, chosen, nres=None, info=None, ncalls=None):
         self._fits.append({
-            'id': track.id, 'hits': track.hits, 'n_obs': n_obs, 'chosen': chosen, 'nres': nres,
+            'id': track.id, 'hits': track.hits, 'n_obs': n_obs, 'chosen': chosen, 'nres': nres, 'ncalls': ncalls,
             **({'rt': info} if info is not None else {}),
             'starts': [{'kind': kind, 'p0': _r(p0), 'ok': sol is not None,
                         'x': _r(sol.x) if sol is not None else None,
