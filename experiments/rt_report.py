@@ -4,7 +4,8 @@
     python experiments/rt_report.py DEFAULT_RUN RT_RUN [--repeat TIMING_DIR] [--out-stem STEM]
 
 DEFAULT_RUN and RT_RUN are finished run folders (experiments/runs/<name>) of the
-default settings and of the real-time mode on the same variants. Reads the traces
+reference (the default settings, or a parent iteration; the tables call it "default")
+and of the real-time mode on the same variants. Reads the traces
 of the every-image runs and writes STEM.md, STEM.json (default
 experiments/results/<rt iteration>_rt_report) and STEM_paths.json (the path of
 every track at every image).
@@ -65,6 +66,7 @@ def work(trace_path: Path) -> dict:
             if rt is None:
                 continue
             paths[rt['path']] += 1
+            paths['frozen'] += bool(rt.get('frozen'))
             projections += 'innovation' in rt
             if rt['path'] == 'full':
                 reasons[rt['reason']] += 1
@@ -86,12 +88,16 @@ def work(trace_path: Path) -> dict:
 
 
 def main(argv=None) -> int:
+    global RA1_MAX, RR3_MIN
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('default_run', type=Path)
     ap.add_argument('rt_run', type=Path)
     ap.add_argument('--repeat', type=Path)
     ap.add_argument('--out-stem', type=Path)
+    ap.add_argument('--limits', type=float, nargs=2, default=[RA1_MAX, RR3_MIN], metavar=('ACCEPT_MAX', 'REJECT_ABOVE'),
+                    help='work-ratio limits of the iteration (default: it070\'s RA1 and RR3)')
     args = ap.parse_args(argv)
+    RA1_MAX, RR3_MIN = args.limits
     summaries = {k: json.loads((run / 'summary.json').read_text()) for k, run in
                  (('default', args.default_run), ('rt', args.rt_run))}
     names = {k: s['iteration'] for k, s in summaries.items()}
@@ -130,6 +136,7 @@ def main(argv=None) -> int:
         'mean_nres_ratio': ratio, 'mean_runs_ratio': mean(lambda x: x['runs_ratio']),
         'mean_fitted_ratio': mean(lambda x: x['fitted_ratio']),
         'paths': dict(paths), 'full_reasons': dict(reasons),
+        'frozen_refine_fits': sum(per[v]['rt']['paths'].get('frozen', 0) for v in variants),
         'criteria': {'RA1': {'text': f'mean residual-evaluation ratio <= {RA1_MAX}', 'value': ratio, 'met': ratio <= RA1_MAX},
                      'RR3': {'text': f'mean residual-evaluation ratio > {RR3_MIN}', 'value': ratio, 'met': ratio > RR3_MIN}},
         'repeat': str(args.repeat) if args.repeat else None,
@@ -159,19 +166,21 @@ def main(argv=None) -> int:
                f'{mean(lambda x: x["default"]["runs_per_step"]):.1f} | {mean(lambda x: x["rt"]["runs_per_step"]):.1f} | '
                f'{mean(lambda x: x["default"]["fitted_per_step"]):.1f} | {mean(lambda x: x["rt"]["fitted_per_step"]):.1f} | '
                f'{mean(lambda x: x["rt"]["boxes_per_step"]):.1f} | | |')
+    frozen = paths.pop('frozen', 0)
     total = sum(paths.values())
     out += ['', '## Paths (every box attributed to a static track)', '',
             '| variant | boxes | skip | refine | full | full, by reason |', '|---|---|---|---|---|---|']
     for v in variants:
         p, why = per[v]['rt']['paths'], per[v]['rt']['full_reasons']
-        n = sum(p.values())
+        n = sum(c for k, c in p.items() if k != 'frozen')
         out.append(f'| {v} | {n} | ' + ' | '.join(f'{p.get(k, 0)} ({100 * p.get(k, 0) / n:.0f}%)' for k in
                                                   ('skip', 'refine', 'full'))
                    + ' | ' + ', '.join(f'{k} {c}' for k, c in sorted(why.items(), key=lambda x: -x[1])) + ' |')
     out.append(f'| **all** | {total} | ' + ' | '.join(f'{paths.get(k, 0)} ({100 * paths.get(k, 0) / total:.0f}%)'
                                                      for k in ('skip', 'refine', 'full'))
                + ' | ' + ', '.join(f'{k} {c}' for k, c in sorted(reasons.items(), key=lambda x: -x[1])) + ' |')
-    out += ['', f'Per image: `{Path(f"{stem}_paths.json").name}`.', '',
+    out += ['', f'Refine fits with the sizes kept (`freeze_size`): {frozen} of {paths.get("refine", 0)}.',
+            '', f'Per image: `{Path(f"{stem}_paths.json").name}`.', '',
             '## Wall time per step (recorded runs; each run under its own load)', '',
             f'Load averages (start, end): default {record["load_average"]["default"]}, rt {record["load_average"]["rt"]}.',
             '', '| variant | p50 ms: default | rt | p95 ms: default | rt | max ms: default | rt | steps <= 100 ms: default | rt | '

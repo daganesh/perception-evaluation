@@ -61,6 +61,16 @@ class RealTimeMode(unittest.TestCase):
         self.assertEqual(text(run(str(cut), old)[0]), text(run(str(cut), self.default)[0]))
         self.assertEqual(settings_mod.with_rt(old)['rt'], self.rt['rt'])
 
+    def test_rt_keys_added_later_default_to_off(self):
+        older = copy.deepcopy(self.rt)
+        for key in [k for k in older['rt'] if k.startswith('freeze_')]:
+            del older['rt'][key]
+        settings_mod.validate(older)
+        self.assertFalse(settings_mod.rt_of(older)['freeze_size'])
+        self.assertIsNone(settings_mod.rt_of(self.default))
+        cut = prefix_input(self.inp, 24, self.root / 'older')
+        self.assertEqual(text(run(str(cut), older)[0]), text(self.out[:24]))
+
     def test_rt_section_is_validated(self):
         bad = copy.deepcopy(self.default)
         bad['rt']['unknown_threshold'] = 1.0
@@ -143,6 +153,52 @@ class RealTimeMode(unittest.TestCase):
                            check=True, capture_output=True)
         self.assertEqual(outs['default'].read_text(), text(run(str(cut), self.default)[0]))
         self.assertEqual(outs['rt'].read_text(), text(run(str(cut), self.rt)[0]))
+
+
+class FrozenSizes(unittest.TestCase):
+    """``freeze_size``: a refine fit that keeps l, w, h (docs/rt-mode.md, section 7)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.root = Path(cls.tmp.name)
+        cls.inp = prefix_input(REPO / 'session_a' / 'input', 45, cls.root / 'prefix')
+        cls.settings = settings_mod.with_rt(settings_mod.load())
+        # loose thresholds so that the short prefix exercises the path; the rule is the same
+        cls.settings['rt'].update(freeze_size=True, freeze_size_tol_m=0.05, freeze_bearing_deg=0.0, freeze_window=1)
+        path = cls.root / 'trace.gz'
+        trace = Trace(path, {})
+        cls.out, _ = run(str(cls.inp), cls.settings, trace)
+        trace.close()
+        cls.steps = [r for r in read_trace(path) if r['type'] == 'step']
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_a_frozen_fit_moves_position_only(self):
+        rt = self.settings['rt']
+        before, frozen, run_length = {}, 0, {}
+        for s in self.steps:
+            after = {k['id']: k for k in s['tracks']}
+            for f in s['fits']:
+                if not f['rt'].get('frozen'):
+                    if f['starts']:
+                        run_length[f['id']] = 0
+                    continue
+                frozen += 1
+                self.assertEqual(f['rt']['path'], 'refine')
+                self.assertGreaterEqual(f['hits'], rt['freeze_min_hits'])
+                run_length[f['id']] = run_length.get(f['id'], 0) + 1
+                self.assertLessEqual(run_length[f['id']], rt['freeze_max_run'])
+                sizes = slice(2, None) if after[f['id']]['cls'] == 'drum' else slice(3, None)
+                self.assertEqual(after[f['id']]['p'][sizes], before[f['id']]['p'][sizes])
+                self.assertEqual(f['starts'][0]['x'][sizes], f['starts'][0]['p0'][sizes])
+            before = after
+        self.assertGreater(frozen, 0, 'the prefix should exercise frozen fits')
+
+    def test_deterministic(self):
+        self.assertEqual(text(run(str(self.inp), self.settings)[0]), text(self.out))
 
 
 class Signals(unittest.TestCase):

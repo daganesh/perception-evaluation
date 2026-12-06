@@ -54,6 +54,7 @@
     "ms_per_residual": 0.31213864903364225,
     "paths": {
      "full": 362,
+     "frozen": 0,
      "refine": 418,
      "skip": 263
     },
@@ -147,6 +148,7 @@
     "ms_per_residual": 0.3831026264136835,
     "paths": {
      "full": 562,
+     "frozen": 0,
      "refine": 854,
      "skip": 666
     },
@@ -240,6 +242,7 @@
     "ms_per_residual": 0.28884403669724773,
     "paths": {
      "full": 230,
+     "frozen": 0,
      "refine": 311,
      "skip": 158
     },
@@ -333,6 +336,7 @@
     "ms_per_residual": 0.284775968511579,
     "paths": {
      "full": 195,
+     "frozen": 0,
      "refine": 318,
      "skip": 173
     },
@@ -426,6 +430,7 @@
     "ms_per_residual": 0.3018267132014847,
     "paths": {
      "full": 262,
+     "frozen": 0,
      "refine": 365,
      "skip": 134
     },
@@ -519,6 +524,7 @@
     "ms_per_residual": 0.29488840582829345,
     "paths": {
      "full": 261,
+     "frozen": 0,
      "refine": 362,
      "skip": 127
     },
@@ -612,6 +618,7 @@
     "ms_per_residual": 0.2892082844861274,
     "paths": {
      "full": 215,
+     "frozen": 0,
      "refine": 376,
      "skip": 133
     },
@@ -705,6 +712,7 @@
     "ms_per_residual": 0.292670947820639,
     "paths": {
      "full": 243,
+     "frozen": 0,
      "refine": 342,
      "skip": 148
     },
@@ -798,6 +806,7 @@
     "ms_per_residual": 0.29641678188731424,
     "paths": {
      "full": 227,
+     "frozen": 0,
      "refine": 366,
      "skip": 138
     },
@@ -891,6 +900,7 @@
     "ms_per_residual": 0.29309124191707875,
     "paths": {
      "full": 227,
+     "frozen": 0,
      "refine": 371,
      "skip": 126
     },
@@ -984,6 +994,7 @@
     "ms_per_residual": 0.3091019872874866,
     "paths": {
      "full": 264,
+     "frozen": 0,
      "refine": 474,
      "skip": 305
     },
@@ -1061,6 +1072,7 @@
  "mean_fitted_ratio": 0.7784967151246207,
  "paths": {
   "full": 3048,
+  "frozen": 0,
   "refine": 4557,
   "skip": 2371
  },
@@ -1071,6 +1083,7 @@
   "backstop": 177,
   "viewpoint": 82
  },
+ "frozen_refine_fits": 0,
  "criteria": {
   "RA1": {
    "text": "mean residual-evaluation ratio <= 0.5",

@@ -4,7 +4,8 @@
 fit one of three start lists:
 
 * ``skip``    no start: the estimate is kept, the stored box waits for the next fit;
-* ``refine``  the previous estimate only;
+* ``refine``  the previous estimate only; with ``freeze_size`` and a geometry the last
+  fits agree on, position and yaw only (the sizes stay; docs/rt-mode.md, section 7);
 * ``full``    what the wrapped strategy returns at this box (the default behaviour).
 
 It only removes work: every optimiser run it allows is one the default would also
@@ -83,14 +84,32 @@ class RtPathSelection:
             return 'skip', 'consistent', innovation
         return 'refine', 'confident', innovation
 
+    def freeze(self, track):
+        """Whether a refine fit of ``track`` may keep the sizes: the last free fits agree on
+        them, the boxes span enough bearing, and the sizes were refitted recently."""
+        rt, st = self.rt, track.rt
+        if not rt['freeze_size'] or track.hits < rt['freeze_min_hits'] or st['frozen'] >= rt['freeze_max_run']:
+            return False
+        if len(st['sizes']) < rt['freeze_window'] + 1:
+            return False
+        sizes = np.array(st['sizes'])
+        if float(np.max(sizes.max(0) - sizes.min(0))) > rt['freeze_size_tol_m']:
+            return False
+        return st['bearing_hi'] - st['bearing_lo'] >= math.radians(rt['freeze_bearing_deg'])
+
     # --- the start_generation contract ----------------------------------------------------
     def starts(self, track, obs, res, lo, hi):
         path, reason, innovation = self.decide(track, obs)
         track.rt_decision = (path, reason, innovation)
+        track.rt_frozen = False
         if path == 'skip':
             return []
         if path == 'refine':
-            return [('current', np.clip(track.p, np.array(lo) + 1e-6, np.array(hi) - 1e-6))]
+            p0 = np.clip(track.p, np.array(lo) + 1e-6, np.array(hi) - 1e-6)
+            track.rt_frozen = self.freeze(track)
+            if track.rt_frozen:     # position (and yaw) only; the sizes stay
+                return [('current', p0, [0, 1] if track.cls == 'drum' else [0, 1, 2])]
+            return [('current', p0)]
         return self.inner.starts(track, obs, res, lo, hi)
 
     def fitted(self, track, fits, chosen):
@@ -99,7 +118,16 @@ class RtPathSelection:
         st = getattr(track, 'rt', None)
         if st is None:
             st = track.rt = {'n_obs': 0, 'skipped': 0, 'explored_hits': None, 'settled': False,
-                             'bearing': 0.0, 'range': 0.0, 'idle': 0}
+                             'bearing': 0.0, 'range': 0.0, 'idle': 0,
+                             'sizes': [], 'frozen': 0, 'bearing0': None, 'bearing_lo': 0.0, 'bearing_hi': 0.0}
+        self._seen_from(track, st)
+        frozen = getattr(track, 'rt_frozen', False)
+        if frozen:
+            st['frozen'] += 1
+        elif chosen is not None:      # the sizes were free and a result was taken
+            st['frozen'] = 0
+            st['sizes'] = (st['sizes'] + [np.array(track.p[2:] if track.cls == 'drum' else track.p[3:])]
+                           )[-(self.rt['freeze_window'] + 1):]
         st['n_obs'] = len(track.obs)
         st['skipped'] = st['skipped'] + 1 if path == 'skip' else 0
         if path == 'full':
@@ -110,9 +138,19 @@ class RtPathSelection:
                 if st['idle'] >= self.cfg['flip_every']:     # nothing to explore at this track
                     self._explored(track, st, True)
         info = {'path': path, 'reason': reason, 'settled': st['settled']}
+        if frozen:
+            info['frozen'] = True
         if innovation is not None:
             info['innovation'] = round(innovation, 3)
         return info
+
+    def _seen_from(self, track, st):
+        """Keep the span of bearings (object to camera) of the track's boxes."""
+        bearing, _ = self.view(track, track.obs[-1][0])
+        if st['bearing0'] is None:
+            st['bearing0'] = bearing
+        turn = (bearing - st['bearing0'] + math.pi) % (2 * math.pi) - math.pi
+        st['bearing_lo'], st['bearing_hi'] = min(st['bearing_lo'], turn), max(st['bearing_hi'], turn)
 
     def _explored(self, track, st, settled):
         st['explored_hits'], st['settled'], st['idle'] = track.hits, settled, 0

@@ -13,6 +13,7 @@ from .observation import occluder_box
 from .person import PersonTrack
 from .realtime import RtPathSelection
 from .seams import build, register
+from .settings import rt_of
 from .static import StaticTrack
 
 
@@ -91,8 +92,8 @@ class WorldModel:
         self.cfg = dict(settings['params'])
         self.priors = settings['priors']
         self.seams = build(settings['algorithms'], self.cfg)
-        rt = settings.get('rt')
-        if rt is not None and rt['enabled']:     # real-time mode: gate the starts of the static fit
+        rt = rt_of(settings)
+        if rt is not None:     # real-time mode: gate the starts of the static fit
             self.seams['start_generation'] = RtPathSelection(self.seams['start_generation'], self.cfg, rt)
         self.trace = trace
         self.tracks = []

@@ -50,13 +50,23 @@ def validate(settings, reference=None):
                 problems.append(f'algorithms.{seam}: needs {{"name": ..., "params": {{...}}}}')
         if 'rt' in settings:
             rt, ref_rt = settings['rt'], ref.get('rt') or json.loads(DEFAULT_PATH.read_text())['rt']
-            if not isinstance(rt, dict) or set(rt) != set(ref_rt):
-                problems.append(f'rt: keys must be {sorted(ref_rt)}')
+            if not isinstance(rt, dict) or set(rt) - set(ref_rt) or 'enabled' not in rt:
+                problems.append(f'rt: keys must be among {sorted(ref_rt)}, with "enabled"')
             else:
                 problems += [f'rt.{name}: {type(value).__name__}, expected {type(ref_rt[name]).__name__}'
                              for name, value in rt.items() if type(value) is not type(ref_rt[name])]
     if problems:
         raise ValueError('invalid settings: ' + '; '.join(problems))
+
+
+def rt_of(settings):
+    """The real-time section with every key, or None when the mode is off. Keys a settings
+    file does not have (an iteration defined before the key existed) take the value of
+    solver/settings.json, where every later addition is off."""
+    rt = settings.get('rt')
+    if rt is None or not rt['enabled']:
+        return None
+    return {**json.loads(DEFAULT_PATH.read_text())['rt'], **rt}
 
 
 def with_rt(settings):
