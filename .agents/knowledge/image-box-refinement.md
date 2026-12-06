@@ -52,3 +52,8 @@ Run scripts without `python -I`: they import their siblings.
 - A 1.5 m person cylinder as occluder hides far too much when the worker is near the camera; use 0.5 m
   (body) as the earlier studies do.
 - The truth projection agrees with `benchmark/ceiling.py` `true_box` to rounding.
+- In the solver since it080 (docs/box-refine-default.md): `solver/worldmodel/box_refine.py`, settings
+  section `box_refine` (absent = off; on in solver/settings.json), `--no-box-refine`. Same boxes as the
+  replay. In view better (0.141 -> 0.127 m); memory position (+1.4 cm) and all-frames missed/false
+  static instances worse (noise_s4 most); +120 ms per step. Default-or-opt-in is the owner's call.
+- The baseline-identity tests now run with refinement off (`settings.without_box_refine`).
