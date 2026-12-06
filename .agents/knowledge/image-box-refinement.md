@@ -15,7 +15,9 @@ Results and definitions: `docs/box-refine.md`.
 | `run.py` | Runs all methods -> `cache/refined.json`, `cache/masks.npz` (git-ignored) |
 | `analyse.py` | Per-edge tables and the pre-declared verdict -> `experiments/results/box_refine.{md,json}` |
 | `overlays.py` | Best / worst overlays -> `docs/evidence/images/box_refine_*.png` |
-| `test_box_refine.py` | 14 synthetic tests (rendered box, fallbacks, truth states, verdict) |
+| `edge_check.py` | Post hoc, mask-free: where the image's object edge lies against the prism |
+| `replay.py` | `run`: refine every image of the 11 dev variants, unchanged solver per arm, runner scoring; `report` |
+| `test_box_refine.py` | 19 synthetic tests (rendered box, fallbacks, truth, edge walk, replay plumbing, rules) |
 
 ## Run
 
@@ -25,6 +27,7 @@ python3 -m venv .venv && .venv/bin/pip install -r experiments/box_refine/require
 .venv/bin/python experiments/box_refine/run.py        # ~4 min CPU; SAM weights ~0.9 GB downloaded once
 .venv/bin/python experiments/box_refine/analyse.py [--person-diameter 0.5 --out ...]
 .venv/bin/python experiments/box_refine/overlays.py
+.venv/bin/python experiments/box_refine/replay.py run --jobs 6 && .venv/bin/python experiments/box_refine/replay.py report   # ~45 min
 ```
 
 Needs torch, transformers and OpenCV (pinned in `experiments/box_refine/requirements.txt`).
@@ -32,9 +35,14 @@ Run scripts without `python -I`: they import their siblings.
 
 ## Facts worth knowing
 
-- Masks beat the detection box on 3-4 of 4 edges (83 clean boxes). Edge-error IQR falls about 3x;
-  the median inset to the prism stays at 2-3 px per edge for every method. That inset is most likely
-  the asset not filling its `size_m` prism, not the segmenter.
+- Masks beat the detection box on 3-4 of 4 edges (83 clean boxes). Edge-error IQR falls about 3x.
+  The remaining 2 px inset to the prism is the yardstick's: the rendered objects end ~2 px inside
+  their `size_m` prisms (`edge_check.py`, docs/box-refine.md s3).
+- Replay (docs/box-refine-replay.md): GrabCut boxes on every image, all static classes, unchanged
+  solver: position mean 0.141 -> 0.128 m over 11 variants, median 0.105 -> 0.067, p95 worse
+  (0.385 -> 0.434). Drums gain most; box classes only fails the rule. Losses: `row_1` (cut box whose
+  only two-sided edge, the top, GrabCut moves), `row_6`, `side_3` yaw.
+- The venv needs the repo's `requirements.txt` too (jsonschema for the scorer).
 - GrabCut ~19 ms/box; SAM 2.1 hiera-large ~0.95 s/box on CPU.
 - Single-view yaw from the bottom corners picks the wrong long side on ~20% of views
   (`row_6` always, `back_2` ~22%); the footprint axis mod 90 deg has a median error of ~3 deg.
