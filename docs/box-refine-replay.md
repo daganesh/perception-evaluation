@@ -121,10 +121,14 @@ one duplicate appears on one variant.
 | row_6 | pallet | 0.200 | **0.259** | loss; ground truth already suspect |
 | row_1 | drum | 0.150 | **0.209** | loss (`gc_all` 0.262) |
 
-* **`row_1`** is a near drum seen in 9 images, always cut by the bottom-left image corner. Its only
-  two-sided edge is the top, and GrabCut moves that top 18-27 px down on 4 of the 9 boxes, so the
-  range estimate moves with it. A one-sided edge is protected by the fallbacks; a lone two-sided edge
-  on a cut box is not.
+* **`row_1`** is a near drum seen in 9 images, always cut by the bottom-left image corner; its top and
+  right edges are its only clean ones. *Corrected after a frame-by-frame check against its (static)
+  truth* (`docs/box-refine.md` section 4): GrabCut moves the top 18-27 px down on 4 of the 9 boxes, but on
+  3 of those 4 it is correcting a detection top that is 15-24 px too high; only frame 9.3 s is a GrabCut
+  failure (top 22 px too low). Over its clean edges GrabCut is better than the detection (median abs
+  error 3.7 against 6.7 px on the 7 non-snapshot frames). So the image boxes do not explain this loss;
+  its sensitivity to the inset (`gc_all` 0.262, `gc_all_inset` 0.209) points to how the solver turns a
+  cut box into a range, which is not investigated here.
 * **`row_6`**: its detection boxes already fit the quarter-turned prism better (`docs/image-feasibility.md`).
   Tighter boxes follow the image even more closely, so they agree less with this ground truth.
 * **`side_3`**: position slightly better but yaw worse. Pallets with loads give masks that follow the
@@ -162,8 +166,10 @@ an edge kept because a person box covers it on 526 edges, because the mask reach
 
 ### 2.8 Next steps
 
-1. **Protect cut boxes:** keep the detection edge on a box that is cut by the border when the refined
-   edge moves by more than a few pixels (the `row_1` loss). Cheap, and aimed at the tail.
+1. ~~Protect cut boxes~~ **checked and rejected** (`docs/box-refine.md` section 4): corner cuts do
+   degrade GrabCut in general, but the detection edges on the same cut boxes are worse, so falling back
+   to them does not help at any threshold. The `row_1` loss is a solver question (how a cut box becomes
+   a range), not an image-box one.
 2. **Relax the person fallback:** it keeps raw edges on about half of the boxes near the person. Use
    the person's predicted depth to drop the rule when the person is behind the object.
 3. **Keyframe mode** (refine at snapshots only): now worth measuring as the cheaper option, since

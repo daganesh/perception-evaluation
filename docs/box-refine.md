@@ -371,3 +371,34 @@ object and scored on the same images, so first test whether the failure is gener
   9 replay frames).
 * **Disclosed before running.** I had already scored `row_1` frame by frame against its (static) truth.
   The real cut boxes are therefore not blind; the threshold is chosen without them.
+
+### 4.2 Result
+
+Outputs: `experiments/results/box_refine_cut_check.{md,json}`. 83 boxes x 4 corners x 2 cut sizes = 664
+simulated cuts, 1328 kept edges. Gross = |error| > max(4 px, 15% of the extent).
+
+| kept edges, GrabCut | gross uncut | gross cut | detection (clipped) gross | median abs, uncut / cut / detection |
+|---|---|---|---|---|
+| 15% cut | 1.5% | 6.5% | 15.5% | 2.2 / 2.2 / 3.2 px |
+| 30% cut | 1.5% | **10.1%** | 23.0% | 2.2 / 2.1 / 3.2 px |
+
+* **The rule holds: the failure is general.** At the 30% cut the gross share rises 8.6 points (required:
+  5). It shows on every corner (9-12%) and every class (drums least, 6%). The median does not move: a
+  corner cut adds a tail, not a bias.
+* **But the detection is not a better fallback.** On the same cut boxes the clipped detection edges are
+  gross twice as often (23%) and have a larger median error. A protection threshold chosen on the
+  simulated cuts alone ends at the largest candidate, T = 0.30 (median abs 2.17 px against 2.14 px
+  unprotected); every smaller T is worse.
+* **Held out, the same.** On the real border-cut boxes (36 snapshot boxes and `row_1` on 7 more frames,
+  99 clean edges), GrabCut has median abs error 3.8 px and 7% gross; the detection 6.3 px and 12%. T = 0.30
+  changes nothing; smaller T values are worse.
+* **`row_1` was misdiagnosed** in the first replay write-up. Its big top moves are mostly GrabCut correcting
+  a detection top that is 15-24 px too high; one frame in 9 (9.3 s) is a real GrabCut failure. Its solver
+  loss is therefore not caused by worse image boxes (`docs/box-refine-replay.md` 2.3, corrected).
+* **Verdict: no protection rule.** Corner cuts are a real, general weakness of GrabCut, but falling back
+  to the detection is not the fix. A fix would need another signal: agreement across consecutive images, or
+  a segmenter that does not need background on all sides.
+* Limits: simulated cuts crop the image, so they remove context exactly as the image border does, but
+  the clipped detection box is the true detector box cut, not what the detector would output for a cut
+  object. The real cut boxes were looked at before the check (disclosed in 4.1); the threshold was chosen
+  without them.
