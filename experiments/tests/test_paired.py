@@ -266,6 +266,8 @@ class RevisedCriteria(unittest.TestCase):
     def test_real_time_is_read_from_the_record_or_overridden(self):
         self.assertFalse(r1.real_time(record()))
         self.assertTrue(r1.real_time(record(real_time=True)))
+        self.assertTrue(r1.real_time(record(settings={"rt": {"enabled": True}})))
+        self.assertFalse(r1.real_time(record(settings={"rt": {"enabled": False}})))
         self.assertTrue(r1.real_time(record(solver={'path': 'solver/solve.py', 'args': ['--rt']})))
         self.assertTrue(r1.real_time(record(solver={'path': 'solver/solve.py', 'real_time': True})))
         self.assertTrue(r1.real_time(record(), 'on'))

@@ -104,7 +104,7 @@ class FlagRule(unittest.TestCase):
         parent = compare.load('it001_baseline_dev11')
         want = {'it020_obs_view_quality': 'not accepted as a flag: significant harm',
                 'it022_obs_online_bottom_shortfall': 'not accepted as a flag: no significant gain',
-                'it030_report_person_three_boxes': 'not accepted as a flag: significant harm',
+                'it030_report_person_three_boxes': 'accepted as a flag',          # with the owner's guardrail exception
                 'it031_person_suppress_near_tracked': 'not accepted as a flag: no significant gain',
                 'it060_obs_predicted_occlusion': 'accepted as a flag'}
         for name, verdict in want.items():

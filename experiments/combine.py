@@ -90,6 +90,14 @@ def declared(combo: str, flag_names: list) -> dict | None:
     return None
 
 
+def exceptions(name: str) -> set:
+    """Guardrail exceptions the iteration's definition declares (empty if it has none)."""
+    try:
+        return set(iterations.load(name).get('guardrail_exceptions') or [])
+    except (OSError, ValueError):
+        return set()
+
+
 def interaction(combo: dict, parts: dict, baseline: dict, metric: str) -> dict:
     """Paired summary of d_combo - sum(d_flag) over the variants every run has."""
     better = METRICS[metric][0] or 'lower'
@@ -139,8 +147,9 @@ def combine(combo: dict, parts: dict, baseline: dict, rt: str = 'auto') -> dict:
         vs_flags[name] = flag_rule.metric_summaries(combo, shared, flag_rule.PRIMARY) if shared['variants'] else {}
     return {'combination': combo['iteration'], 'flags': list(parts), 'baseline': baseline['iteration'],
             'declared': declared(combo['iteration'], list(parts)), 'conflicts': bad,
-            'flag_level': {name: flag_rule.judge(res, baseline, r1.real_time(res, rt)) for name, res in parts.items()},
-            'combination_level': flag_rule.judge(combo, baseline, is_rt),
+            'flag_level': {name: flag_rule.judge(res, baseline, r1.real_time(res, rt), exceptions(name))
+                           for name, res in parts.items()},
+            'combination_level': flag_rule.judge(combo, baseline, is_rt, exceptions(combo['iteration'])),
             'vs_each_flag': vs_flags,
             'additivity': [interaction(combo, parts, baseline, m) for m in METRIC_SET]}
 

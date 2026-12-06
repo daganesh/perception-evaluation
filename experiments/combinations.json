@@ -2,8 +2,50 @@
  "rule": "A combination of flags is declared here (name, flags, baseline, hypothesis, date) BEFORE it is run. At most 3 declared combinations may be open (declared, not yet reported) at a time; only flags accepted individually under R2 may be combined; pairs before triples. combine.py marks any other combination 'not pre-declared: exploratory'. See docs/flags-and-combinations.md.",
  "max_open": 3,
  "combinations": [
-  {"name": "c04_ceiling_all_three", "flags": ["c01_ceiling_no_false_boxes", "c02_ceiling_true_edges", "c03_ceiling_fill_missing"],
-   "baseline": "it000_baseline_refactor", "declared": "2026-12-06", "status": "demonstration",
-   "hypothesis": "Not a flag combination: three input oracles already run in phase 1, used only to exercise combine.py on recorded results. Not counted against max_open."}
+  {
+   "name": "c04_ceiling_all_three",
+   "flags": [
+    "c01_ceiling_no_false_boxes",
+    "c02_ceiling_true_edges",
+    "c03_ceiling_fill_missing"
+   ],
+   "baseline": "it000_baseline_refactor",
+   "declared": "2026-12-06",
+   "status": "demonstration",
+   "hypothesis": "Not a flag combination: three input oracles already run in phase 1, used only to exercise combine.py on recorded results. Not counted against max_open."
+  },
+  {
+   "name": "cmb01_it030_it060",
+   "flags": [
+    "lx030_person_three_boxes",
+    "lx060_predicted_occlusion"
+   ],
+   "baseline": "lx001_baseline_x86",
+   "declared": "2026-12-06",
+   "status": "declared",
+   "hypothesis": "Different seams, different objects: effects add."
+  },
+  {
+   "name": "cmb02_rt_it030",
+   "flags": [
+    "lx076_rt_released",
+    "lx030_person_three_boxes"
+   ],
+   "baseline": "lx001_baseline_x86",
+   "declared": "2026-12-06",
+   "status": "declared",
+   "hypothesis": "--rt touches static fits, it030 person reporting: effects add."
+  },
+  {
+   "name": "cmb03_rt_it060",
+   "flags": [
+    "lx076_rt_released",
+    "lx060_predicted_occlusion"
+   ],
+   "baseline": "lx001_baseline_x86",
+   "declared": "2026-12-06",
+   "status": "declared",
+   "hypothesis": "--rt keeps the position gain of predicted occlusion at a fraction of its step time; interaction unknown."
+  }
  ]
 }

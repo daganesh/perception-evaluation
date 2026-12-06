@@ -79,15 +79,15 @@ TIME_HEADLINE = ['time_step_p50_ms', 'time_step_p95_ms']
 def real_time(result: dict, override: str = 'auto') -> bool:
     """Whether a run was made in the solver's real-time mode (``--rt``).
 
-    The flag is being added by another session; until its record format is fixed this
-    looks in the places a runner would plausibly write it. ``override``: 'on' / 'off'
+    An iteration turns the mode on with ``settings["rt"]["enabled"]`` (docs/rt-mode.md); the
+    other places are kept for a runner that records the command-line flag instead. ``override``: 'on' / 'off'
     (compare.py --rt) decide regardless of the record."""
     if override in ('on', 'off'):
         return override == 'on'
     solver = result.get('solver') if isinstance(result.get('solver'), dict) else {}
     args = solver.get('args') or result.get('solver_args') or []
-    params = (result.get('settings') or {}).get('params') or {}
-    return bool(result.get('real_time') or solver.get('real_time') or params.get('real_time')
+    settings = result.get('settings') or {}
+    return bool((settings.get('rt') or {}).get('enabled') or result.get('real_time') or solver.get('real_time')
                 or '--rt' in args)
 
 
