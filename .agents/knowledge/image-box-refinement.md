@@ -40,8 +40,11 @@ Run scripts without `python -I`: they import their siblings.
   their `size_m` prisms (`edge_check.py`, docs/box-refine.md s3).
 - Replay (docs/box-refine-replay.md): GrabCut boxes on every image, all static classes, unchanged
   solver: position mean 0.141 -> 0.128 m over 11 variants, median 0.105 -> 0.067, p95 worse
-  (0.385 -> 0.434). Drums gain most; box classes only fails the rule. Losses: `row_1` (cut box whose
-  only two-sided edge, the top, GrabCut moves), `row_6`, `side_3` yaw.
+  (0.385 -> 0.434). Drums gain most; box classes only fails the rule. Losses: `row_1`, `row_6`, `side_3` yaw.
+  `row_1`'s image boxes are better than the detections; its loss is in the solver (cut box -> range).
+- Corner cuts (`cut_check.py`, docs/box-refine.md s4): simulated cuts raise GrabCut's gross-edge share
+  1.5% -> 10% on the remaining edges, but the clipped detection is worse (23%), so a "keep the
+  detection edge on cut boxes" rule does not help at any threshold. Do not re-propose it.
 - The venv needs the repo's `requirements.txt` too (jsonschema for the scorer).
 - GrabCut ~19 ms/box; SAM 2.1 hiera-large ~0.95 s/box on CPU.
 - Single-view yaw from the bottom corners picks the wrong long side on ~20% of views
