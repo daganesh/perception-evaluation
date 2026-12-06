@@ -20,6 +20,7 @@ import analyse  # noqa: E402
 import refine  # noqa: E402
 import truth as T  # noqa: E402
 import edge_check  # noqa: E402
+import replay  # noqa: E402
 
 W, H = 640, 360
 
@@ -170,6 +171,46 @@ class EdgeCheck(unittest.TestCase):
 
     def test_object_at_true_edge(self):
         self.assertEqual(self.walk(0), [0, 0, 0, 0])
+
+
+class Replay(unittest.TestCase):
+    ROWS = [{'timestamp_ns': 0, 'detections': [
+        {'class': 'pallet', 'bbox': [1, 2, 3, 4], 'confidence': 0.9},
+        {'class': 'person', 'bbox': [5, 6, 7, 8], 'confidence': 0.8},
+        {'class': 'drum', 'bbox': [9, 10, 11, 12], 'confidence': 0.7}]}]
+    REFINED = {'grabcut': {'boxes': [[[0, 1, 4, 5], None, [8, 9, 12, 13]]]}}
+
+    def test_only_planned_classes_change(self):
+        out = replay.apply_refined(self.ROWS, self.REFINED, {'pallet': 'grabcut'})
+        d = out[0]['detections']
+        self.assertEqual(d[0], {'class': 'pallet', 'bbox': [0, 1, 4, 5], 'confidence': 0.9})
+        self.assertEqual(d[1], self.ROWS[0]['detections'][1])
+        self.assertEqual(d[2], self.ROWS[0]['detections'][2])
+        self.assertEqual(self.ROWS[0]['detections'][0]['bbox'], [1, 2, 3, 4])      # input untouched
+
+    def test_arm_session_links_all_but_detections(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / 'v'
+            (src / 'input').mkdir(parents=True)
+            (src / 'ground_truth').mkdir()
+            for n in ('detections.jsonl', 'calibration.json', 'robot_poses.jsonl'):
+                (src / 'input' / n).write_text('x\n')
+            dst = replay.arm_session(src, Path(tmp) / 'a', self.ROWS)
+            self.assertTrue((dst / 'input' / 'calibration.json').is_symlink())
+            self.assertFalse((dst / 'input' / 'detections.jsonl').is_symlink())
+            self.assertEqual(json.loads((dst / 'input' / 'detections.jsonl').read_text()), self.ROWS[0])
+            self.assertTrue((dst / 'ground_truth').is_symlink())
+
+    def test_rule(self):
+        names = ['identity'] + [f'v{i}' for i in range(10)]
+        def res(pos):
+            return {v: {'metrics': {'off_pos_mean': p, 'af_yaw45_share': 0.1, 'off_recall': 1.0}}
+                    for v, p in zip(names, pos)}
+        r = {'raw': res([0.10] * 11), 'a': res([0.08] * 11), 'b': res([0.08] * 7 + [0.11] * 4)}
+        self.assertTrue(replay.verdict(r, 'a', names)['improves'])
+        self.assertFalse(replay.verdict(r, 'b', names)['improves'])           # better on 7 of 11 only
 
 
 class Verdict(unittest.TestCase):
