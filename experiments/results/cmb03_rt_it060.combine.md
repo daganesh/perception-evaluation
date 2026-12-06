@@ -1,6 +1,6 @@
 # Combination cmb03_rt_it060 = lx076_rt_released + lx060_predicted_occlusion, against lx001_baseline_x86
 
-**Pre-declared** on 2026-12-06 (declared): --rt keeps the position gain of predicted occlusion at a fraction of its step time; interaction unknown.
+**Pre-declared** on 2026-12-06 (reported): --rt keeps the position gain of predicted occlusion at a fraction of its step time; interaction unknown.
 
 The variants re-use one scene; every table below is one more set of comparisons on the same recordings.
 

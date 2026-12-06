@@ -114,6 +114,29 @@ class FlagRule(unittest.TestCase):
                 self.assertFalse(c['promotion_candidate'])
                 self.assertTrue(c['flag']['post_hoc'])
 
+    def test_an_exception_passes_the_flag_level_only(self):
+        parent = compare.load('it001_baseline_dev11')
+        this = compare.load('it030_report_person_three_boxes')
+        f = flags.judge(this, parent, rt=True, exceptions={'af_person_images_missing'})
+        self.assertEqual(f['verdict'], 'accepted as a flag')
+        self.assertEqual(f['excepted'], ['af_person_images_missing'])
+        self.assertIn('no guardrail breach passed by an exception', f['promotion']['failed'])
+        self.assertIn('passed by an exception', '\n'.join(flags.markdown(f)))
+        self.assertEqual(flags.judge(this, parent, rt=True)['verdict'], 'not accepted as a flag: significant harm')
+
+    def test_recorded_combinations(self):
+        base = compare.load('lx001_baseline_x86')
+        want = {'cmb01_it030_it060': ('accepted as a flag', ['af_pos_mean', 'af_person_images_extra']),
+                'cmb02_rt_it030': ('accepted as a flag', ['af_person_images_extra']),
+                'cmb03_rt_it060': ('not accepted as a flag: significant harm', [])}
+        for name, (verdict, gains) in want.items():
+            with self.subTest(combination=name):
+                this = compare.load(name)
+                f = flags.judge(this, base, combine.r1.real_time(this, None), combine.exceptions(name))
+                self.assertEqual((f['verdict'], f['gains']), (verdict, gains))
+                self.assertFalse(f['promotion']['candidate'])
+                self.assertFalse(f['post_hoc'])                               # R2 was written before these runs
+
 
 class Combination(unittest.TestCase):
     def setUp(self):

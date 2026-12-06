@@ -12,7 +12,7 @@ run: `it010`, `it040`, `it050`, `it051`, `it061`; `it021` is dropped. Sections 1
 guardrail tolerances, run time only in real-time mode. Re-judged post hoc under R1 ([rules revision R1](rules-revision-r1.md)):
 `it060` meets the revised criteria with open concerns, `it020`, `it022`, `it031` inconclusive, `it030` rejected; nothing
 is adopted by that. **Section 5.3 (rule R2, 2026-12-06)** separates "accepted as a flag" from "promoted to default":
-post hoc, `it060` is accepted as a flag and nothing is a candidate for the default ([flags and combinations](flags-and-combinations.md)). Each planned iteration has a draft definition in `experiments/iterations/` with
+post hoc, `it060` is accepted as a flag, `it030` by the owner's exception decided after its run, and nothing is a candidate for the default. Three declared combinations were run on 2026-12-06: `it030` + `it060` and real-time + `it030` accepted (exactly additive), real-time + `it060` not accepted (step time) ([flags and combinations](flags-and-combinations.md), section 5). Each planned iteration has a draft definition in `experiments/iterations/` with
 `"status": "planned"`; the runner refuses it until the owner sets `"ready"`. Framework and interfaces: [architecture](architecture.md). Evidence behind the choices:
 [findings](findings.md), [variants](variants.md), [research directions](research-directions.md).
 
@@ -321,6 +321,15 @@ not assumed to add: the phase 1 ceilings do not (`c04` gains 7.3 cm in all-image
 to `c03` sum to 9.8 cm). Combinations are **declared before they are run** in
 `experiments/combinations.json`, at most three open at a time, only of flags accepted individually,
 pairs before triples; anything else is reported as exploratory.
+
+**Guardrail exceptions.** A definition may list guardrails in `guardrail_exceptions`; they are printed
+but do not block level 1. An exception added after the run (as for `it030`, by the owner, 2026-12-06)
+is a decision, not a pre-registered pass, and is reported as such. It is given for the opt-in flag; it
+does not carry to promotion.
+
+**Open (not changed here): speed is not a gain under R2.** Step time counts only as a harm in real-time
+runs, so real-time mode itself reads "no significant gain". Whether step time becomes a primary metric
+for real-time runs is the owner's decision, to be taken before the next real-time run.
 
 ### Decision gates
 

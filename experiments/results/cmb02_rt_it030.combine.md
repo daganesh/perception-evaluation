@@ -1,6 +1,6 @@
 # Combination cmb02_rt_it030 = lx076_rt_released + lx030_person_three_boxes, against lx001_baseline_x86
 
-**Pre-declared** on 2026-12-06 (declared): --rt touches static fits, it030 person reporting: effects add.
+**Pre-declared** on 2026-12-06 (reported): --rt touches static fits, it030 person reporting: effects add.
 
 The variants re-use one scene; every table below is one more set of comparisons on the same recordings.
 

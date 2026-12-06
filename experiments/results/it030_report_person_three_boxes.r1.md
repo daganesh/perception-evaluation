@@ -4,7 +4,7 @@
 
 **Verdict under the revised rules R1 (2026-12-05, post hoc): meets rejection criteria.** Details in the section "Revised rules" below.
 
-**Under rule R2 (2026-12-06, post hoc): not accepted as a flag: significant harm; not a candidate for promotion to default.**
+**Under rule R2 (2026-12-06, post hoc): accepted as a flag; not a candidate for promotion to default.**
 
 - Hypothesis: The second person is two false person boxes 0.2 s apart (traced, docs/variants.md section 8); reporting a new person only after three boxes within `window_s` removes it at the cost of reporting a real new person about one image later.
 - Expected effect: Extra-person images from 53 (sum over variants) to near 0; person missing images +1 on variants that start with the person in view.
@@ -31,32 +31,32 @@
 
 | vs | variant | metric | before | after | excepted |
 |---|---|---|---|---|---|
-| parent | identity | af_person_images_missing | 0 | 2 |  |
-| parent | loop | af_person_images_missing | 0 | 2 |  |
-| parent | speed_1p5 | af_person_images_missing | 0 | 2 |  |
-| parent | later_start_a | af_person_images_missing | 0 | 2 |  |
-| parent | noise_s0 | af_person_images_missing | 0 | 3 |  |
-| parent | noise_s1 | af_person_images_missing | 1 | 3 |  |
-| parent | noise_s2 | af_person_images_missing | 0 | 2 |  |
-| parent | noise_s3 | af_person_images_missing | 0 | 2 |  |
-| parent | noise_s4 | af_person_images_missing | 2 | 4 |  |
-| parent | noise_s5 | af_person_images_missing | 1 | 2 |  |
-| parent | no_bottom_bias | af_person_images_missing | 0 | 2 |  |
-| baseline | identity | af_person_images_missing | 0 | 2 |  |
-| baseline | loop | af_person_images_missing | 0 | 2 |  |
-| baseline | speed_1p5 | af_person_images_missing | 0 | 2 |  |
-| baseline | later_start_a | af_person_images_missing | 0 | 2 |  |
-| baseline | noise_s0 | af_person_images_missing | 0 | 3 |  |
-| baseline | noise_s1 | af_person_images_missing | 1 | 3 |  |
-| baseline | noise_s2 | af_person_images_missing | 0 | 2 |  |
-| baseline | noise_s3 | af_person_images_missing | 0 | 2 |  |
-| baseline | noise_s4 | af_person_images_missing | 2 | 4 |  |
-| baseline | noise_s5 | af_person_images_missing | 1 | 2 |  |
-| baseline | no_bottom_bias | af_person_images_missing | 0 | 2 |  |
+| parent | identity | af_person_images_missing | 0 | 2 | yes |
+| parent | loop | af_person_images_missing | 0 | 2 | yes |
+| parent | speed_1p5 | af_person_images_missing | 0 | 2 | yes |
+| parent | later_start_a | af_person_images_missing | 0 | 2 | yes |
+| parent | noise_s0 | af_person_images_missing | 0 | 3 | yes |
+| parent | noise_s1 | af_person_images_missing | 1 | 3 | yes |
+| parent | noise_s2 | af_person_images_missing | 0 | 2 | yes |
+| parent | noise_s3 | af_person_images_missing | 0 | 2 | yes |
+| parent | noise_s4 | af_person_images_missing | 2 | 4 | yes |
+| parent | noise_s5 | af_person_images_missing | 1 | 2 | yes |
+| parent | no_bottom_bias | af_person_images_missing | 0 | 2 | yes |
+| baseline | identity | af_person_images_missing | 0 | 2 | yes |
+| baseline | loop | af_person_images_missing | 0 | 2 | yes |
+| baseline | speed_1p5 | af_person_images_missing | 0 | 2 | yes |
+| baseline | later_start_a | af_person_images_missing | 0 | 2 | yes |
+| baseline | noise_s0 | af_person_images_missing | 0 | 3 | yes |
+| baseline | noise_s1 | af_person_images_missing | 1 | 3 | yes |
+| baseline | noise_s2 | af_person_images_missing | 0 | 2 | yes |
+| baseline | noise_s3 | af_person_images_missing | 0 | 2 | yes |
+| baseline | noise_s4 | af_person_images_missing | 2 | 4 | yes |
+| baseline | noise_s5 | af_person_images_missing | 1 | 2 | yes |
+| baseline | no_bottom_bias | af_person_images_missing | 0 | 2 | yes |
 
 ## Rule R2 (2026-12-06): accepted as a flag, promoted to default
 
-**Level 1, opt-in flag: not accepted as a flag: significant harm.**
+**Level 1, opt-in flag: accepted as a flag.**
 **Level 2, default: not a candidate for promotion** (the owner decides; the default settings stay the baseline's until then).
 
 **Post hoc.** R2 was written on 2026-12-06, after this run and with its results known.
@@ -72,16 +72,18 @@ Against `it001_baseline_dev11`, differences per variant. Run time does not count
 
 Significant gains: af_person_images_extra.
 
-Significant harms: 
-- guardrail af_person_images_missing (systematic): mean +2, median +2; better on 0, worse on 11, equal on 0 of 11 (sign test p = 0.001); 95% interval of the mean +1.727 .. +2.273
+Significant harms: none.
+
+Guardrail breaches passed by an exception in the definition (level 1 only; they block promotion): af_person_images_missing.
 
 | promotion checklist | met |
 |---|---|
-| accepted as a flag | **no** |
+| accepted as a flag | yes |
 | no primary metric worse on the mean | yes |
 | no object worse on its mean beyond the limits | yes |
 | the gain does not rest on one object | yes |
 | run time judged (real-time run) | **no** |
+| no guardrail breach passed by an exception | **no** |
 
 ## Revised rules R1 (2026-12-05): paired statistics and tolerances
 
@@ -111,7 +113,7 @@ Run-time criteria: not applied (not a real-time run). Differences are iteration 
 | vs | guardrail | tolerance on one variant (floor, seed range) | worst variant | sum over variants | better / worse / equal | sign p | breach |
 |---|---|---|---|---|---|---|---|
 | parent | off_spurious | 1 (1, 1) | noise_s0 +0 | -11 | 7 / 0 / 4 | 0.016 | no |
-| parent | af_person_images_missing | 5 (5, 2) | noise_s0 +3 | +22 | 0 / 11 / 0 | 0.001 | **systematic** |
+| parent | af_person_images_missing | 5 (5, 2) | noise_s0 +3 | +22 | 0 / 11 / 0 | 0.001 | **systematic** (excepted) |
 
 "Worst variant" and "sum" are worsenings (positive = worse than the reference).
 

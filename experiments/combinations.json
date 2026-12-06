@@ -22,8 +22,11 @@
    ],
    "baseline": "lx001_baseline_x86",
    "declared": "2026-12-06",
-   "status": "declared",
-   "hypothesis": "Different seams, different objects: effects add."
+   "status": "reported",
+   "hypothesis": "Different seams, different objects: effects add.",
+   "reported": "2026-12-06",
+   "result": "accepted as a flag combination (R2 against lx001; not worse than either flag alone). Exactly additive: interaction 0 on every variant and metric. Not a promotion candidate (side_3 +18.7 wrong-yaw images, yaw gain rests on row_5, run time not judged).",
+   "report": "experiments/results/cmb01_it030_it060.combine.md"
   },
   {
    "name": "cmb02_rt_it030",
@@ -33,8 +36,11 @@
    ],
    "baseline": "lx001_baseline_x86",
    "declared": "2026-12-06",
-   "status": "declared",
-   "hypothesis": "--rt touches static fits, it030 person reporting: effects add."
+   "status": "reported",
+   "hypothesis": "--rt touches static fits, it030 person reporting: effects add.",
+   "reported": "2026-12-06",
+   "result": "accepted as a flag combination (person gain; static metrics and step time equal to real-time alone). Exactly additive. Promotion checklist: 4 of 5.",
+   "report": "experiments/results/cmb02_rt_it030.combine.md"
   },
   {
    "name": "cmb03_rt_it060",
@@ -44,8 +50,11 @@
    ],
    "baseline": "lx001_baseline_x86",
    "declared": "2026-12-06",
-   "status": "declared",
-   "hypothesis": "--rt keeps the position gain of predicted occlusion at a fraction of its step time; interaction unknown."
+   "status": "reported",
+   "hypothesis": "--rt keeps the position gain of predicted occlusion at a fraction of its step time; interaction unknown.",
+   "reported": "2026-12-06",
+   "result": "not accepted: step p95 +474 ms against the default on 11 of 11 variants (four parallel jobs); all-images position -5.7 mm on 9 of 11 (p = 0.065, not significant). No departure from additive shown. Hypothesis not supported: the occlusion path does not use the real-time mode's batched Jacobian or parallel fits.",
+   "report": "experiments/results/cmb03_rt_it060.combine.md"
   }
  ]
 }

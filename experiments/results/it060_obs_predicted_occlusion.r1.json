@@ -3167,6 +3167,7 @@
    "yaw_over_45deg: row_5",
    "pos_mean: row_5"
   ],
+  "excepted": [],
   "promotion": {
    "candidate": false,
    "checklist": {

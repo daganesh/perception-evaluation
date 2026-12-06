@@ -1,7 +1,8 @@
 # Flags and combinations: rule R2, the earlier iterations re-judged, and how flags map onto the solver
 
 Date: 2026-12-06. Evaluation tooling and documents only; no change to `solver/`, `baseline/`, inputs,
-schema or the scorer; no solver run; no held-out variant. The rule is in the
+schema or the scorer; no held-out variant. Sections 0 to 2 re-read recorded results; section 5 reports
+seven new runs of the unchanged solver (new iteration definitions only), made the same day. The rule is in the
 [experiment plan](experiment-plan.md), section 5.3. **It was written after the results below were
 known: every verdict here is post hoc.** The pre-registered verdicts and the R1 verdicts
 ([rules revision R1](rules-revision-r1.md)) are still computed and printed beside it.
@@ -12,17 +13,20 @@ known: every verdict here is post hoc.** The pre-registered verdicts and the R1 
 |---|---|---|---|---|
 | `it020` view-quality sigmas | inconclusive | inconclusive | **not accepted**: no significant gain; significant harm (four guardrails, `row_1`, `side_3`) | not a candidate |
 | `it022` online bottom shortfall | meets rejection | inconclusive | **not accepted**: no significant gain | not a candidate |
-| `it030` person after three boxes | meets rejection | meets rejection | **not accepted**: significant gain (extra person 60 -> 0) but significant harm (real person later on 11 of 11 variants) | not a candidate |
+| `it030` person after three boxes | meets rejection | meets rejection | **accepted as a flag, by the owner's exception** for `af_person_images_missing` (decided 2026-12-06, after the run, with the cost known): extra person 60 -> 0; a real person is reported two images later on 11 of 11 variants. Without the exception: not accepted | not a candidate: run time not judged; the exception was given for an opt-in flag, not for the default |
 | `it031` suppress near tracked | inconclusive | inconclusive | **not accepted**: no change at all | not a candidate |
 | `it060` predicted occlusion | meets rejection (run time) | meets revised acceptance | **accepted as a flag**: all-images position better on 10 of 11 variants | **not a candidate**: gain rests on `row_5`; `side_3` +10.6 wrong-yaw images on the mean; run time not judged |
 
 The phase 1 probes, judged the same way against `it000` on 8 variants: `it011a`, `it011b` and `it012`
 show no significant gain, and significant harm, and are not accepted.
 
-**Should anything be pushed to the defaults? No.** One variant qualifies as an opt-in flag (`it060`)
-and it fails three of the five promotion checks. `solver/settings.json` stays the baseline's.
+**Should anything be pushed to the defaults? No.** Two variants qualify as opt-in flags (`it060`, and
+`it030` by the owner's exception); neither passes the promotion checklist, and neither does any
+combination. `solver/settings.json` stays the baseline's.
 
-**No combination can be evaluated yet**: there is one accepted flag, and no combination has been run.
+**Combinations (section 5).** Three were declared and then run. `it030` + `it060`: accepted, the two
+effects add exactly. Real-time + `it030`: accepted, exactly additive, at real-time speed. Real-time +
+`it060`: **not accepted**; the position gain mostly survives but the step time does not stay real-time.
 
 ## 1. Level 1 in numbers
 
@@ -40,11 +44,13 @@ Notes.
 
 - `it022` shows how little power 11 variants have: worse on 9 of 11 is not "significant harm" here. It is
   not accepted because it shows no gain, not because the rule found it harmless.
-- `it030` is the case the owner's rule was written for and it still fails: its gain is significant, and
-  so is its cost. The cost is the pre-declared one (a real person reported two images, about 0.2 s,
-  later). If that delay is acceptable for an opt-in flag, the way to say so is a guardrail exception
-  declared in the definition (`guardrail_exceptions: ["af_person_images_missing"]`); with it, `it030`
-  would be accepted as a flag. That is a judgement for the owner and was not made here.
+- `it030`: its gain is significant, and so is its cost. The cost is the pre-declared one (a real person
+  reported two images, about 0.2 s, later). Under the rule alone it is not accepted. The owner decided
+  on 2026-12-06 that the delay is acceptable for an opt-in flag ("may be useful in some scenarios, e.g.
+  a slow moving robot, especially with `--rt`"); the definition now carries
+  `guardrail_exceptions: ["af_person_images_missing"]` and `it030` reads **accepted as a flag**. This
+  is a decision taken after the run with its result known, not a pre-registered pass, and the harm is
+  still printed.
 - `it060`: the same evidence as under R1. What still argues against it is unchanged
   ([rules revision R1](rules-revision-r1.md), section 4): yaw gain not shown, both gains rest on
   `row_5`, `side_3` and `row_6` worse in yaw, two official duplicates, run time about 2.3 times the
@@ -100,8 +106,9 @@ check in the tests).
 - The same holds for any seam with one slot: two yaw selections, two start generators.
 - The mask-overlap fit is not a seam strategy at all (an offline replay); it would need a seam of its
   own, or to replace the static fit, before it can be a flag.
-- Real-time mode (`--rt`, another session) is orthogonal: it is a run mode, and every flag and
-  combination should be judged with and without it.
+- Real-time mode (`--rt`, `settings["rt"]`) is a run mode, not a seam strategy, and can be set with any
+  flag. It is not neutral for every flag, though: its batched Jacobian and parallel fits apply only
+  with the baseline `observation_model`, `start_generation` and `yaw_selection` (section 5).
 
 ## 4. Combinations: procedure and limits
 
@@ -141,23 +148,130 @@ are not independent. Limits, enforced by convention and checked by `combine.py` 
 - every combination run is reported, including the ones that fail;
 - none of this replaces a new scene: a combination that only wins here has won on `session_a`.
 
-## 5. Limits of this page
+## 5. Combinations run on 2026-12-06
+
+Declared in `experiments/combinations.json` and committed (`5b62bce`) **before** any of them was run.
+What is and is not pre-registered here: rule R2 and the three hypotheses were written before these
+runs; the `it030` exception was not (it was decided after `it030`'s own run), and real-time mode is not
+an accepted flag under R2 (see 5.3) although two combinations use it.
+
+### 5.1 Same-machine references
+
+The recorded `it001` to `it060` results came from another machine (arm64 macOS); here (x86 Linux) the
+default solver's output differs by up to 1 mm and 0.005 in wrong-yaw share per variant. Every
+comparison below is therefore against runs made here, with unchanged settings:
+
+| Run | Settings | Against `lx001` here | On the other machine (recorded) |
+|---|---|---|---|
+| `lx001_baseline_x86` | `it001` | reference | - |
+| `lx030_person_three_boxes` | `it030` | extra-person images -5.5 per variant (7 better, 0 worse, p = 0.016); person missing +2 on 11 of 11; everything static identical | the same |
+| `lx060_predicted_occlusion` | `it060` | all-images position -5.5 mm (10 / 1, p = 0.012); official -4.6 mm (9 / 2, p = 0.065); wrong-yaw share -0.007 (6 / 4); `side_3` **+18.7** wrong-yaw images | -4.9 mm (10 / 1); -3.9 mm; -0.019 (7 / 3); `side_3` +10.6 |
+| `lx076_rt_released` | released `--rt` (`it076`) | position and yaw not significantly different (-1.8 mm, 7 / 4); step p50 -443 ms, p95 -715 ms, better on 11 of 11 | - |
+
+`lx001` and `lx060` equal the other session's re-runs on this machine type
+(`it062_rerun_it001_baseline_dev11`, `it062_rerun_it060_obs_predicted_occlusion`, PR #15) on all four
+primary metrics on all 11 variants: two independent re-runs agree. `it060`'s yaw result is the
+machine-dependent part: its position gain carries over, its yaw gain shrinks and `side_3` gets worse.
+
+### 5.2 Results
+
+| Combination | Hypothesis (declared) | R2 against `lx001` | Against each flag alone | Additivity | Reading |
+|---|---|---|---|---|---|
+| `cmb01` = `it030` + `it060` | different seams, different objects: effects add | **accepted**: all-images position -5.5 mm (10 / 1, p = 0.012) and extra-person images -5.5 (7 / 0, p = 0.016); no significant harm with the `it030` exception | better than `it030` alone on position, better than `it060` alone on extra-person images, worse than neither | interaction **exactly 0** on every variant and metric | hypothesis held. Carries both costs: person two images later, `side_3` +18.7, step time of `it060` (about 3 times the default) |
+| `cmb02` = real-time + `it030` | `--rt` touches static fits, `it030` person reporting: effects add | **accepted**: extra-person images -5.5 (7 / 0, p = 0.016); step p95 336 ms against 1040 ms | equal to real-time alone on statics and time; equal to `it030` alone on persons | interaction **exactly 0** | hypothesis held. `it030` costs nothing in real-time mode |
+| `cmb03` = real-time + `it060` | `--rt` keeps the position gain at a fraction of the step time; interaction unknown | **not accepted**: no significant gain (all-images position -5.7 mm, 9 / 2, p = 0.065, interval -10.1 .. -1.4 mm); significant harm: step p95 +474 ms against the default on 11 of 11 | not significantly different from either flag on any primary metric | no departure from additive shown (interaction +1.6 mm, interval -0.5 .. +4.1) | **hypothesis not supported.** Position gain about kept; step p95 1515 ms: 0.46 of `it060`'s, 4.7 times real-time's |
+
+**Step times.** All runs of this page were made four at a time on four CPUs (`--jobs 4`), so the
+absolute step times are inflated (default p95 1040 ms here; `docs/rt-mode.md` measures with one job)
+and real-time mode's four fit workers compete with the other runs. Mean over the 11 variants of step
+p95: default 1040 ms, `it030` 1009, real-time 325, real-time + `it030` 336, `it060` 3279,
+`it030` + `it060` 3188, real-time + `it060` 1515.
+
+Promotion checklist: `cmb01` fails the three checks `it060` fails; `cmb02` fails "the gain does not
+rest on one object", which here looks at the small, non-significant static differences that real-time
+mode makes (`side_1`), not at the person gain; both also fail "no guardrail breach passed by an
+exception" (the `it030` exception is for the opt-in flag only); `cmb03` is not accepted.
+**Nothing is a candidate for the default.**
+
+Full tables: `experiments/results/cmb0*.combine.md`; each run under all three rules:
+`experiments/results/{lx,cmb}*.compare.md`.
+
+### 5.3 What the runs say about combining
+
+1. **`it030` is independent of every static-object change.** In both pairs the interaction is zero on
+   every variant, not just on the mean: the reporting seam changes person output only, and nothing
+   else reads it. Any `X + it030` where `X` does not touch person tracking can be read off without a
+   run: `X`'s static result plus `it030`'s person result. Running more such pairs would spend
+   comparisons and learn nothing. It needs a run only together with a person-tracking change
+   (`it031`, `it040`).
+2. **Real-time mode does not combine for free with a non-baseline observation model.** Path selection
+   still applies (most fits skipped or refined), but the batched Jacobian and the parallel fits are
+   only used with the baseline `observation_model` (`docs/rt-mode.md`), so each remaining fit costs
+   what `it060`'s costs. The same will hold for any flag on `start_generation` or `yaw_selection`
+   (`it010`, `it061`).
+3. **A combination cannot be better than its seams allow.** The accepted flags sit on two seams
+   (`observation_model`, `reporting`) plus the run mode. The three observation models and their
+   person-occluder variants (`it062`, `it062a`, `it063`) are alternatives, not combinable.
+4. **R2 has no way to credit speed.** Step time counts only as a harm. Every real-time stage
+   (`it070`, `it072` to `it074`, `it076`, and `lx076` here) reads "not accepted: no significant gain"
+   although its step p50 is better on 11 of 11 variants with position and yaw not significantly
+   changed. Under the owner's sentence ("one criteria is improved and others not significantly
+   harmed") real-time mode would be accepted if step time were one of the criteria for real-time
+   runs. **Not changed here**: it would be a third rule change after seeing results. With that
+   change, read after the fact: real-time accepted; `cmb02` accepted on two criteria; `cmb03` still
+   not accepted (its p95 is worse than the default's).
+
+### 5.4 The other variants now on main, read under R2 (post hoc; against `lx001`, same machine type)
+
+| Variant (PR #15) | Seam | R2 level 1 | Note |
+|---|---|---|---|
+| `it062` person occluder capped at 1 m | `observation_model` | accepted as a flag: official position -4.9 mm and all-images position -5.8 mm, both 10 / 1, p = 0.012 | equal to `it060` on 8 of 11 variants; an alternative to it, not an addition; `side_3` +18.5 |
+| `it062a` no person occluder (ablation) | `observation_model` | **not accepted: no significant gain**; no harm; no object beyond the limits | wrong-yaw share -0.033 (6 / 3, p = 0.51, interval -0.058 .. -0.010); position -3.2 mm (8 / 3). The only occlusion variant without the `side_3` / `row_6` cost; short on consistency, not harmed |
+| `it063` arms-out silhouette | `observation_model` | not accepted: significant harm (`row_6` +11.6 wrong-yaw images) | line closed by the owner |
+
+Their own pre-registered verdicts (all inconclusive) are in their results pages and are not replaced.
+
+### 5.5 Proposed next combinations
+
+No combination is declared now (0 of 3 open). With the flags that exist, the remaining eligible
+combination is the triple real-time + `it030` + `it060`; by 5.3 item 1 its result is `cmb03` plus
+`it030`'s person change, and it inherits `cmb03`'s step-time harm, so it is **not proposed**. What would
+be informative needs solver work first, each as a new iteration with its own pre-registered criteria:
+
+| Proposal | What it combines | Needs | Hypothesis to declare |
+|---|---|---|---|
+| P1. Predicted occlusion inside the real-time fit path | real-time + `it060` properly | the occlusion residual in the batched Jacobian and the fit pool (or occlusion only on `full` fits, baseline model on `refine`) | all-images position gain of `it060` kept (significant against `lx001`) at a step time close to `lx076`'s (limit to be set before the run) |
+| P2. Yaw selection on top of predicted occlusion | `it060` + `it010` / `it061` (different seams) | `it010` or `it061` implemented | `it060`'s gains rest on `row_5`, a yaw-choice failure; a yaw-selection flag should add where `it060` does not reach. Interaction unknown: declare "no smaller than additive" |
+| P3. `it062a` with more evidence | none: a single variant | more development variants (an inputs decision for the owner) | its yaw gain is not consistent over 11 variants; if it became a flag it would replace `it060` in every combination above without the `side_3` cost |
+| P4. Person-track change + `it030` | `it031` or `it040` + `it030` | a person-track variant that changes something (`it031` changes nothing on these recordings) | the only kind of pair in which `it030` could interact |
+
+Each of P1, P2, P4 would then be declared in `experiments/combinations.json` before its run, together
+with its `+ it030` reading taken from the single runs rather than run again.
+
+## 6. Limits of this page
 
 - All verdicts are post hoc under a rule chosen with the results known, the second such change in two
-  days. The first run for which R2 is pre-registered is the next one.
+  days. The runs of section 5 are the first made with R2 already written.
 - R2 uses one fixed set of primary metrics. A variant aimed at something else (person position, ghosts)
   needs a primary metric added to `flags.PRIMARY` **before** its run.
 - The statistics have little power on 11 dependent variants (see `it022`). "Not significantly harmed" is
   not "shown harmless"; the lists of what still argues against a variant stay in the output.
 
-## 6. Reproduction
+## 7. Reproduction
 
 ```sh
 export PYTHONDONTWRITEBYTECODE=1
-.venv/bin/python -m unittest discover -s experiments/tests            # 75 tests
+.venv/bin/python -m unittest discover -s experiments/tests            # 77 tests
 .venv/bin/python experiments/compare.py <name> --out experiments/results/<name>.r1.md --json experiments/results/<name>.r1.json
 .venv/bin/python experiments/combine.py c04_ceiling_all_three --flags c01_ceiling_no_false_boxes \
     c02_ceiling_true_edges c03_ceiling_fill_missing --baseline it000_baseline_refactor \
     --out experiments/results/c04_ceiling_all_three.combine.md
 .venv/bin/python experiments/combine.py --check it060_obs_predicted_occlusion it020_obs_view_quality   # refuses
+# section 5: each definition was run with run_iteration.py <name> --jobs 4, then
+.venv/bin/python experiments/combine.py cmb01_it030_it060 --flags lx030_person_three_boxes lx060_predicted_occlusion \
+    --baseline lx001_baseline_x86 --out experiments/results/cmb01_it030_it060.combine.md
+.venv/bin/python experiments/combine.py cmb02_rt_it030 --flags lx076_rt_released lx030_person_three_boxes \
+    --baseline lx001_baseline_x86 --out experiments/results/cmb02_rt_it030.combine.md
+.venv/bin/python experiments/combine.py cmb03_rt_it060 --flags lx076_rt_released lx060_predicted_occlusion \
+    --baseline lx001_baseline_x86 --out experiments/results/cmb03_rt_it060.combine.md
 ```

@@ -72,6 +72,7 @@ def judge(this: dict, ref: dict | None, rt: bool, exceptions: set = frozenset())
             how = ', '.join((['one variant beyond tolerance: ' + ' '.join(g['single'])] if g['single'] else [])
                             + (['systematic'] if g['systematic'] else []))
             harms.append(f'guardrail {g["guardrail"]} ({how}): {r1.describe(g["paired"])}')
+    excepted = [g['guardrail'] for g in rails if g['breach'] and g['excepted']]
     objects = r1.objects(this, ref)
     worse_on_mean, rests_on = [], []
     for q, limit in OBJECT_LIMITS.items():
@@ -93,9 +94,11 @@ def judge(this: dict, ref: dict | None, rt: bool, exceptions: set = frozenset())
         'the gain does not rest on one object': not rests_on,
         'run time judged (real-time run)': rt,
     }
+    if excepted:      # an exception is given for the opt-in flag; it does not carry to the default
+        checklist['no guardrail breach passed by an exception'] = False
     return {'revision': REVISION, 'date': DATE, 'post_hoc': post_hoc(this), 'real_time': rt, 'verdict': verdict,
             'reference': ref['iteration'], 'primary': primary, 'timing': timing, 'gains': gains, 'harms': harms,
-            'objects_worse_on_mean': worse_on_mean, 'rests_on': rests_on,
+            'objects_worse_on_mean': worse_on_mean, 'rests_on': rests_on, 'excepted': excepted,
             'promotion': {'candidate': all(checklist.values()), 'checklist': checklist,
                           'failed': [k for k, v in checklist.items() if not v]}}
 
@@ -123,6 +126,9 @@ def markdown(f: dict) -> list[str]:
     L.append('Significant gains: ' + (', '.join(f['gains']) or 'none') + '.')
     L.append('\nSignificant harms: ' + ('none.' if not f['harms'] else ''))
     L += [f'- {h}' for h in f['harms']]
+    if f.get('excepted'):
+        L.append('\nGuardrail breaches passed by an exception in the definition (level 1 only; they block promotion): '
+                 + ', '.join(f['excepted']) + '.')
     if p:
         L.append('\n| promotion checklist | met |')
         L.append('|---|---|')

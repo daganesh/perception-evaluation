@@ -368,7 +368,7 @@
     "single": [],
     "systematic": true,
     "breach": true,
-    "excepted": false,
+    "excepted": true,
     "changed": true
    },
    {
@@ -2834,7 +2834,7 @@
   "date": "2026-12-06",
   "post_hoc": true,
   "real_time": false,
-  "verdict": "not accepted as a flag: significant harm",
+  "verdict": "accepted as a flag",
   "reference": "it001_baseline_dev11",
   "primary": {
    "off_pos_mean": {
@@ -3018,27 +3018,29 @@
   "gains": [
    "af_person_images_extra"
   ],
-  "harms": [
-   "guardrail af_person_images_missing (systematic): mean +2, median +2; better on 0, worse on 11, equal on 0 of 11 (sign test p = 0.001); 95% interval of the mean +1.727 .. +2.273"
-  ],
+  "harms": [],
   "objects_worse_on_mean": [],
   "rests_on": [],
+  "excepted": [
+   "af_person_images_missing"
+  ],
   "promotion": {
    "candidate": false,
    "checklist": {
-    "accepted as a flag": false,
+    "accepted as a flag": true,
     "no primary metric worse on the mean": true,
     "no object worse on its mean beyond the limits": true,
     "the gain does not rest on one object": true,
-    "run time judged (real-time run)": false
+    "run time judged (real-time run)": false,
+    "no guardrail breach passed by an exception": false
    },
    "failed": [
-    "accepted as a flag",
-    "run time judged (real-time run)"
+    "run time judged (real-time run)",
+    "no guardrail breach passed by an exception"
    ]
   }
  },
- "verdict_flag": "not accepted as a flag: significant harm",
+ "verdict_flag": "accepted as a flag",
  "promotion_candidate": false,
  "baseline": "it001_baseline_dev11",
  "verdict": "meets rejection criteria",
@@ -3111,7 +3113,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "parent",
@@ -3119,7 +3121,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "parent",
@@ -3127,7 +3129,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "parent",
@@ -3135,7 +3137,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "parent",
@@ -3143,7 +3145,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 3,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "parent",
@@ -3151,7 +3153,7 @@
    "metric": "af_person_images_missing",
    "before": 1,
    "after": 3,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "parent",
@@ -3159,7 +3161,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "parent",
@@ -3167,7 +3169,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "parent",
@@ -3175,7 +3177,7 @@
    "metric": "af_person_images_missing",
    "before": 2,
    "after": 4,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "parent",
@@ -3183,7 +3185,7 @@
    "metric": "af_person_images_missing",
    "before": 1,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "parent",
@@ -3191,7 +3193,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "baseline",
@@ -3199,7 +3201,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "baseline",
@@ -3207,7 +3209,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "baseline",
@@ -3215,7 +3217,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "baseline",
@@ -3223,7 +3225,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "baseline",
@@ -3231,7 +3233,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 3,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "baseline",
@@ -3239,7 +3241,7 @@
    "metric": "af_person_images_missing",
    "before": 1,
    "after": 3,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "baseline",
@@ -3247,7 +3249,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "baseline",
@@ -3255,7 +3257,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "baseline",
@@ -3263,7 +3265,7 @@
    "metric": "af_person_images_missing",
    "before": 2,
    "after": 4,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "baseline",
@@ -3271,7 +3273,7 @@
    "metric": "af_person_images_missing",
    "before": 1,
    "after": 2,
-   "excepted": false
+   "excepted": true
   },
   {
    "against": "baseline",
@@ -3279,7 +3281,7 @@
    "metric": "af_person_images_missing",
    "before": 0,
    "after": 2,
-   "excepted": false
+   "excepted": true
   }
  ],
  "accuracy_worse_than_parent": [],

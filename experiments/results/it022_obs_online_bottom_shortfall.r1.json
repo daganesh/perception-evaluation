@@ -3070,6 +3070,7 @@
   "harms": [],
   "objects_worse_on_mean": [],
   "rests_on": [],
+  "excepted": [],
   "promotion": {
    "candidate": false,
    "checklist": {

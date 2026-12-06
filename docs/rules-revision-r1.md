@@ -214,7 +214,7 @@ variants; nothing here is a test.
 | One consistent gain is enough (section 5, first choice) | **confirmed by the owner on 2026-12-05**, after this re-judgement was reported, so the confirmation is post hoc too |
 | False positives and duplicates added in the guardrails (section 5, second choice) | made here; confirm or reverse. Reversing it leaves `it060` blocked by a guardrail |
 | Floors of the guardrail tolerances (1 event, 5 object-images) | judgements, not measurements; confirm |
-| Real-time flag | `revised_rules.real_time()` guesses where the record will carry it; align once the `--rt` session lands |
+| Real-time flag | resolved 2026-12-06: `revised_rules.real_time()` reads `settings["rt"]["enabled"]` from the result |
 | First pre-registered use of R1 | the next iteration run after 2026-12-05 |
 
 ## 8. Reproduction
