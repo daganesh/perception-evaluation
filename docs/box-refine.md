@@ -134,3 +134,162 @@ better boxes exists: with true projected boxes as input the solver's mean positi
   by the calibrated construction above before any real image was refined.
 * The corner method's box keeps its mask's per-edge fallbacks (1.3, step 6): this was implied by "the
   same for every mask" and is now written out.
+
+### 1.9 Deviations after the results were seen
+
+* **Person occluder.** The pre-declared 1.5 m cylinder (the arm span) is far too large: with the worker
+  1-5 m from the camera it "hides" 30 boxes that the detector boxes and the image shows, and flags more
+  edges as occluded. The primary result keeps it: an oversized occluder only makes the clean set
+  stricter (83 clean boxes), so the clean-box verdict stays valid. A sensitivity run with the
+  earlier studies' 0.5 m body cylinder (`--person-diameter 0.5`) is reported beside it (106 clean
+  boxes).
+* **Post-hoc additions** (labelled in the outputs): the spread (IQR) of the signed edge error; the
+  single-view yaw without `row_6`, whose ground-truth orientation was already in doubt
+  (`docs/image-feasibility.md`, "A ground-truth oddity").
+
+## 2. Result
+
+**Yes: a box-prompted segmentation beats the detection box, on 3 or 4 of the 4 edges and worse on none
+(pre-declared rule, 83 clean boxes pooled).** Most of the gain is in spread, less in bias. The corner
+and face reconstruction works on containers. A single view gives the footprint *axis*, but it does not
+reliably say which side is longer.
+
+Full tables: [`experiments/results/box_refine.md`](../experiments/results/box_refine.md) (primary) and
+[`box_refine_person0p5.md`](../experiments/results/box_refine_person0p5.md) (sensitivity); `.json` beside
+them.
+
+### 2.1 Per edge, clean boxes, all four classes
+
+Median signed error in px (as a share of the true extent) / p90 absolute px. Positive = the box is too
+large on that side.
+
+| method | left | top | right | bottom | verdict (pre-declared) |
+|---|---|---|---|---|---|
+| detection | -1.0 (-1.8%) / 8.4 | +1.0 (+2.1%) / 7.6 | -2.7 (-4.5%) / 8.5 | -3.7 (-8.8%) / 8.6 | reference |
+| GrabCut | -1.8 (-3.0%) / 3.2 | -1.7 (-3.4%) / 5.1 | -2.5 (-3.9%) / 4.7 | -2.1 (-5.0%) / 3.5 | **beats**: left, right, bottom |
+| SAM 2.1, box prompt | -1.8 (-2.8%) / 3.2 | -0.3 (-0.7%) / 3.6 | -2.5 (-4.6%) / 4.8 | -2.9 (-6.4%) / 5.5 | **beats**: left, top, right |
+| SAM 2.1, region prompt (secondary) | -1.6 (-2.5%) / 3.1 | +0.1 (+0.2%) / 4.0 | -2.4 (-3.7%) / 4.7 | -2.6 (-5.6%) / 3.9 | **beats**: all four |
+| corners on GrabCut mask | -2.1 (-3.0%) / 3.9 | -1.5 (-3.0%) / 6.0 | -2.9 (-3.8%) / 5.9 | -2.1 (-5.4%) / 5.0 | beats: left, right |
+| corners on SAM mask | -2.2 (-3.5%) / 4.3 | -0.8 (-1.5%) / 3.6 | -2.9 (-5.2%) / 6.0 | -3.7 (-7.3%) / 6.0 | beats: left, top |
+
+* **Spread is where the gain is.** Interquartile range of the signed error, share of extent (post hoc):
+  detection 9.2 / 13.6 / 10.3 / 10.2 points (left / top / right / bottom), GrabCut 3.1 / 5.3 / 4.8 / 2.5,
+  SAM 2.5 / 5.4 / 4.9 / 3.5. Gross errors on the bottom edge: 14% of detections, 2% GrabCut, 6% SAM.
+* **Bias moves less.** The detector's bottom inset shrinks from -8.8% to -5.0% (GrabCut) or -6.4% (SAM).
+  But every method sits 1.6-2.9 px inside the true prism on *every* edge, drums and containers
+  included. In the overlays the masks follow the rendered objects closely and the prism (orange) is
+  slightly larger than the asset all round. The remaining inset is therefore most likely the
+  yardstick's (the asset does not fill its `size_m` prism, or soft rendered edges), not the
+  segmenter's. Without true masks the two cannot be separated.
+* **Top edge.** GrabCut cuts the top 1.7 px short (it drops the pale lid rims of containers and drums).
+  SAM keeps the top (-0.3 px) and wins there. On pallets SAM's top is +2.0 px above the prism, because the
+  loads stick out above it.
+* The detection re-measured here roughly matches the ad hoc numbers from the cloud session (151 images,
+  identity): bottom -8.8% (6.9%), left -1.8% (2.3%), right -4.5% (4.0%), top +2.1% (+3.2%).
+
+### 2.2 Per class (clean boxes; a verdict needs at least 10)
+
+| class (clean boxes) | GrabCut better on | SAM better on | SAM region prompt better on |
+|---|---|---|---|
+| container (20) | left, right, bottom | **all four** | all four |
+| pallet (41) | left, top, bottom | left, top | left, top, right |
+| drum (16) | right | top | left, top, right |
+| case (6) | no verdict | no verdict | no verdict |
+
+No method is worse than the detection on any edge of any class. Per object (table in the results file)
+the clearest gains are on `back_2` (container) and `back_1` (drum). `row_2` (2 clean boxes, at 1.9 m) has
+a 23 px disagreement between the image and the projected prism on its left side, for every method and
+the detection alike.
+
+### 2.3 Cut and occluded boxes
+
+* Their clean edges, two-sided: GrabCut is better than the detection on left, top and bottom, SAM on
+  top only.
+* Hidden edges: no method reaches beyond the unoccluded true edge more often than the detection does,
+  except GrabCut's bottom (1 edge in 28). The fallbacks are one-sided by construction: an edge at the
+  image border, stopped by the region limit or under a person box keeps the detection edge.
+* The person-box rule fires often (104 edges for GrabCut, 138 for SAM, out of 820). The arms-out
+  person box is wide and spans neighbouring objects, so it gives up gains where the person stands
+  behind. It was not tuned.
+
+### 2.4 Corners and faces (67 clean views of pallets, containers, cases)
+
+| | GrabCut mask | SAM mask |
+|---|---|---|
+| corners found | 67/67 | 67/67 |
+| face count agrees with truth | 53/67 | 45/67 |
+| median corner error, outer corners (B_left, B_right, T_left, T_right) | 2.8-4.1 px | 2.8-5.3 px |
+| median error, front corners B_front / T_front | 3.0 / 9.2 px | 3.5 / 3.5 px |
+| p90 error, B_left | 19.4 px | 19.7 px |
+| single-view yaw, two-face views: median / share over 45 deg | 1.8 deg / 21% (n 53) | 1.5 deg / 22% (n 45) |
+| same without `row_6` (post hoc) | 1.0 deg / 9% (n 46) | 1.2 deg / 10% (n 39) |
+| footprint axis mod 90 deg: median / p90 | 2.9 / 37.6 deg | 3.1 / 37.0 deg |
+
+* **Single-view yaw is not usable by the pre-declared rule** (at most 10% of views wrong by more than
+  45 degrees): about a fifth of two-face views choose the wrong long side. `row_6` is wrong on every
+  view; its ground truth was already suspect, and its boxes fit the quarter-turned prism better.
+  `back_2` (a container 1.2 x 1.0 m, ratio 1.2) is wrong on 22-24% of views: from one view the two
+  floor edges differ by less than their measurement error. Without `row_6` the rule is met just
+  (9-10%), but that exclusion is post hoc.
+* **The footprint axis (modulo 90 degrees) is usable by the rule** (median 3 degrees), with a tail
+  (p90 37 degrees) from pallets whose stepped loads break the box model, and from flat cases.
+* SAM's smoother outline gives better inner corners (`T_front` 3.5 px against 9.2 px). GrabCut's
+  outline finds the second face more often (53 against 45 face-count agreements).
+* As a box, the corner polygon is no better than the mask's box. It is reported but not recommended.
+
+![SAM best and worst](evidence/images/box_refine_sam_best_worst.png)
+
+SAM, box prompt: the 4 clean boxes with the largest gain (top) and loss (bottom) in summed absolute
+edge error against the detection. Detection white, visible truth yellow, true prism outline orange,
+mask green, refined box cyan. The worst losses are 4-6 px in total; the best gains are over 20 px.
+
+![GrabCut best and worst](evidence/images/box_refine_grabcut_best_worst.png)
+
+![Corners best and worst](evidence/images/box_refine_corners_sam_best_worst.png)
+
+Corners on the SAM mask, 2 best and 2 worst by mean corner error: a container (2.3 px), a flat case seen
+obliquely, and a pallet with a stepped load (12 px).
+
+### 2.5 Sensitivity to the person occluder (post hoc)
+
+With the person as a 0.5 m body cylinder: 106 clean boxes instead of 83 and 1 box without visible truth
+instead of 32. The verdicts are the same, except that the corners-on-GrabCut box also becomes better
+on the bottom edge.
+
+### 2.6 Run time (CPU, indicative)
+
+GrabCut 19 ms per box (median). SAM 2.1 hiera-large about 0.95 s per box: one forward pass per image
+with all prompts, on CPU in float32. The MPS GPU was not used.
+
+### 2.7 Limits
+
+* 30 images, 83 clean boxes (case 6), one scene; the detector noise is this kit's synthetic noise.
+  The simulator is easy (flat pale floor, saturated colours, no noise or blur), so this pass is
+  optimistic for real images.
+* The yardstick is the prism, not the asset. Both segmenters end about 2 px inside it on every side;
+  "how close to the true object" is known only up to that gap.
+* Parameters were not tuned (GrabCut's come from the earlier study; SAM's are defaults). The person-box
+  fallback probably costs gains.
+
+### 2.8 What this means, and the next step
+
+The refined boxes are much less noisy than the detections, at the cost of a different but still
+systematic inset (about 2-3 px, about 3-6% per edge, against the prism). For the solver that would mean
+replacing the bottom-only shortfall model by a per-edge one. The upper bound of perfect edges is
+known (`c02_ceiling_true_edges`: 0.136 -> 0.060 m). The consumer step is an offline replay feeding
+GrabCut-refined boxes (cheap: 19 ms) into the solver's box fit with a per-edge inset, measured
+against `it001`. SAM is slightly better on tops but about 50 times slower on CPU. The single-view
+footprint axis could seed yaw hypotheses, but the long side has to come from more than one view.
+
+### 2.9 Reproduction
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install -r experiments/box_refine/requirements.txt
+.venv/bin/python -m unittest discover -s experiments/box_refine -p 'test_*.py' -v    # 14 tests, < 1 s
+.venv/bin/python experiments/box_refine/run.py            # about 4 min on a laptop CPU; downloads SAM 2.1 once
+.venv/bin/python experiments/box_refine/analyse.py        # -> experiments/results/box_refine.{md,json}
+.venv/bin/python experiments/box_refine/analyse.py --person-diameter 0.5 --out experiments/results/box_refine_person0p5
+.venv/bin/python experiments/box_refine/overlays.py       # -> docs/evidence/images/box_refine_*.png
+```
+
+New files only; no solver file, existing tool or result was changed.
