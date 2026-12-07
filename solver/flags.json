@@ -1,0 +1,16 @@
+{
+ "person_three_boxes": {
+  "default": true,
+  "seam": "reporting",
+  "strategy": {"name": "person_min_boxes", "params": {"min_boxes": 3, "window_s": 0.5}},
+  "from": "it030_report_person_three_boxes",
+  "effect": "A person is reported after three boxes within 0.5 s, not after one confident box: no false person reports on the development variants; a real person is reported about two images later."
+ },
+ "predicted_occlusion": {
+  "default": false,
+  "seam": "observation_model",
+  "strategy": {"name": "predicted_occlusion", "params": {"moved_edge_px": 2.0, "person_diameter_m": 0.5, "person_height_m": 1.75}},
+  "from": "it060_obs_predicted_occlusion",
+  "effect": "Box fits predict which edges other objects hide: position about 5 mm better on the development variants; about three times the step time; with --rt the fast fit path is not used."
+ }
+}

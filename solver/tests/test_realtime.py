@@ -155,8 +155,9 @@ class RealTimeMode(unittest.TestCase):
             outs[name] = self.root / f'cli_{name}.jsonl'
             subprocess.run([sys.executable, str(REPO / 'solver' / 'solve.py'), str(cut), str(outs[name]), *extra],
                            check=True, capture_output=True)
-        self.assertEqual(outs['default'].read_text(), text(run(str(cut), self.default)[0]))
-        self.assertEqual(outs['rt'].read_text(), text(run(str(cut), self.rt)[0]))
+        flagged = settings_mod.with_flags     # the command line adds the default flags
+        self.assertEqual(outs['default'].read_text(), text(run(str(cut), flagged(self.default))[0]))
+        self.assertEqual(outs['rt'].read_text(), text(run(str(cut), flagged(self.rt))[0]))
 
 
 class FrozenSizes(unittest.TestCase):

@@ -4,7 +4,10 @@ Status: with `solver/settings.json` the solver in `solver/` is the baseline algo
 produces byte-identical output to `baseline/solve.py` on every non-held-out input
 (`solver/tests/test_reproduction.py`, iterations `it000_baseline_refactor` and `it001_baseline_dev11`).
 Phase 2 added alternative strategies behind three seams, and it060 one more observation model; none is
-selected in `solver/settings.json` (promotion is gate G3, [phase 2 results](phase2-results.md)). This note explains the
+selected in `solver/settings.json`. Since 2026-12-06 the program applies **flags** on top of that file
+(`solver/flags.json`, section "Settings"): `person_three_boxes` (`it030`) is on by default by the
+owner's decision, `predicted_occlusion` (`it060`) is opt-in. With `--no-flag person_three_boxes` the
+output is the baseline's, byte for byte. This note explains the
 responsibilities, the interfaces ("seams") that the [experiment plan](experiment-plan.md) varies, and
 how runs are recorded.
 
@@ -161,8 +164,25 @@ starts (`full`). Its thresholds are the `rt` section of the settings, which a se
 `solver/settings.json` holds `params` (every former `CFG` constant), `priors` (the former `PRIOR`),
 `algorithms` (one strategy per seam) and `rt` (the real-time mode's thresholds; `enabled` is false). `settings.validate` rejects a missing or unknown key and a changed
 type (an `int` stays an `int`, since that, too, can change results). `--settings FILE` runs another file
-of the same shape; this is a development option used by the experiment runner. The submitted program
-runs with `solver/settings.json` only; promoting an accepted iteration means copying its settings there.
+of the same shape; this is a development option used by the experiment runner. A settings file given this way is taken as written (no default flag is added).
+
+**Flags.** `solver/flags.json` names the accepted variants: each is one strategy on one seam, with
+`"default": true|false`. The submitted program runs with `solver/settings.json` plus the default flags
+(`settings.with_flags`), in both modes. `--flag NAME` turns one on, `--no-flag NAME` turns one off; an
+unknown name, two flags on one seam, or a flag on a seam the settings already give to another strategy
+is an error. `settings.json` itself stays the baseline, so iteration definitions, `settings.validate`
+and the reproduction test keep their reference. Promoting a variant means adding it to `flags.json`
+with `"default": true`.
+
+| Flag | Seam, strategy | Default | From | Decision |
+|---|---|---|---|---|
+| `person_three_boxes` | `reporting`: `person_min_boxes` (3 boxes in 0.5 s) | **on**, with and without `--rt` | `it030` | owner, 2026-12-06: no false person reports on the 11 development variants (60 -> 0 images), a real person reported about two images later; no step-time cost. Decided on development evidence; the held-out run of gate G3 was not made |
+| `predicted_occlusion` | `observation_model`: `predicted_occlusion` | off | `it060` | opt-in: all-images position about 5 mm better, about three times the step time, `side_3` worse in yaw; with `--rt` the fast fit path is not used and the slow steps are slower than the default's |
+
+Checked on whole recordings (`identity`, every image; `noise_s0` for the first two): the default equals
+the recorded `it030` settings run, `--no-flag person_three_boxes` the baseline settings run, `--rt` the
+real-time + `it030` run, `--rt --no-flag person_three_boxes` the released real-time run, and
+`--flag predicted_occlusion` the `it030` + `it060` run, byte for byte.
 
 ### Trace
 
