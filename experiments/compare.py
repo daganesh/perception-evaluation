@@ -2,7 +2,7 @@
 """Compare an iteration with its parent and with the baseline, per variant.
 
     python experiments/compare.py ITERATION [--parent NAME] [--baseline NAME]
-           [--detail] [--json OUT.json] [--out OUT.md]
+           [--rt auto|on|off] [--detail] [--json OUT.json] [--out OUT.md]
 
 ITERATION, --parent and --baseline are iteration names (read from
 experiments/results/<name>.json) or paths to a result or a run's summary.json.
@@ -11,9 +11,16 @@ The parent defaults to the iteration's own, the baseline to it000_baseline_refac
 if the iteration has variants that it000 did not run. A ceiling variant (``<base>__<oracle>``) is
 compared with its base variant.
 
+Three readings are computed and shown side by side: the flag-level rule R2 (flags.py:
+accepted as an opt-in flag; candidate for promotion to default; plan section 5.3), and two
+verdicts on the definition's own criteria: the pre-registered one (criteria and
+zero-tolerance guardrails exactly as before) and the one under the revised rules R1
+(revised_rules.py: paired statistics per variant and per object-variant, guardrail
+tolerances, run-time criteria only for real-time runs; plan section 5.2).
+
 Reports, for both metric sets: the iteration's pre-registered acceptance and
 rejection criteria, evaluated; guardrail regressions (detection, memory, ids) vs
-parent and vs baseline; a headline table per variant; per-object yaw and position
+parent and vs baseline; the revised reading with its paired statistics; a headline table per variant; per-object yaw and position
 changes; wrong-yaw episodes and yaw flips; the duplicate person; run time (recorded,
 not optimised). Everything printed is Markdown.
 """
@@ -27,6 +34,9 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import iterations  # noqa: E402
 from metrics import GUARDRAILS, METRICS, aggregate, worse  # noqa: E402
+from records import fmt, pair, select_variants  # noqa: E402
+import revised_rules  # noqa: E402
+import flags  # noqa: E402
 
 BASELINE = 'it000_baseline_refactor'
 BASELINE_DEV11 = 'it001_baseline_dev11'    # the same settings on all 11 dev variants
@@ -47,28 +57,6 @@ def load(ref: str) -> dict:
             raise SystemExit(f'no recorded result for {ref!r} (experiments/results/{ref}.json)')
     data.pop('variants_full', None)
     return data
-
-
-def pair(this: dict, other: dict | None) -> dict:
-    """variant of ``this`` -> the matching variant record of ``other`` (or None)."""
-    if other is None:
-        return {}
-    out = {}
-    for name, v in this['variants'].items():
-        out[name] = other['variants'].get(name) or other['variants'].get(v.get('base_variant'))
-    return out
-
-
-def select_variants(result: dict, which) -> list[str]:
-    names = list(result['variants'])
-    base = {n: result['variants'][n].get('base_variant', n) for n in names}
-    if which in (None, 'dev'):
-        return names
-    if which == 'noise':
-        return [n for n in names if base[n].startswith('noise_')]
-    if which == 'clean':
-        return [n for n in names if not base[n].startswith('noise_')]
-    return [n for n in names if base[n] in which or n in which]
 
 
 def evaluate(c: dict, this: dict, refs: dict) -> dict:
@@ -174,14 +162,6 @@ def default_baseline(this: dict) -> str:
     return BASELINE_DEV11 if new and iterations.result(BASELINE_DEV11) else BASELINE
 
 
-def fmt(v) -> str:
-    if v is None:
-        return '-'
-    if isinstance(v, float):
-        return f'{v:.3f}' if abs(v) < 100 else f'{v:.1f}'
-    return str(v)
-
-
 def delta(a, b) -> str:
     if a is None or b is None:
         return ''
@@ -247,7 +227,9 @@ def seed_spread(result: dict) -> dict:
     return out
 
 
-def compare(this: dict, parent: dict | None, baseline: dict | None) -> dict:
+def compare(this: dict, parent: dict | None, baseline: dict | None, rt: str = 'auto') -> dict:
+    """``verdict``, ``criteria`` and ``regressions`` are the pre-registered reading, computed as
+    before the revision. ``r1`` holds the revised reading (revised_rules.py) beside it."""
     definition = None
     try:
         definition = iterations.load(this['iteration'])
@@ -265,8 +247,13 @@ def compare(this: dict, parent: dict | None, baseline: dict | None) -> dict:
     verdict = ('meets rejection criteria' if reject else
                'meets acceptance criteria, no guardrail regression' if accept and not blocking else
                'acceptance met but guardrail regression' if accept else 'inconclusive')
+    r1 = revised_rules.judge(definition, this, refs, crit, rt)
+    flag = flags.judge(this, baseline or parent, r1['real_time'], exceptions)
     return {
         'iteration': this['iteration'], 'parent': parent and parent['iteration'],
+        'r1': r1, 'verdict_r1': r1['verdict'],
+        'flag': flag, 'verdict_flag': flag['verdict'],
+        'promotion_candidate': bool(flag['promotion'] and flag['promotion']['candidate']),
         'baseline': baseline and baseline['iteration'], 'verdict': verdict,
         'definition_changed_since_run': bool(definition) and iterations.sha256_of(this['iteration']) != this.get('definition_sha256'),
         'criteria': crit, 'regressions': regressions,
@@ -280,6 +267,12 @@ def markdown(this: dict, parent: dict | None, baseline: dict | None, c: dict, de
     L = []
     L.append(f'# {this["iteration"]} vs parent {c["parent"] or "-"} and baseline {c["baseline"] or "-"}\n')
     L.append(f'**Verdict (pre-registered criteria and guardrails): {c["verdict"]}.** The owner decides.\n')
+    post = ', post hoc' if c['r1']['post_hoc'] else ''
+    L.append(f'**Verdict under the revised rules {c["r1"]["revision"]} ({c["r1"]["date"]}{post}): {c["verdict_r1"]}.** '
+             'Details in the section "Revised rules" below.\n')
+    post = ', post hoc' if c['flag']['post_hoc'] else ''
+    L.append(f'**Under rule {c["flag"]["revision"]} ({c["flag"]["date"]}{post}): {c["verdict_flag"]}; '
+             f'{"a candidate" if c["promotion_candidate"] else "not a candidate"} for promotion to default.**\n')
     L.append(f'- Hypothesis: {this["hypothesis"]}')
     L.append(f'- Expected effect: {this["expected_effect"]}')
     g = this['git']
@@ -302,7 +295,7 @@ def markdown(this: dict, parent: dict | None, baseline: dict | None, c: dict, de
             for x in c['criteria'][kind]:
                 L.append(f'| {x["id"]} | {x["holds"]} | {x["text"]} | {x["detail"]} |')
             L.append('')
-    L.append('## Guardrail regressions (detection, memory, ids)\n')
+    L.append('## Guardrail regressions (detection, memory, ids), pre-registered: no tolerance\n')
     if c['regressions']:
         L.append('| vs | variant | metric | before | after | excepted |')
         L.append('|---|---|---|---|---|---|')
@@ -312,6 +305,8 @@ def markdown(this: dict, parent: dict | None, baseline: dict | None, c: dict, de
     else:
         L.append('None.')
     L.append('')
+    L += flags.markdown(c['flag'])
+    L += revised_rules.markdown(c['r1'], c['verdict'])
     L.append('## Headline per variant: this (delta vs parent / vs baseline)\n')
     pp, pb = pair(this, parent), pair(this, baseline)
     L.append('| variant | ' + ' | '.join(HEADLINE) + ' |')
@@ -357,6 +352,8 @@ def markdown(this: dict, parent: dict | None, baseline: dict | None, c: dict, de
         L.append(f'- **{name}**: wrong yaw: {wrong}. Extra person: {extra}.')
     L.append('')
     L.append('## Run time (recorded, not optimised; shared machine)\n')
+    L.append('Real-time run: ' + ('yes; run-time criteria apply.' if c['r1']['real_time'] else
+             'no; under the revised rules run-time criteria apply to real-time runs only.') + '\n')
     env = this['environment']
     L.append(f'{env["parallel_jobs"]} jobs on {env["cpus"]} CPUs; load average start '
              f'{env.get("load_average_at_start")}, end {env.get("load_average_at_end")}.\n')
@@ -389,6 +386,9 @@ def main(argv=None) -> int:
     ap.add_argument('--parent')
     ap.add_argument('--baseline')
     ap.add_argument('--detail', action='store_true', help='every metric of every variant')
+    ap.add_argument('--rt', choices=('auto', 'on', 'off'), default='auto',
+                    help='whether the run was made in real-time mode (run-time criteria apply only then); '
+                         'auto reads the record')
     ap.add_argument('--json', type=Path, help='write the structured comparison here')
     ap.add_argument('--out', type=Path, help='write the Markdown here instead of printing it')
     args = ap.parse_args(argv)
@@ -397,7 +397,7 @@ def main(argv=None) -> int:
     parent = load(parent_name) if parent_name else None
     baseline_name = args.baseline or default_baseline(this)
     baseline = load(baseline_name) if baseline_name != this['iteration'] else None
-    c = compare(this, parent, baseline)
+    c = compare(this, parent, baseline, args.rt)
     text = markdown(this, parent, baseline, c, args.detail)
     if args.out:
         args.out.write_text(text)

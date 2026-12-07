@@ -1,9 +1,10 @@
 # GrabCut-refined boxes in the solver (it080)
 
-Status: **implemented and on in `solver/settings.json`; acceptance met, with guardrail regressions; the
-owner decides whether it stays on by default.** `python solver/solve.py IN OUT --no-box-refine` (or
-`"box_refine": {"enabled": false, ...}`) uses the detection boxes as given; the output is then the
-baseline's, byte for byte.
+Status: **implemented as the flag `box_refine` in `solver/flags.json`, on by default as the owner asked.
+Its own pre-declared criteria are met, but under rule R2 (2026-12-06, section 2.1) it is not accepted
+even as an opt-in flag, and not a promotion candidate. The owner decides.**
+`python solver/solve.py IN OUT --no-flag box_refine` uses the detection boxes as given. With
+`--no-flag person_three_boxes --no-flag box_refine` the output is the baseline's, byte for byte.
 
 Background: [box refinement experiment](box-refine.md) (which boxes are better), and the
 [offline replay](box-refine-replay.md) (what the unchanged solver does with them). This page covers the
@@ -19,13 +20,16 @@ step into the solver and the iteration that measured it.
   solver's refined boxes equal the experiment's replay boxes on all 2512 static boxes of `identity`,
   `noise_s0` and `speed_1p5`, and it080's per-variant results equal the replay's `gc_all` arm.
 * Settings: a new optional section `box_refine` (`enabled`, `classes`, the GrabCut and fallback constants,
-  `workers`). Absent means off, so every older iteration definition still validates and reproduces. The
-  boxes of one image are refined in `workers` = 4 threads; the result does not depend on it.
-* `solver/solve.py --no-box-refine`; `settings.without_box_refine()`.
+  `workers`). It is absent from `solver/settings.json` (still the baseline) and absent means off, so every
+  older iteration definition still validates and reproduces. The flag `box_refine` in `solver/flags.json`
+  adds the section with it080's values (a flag may now add a settings section as well as set a seam;
+  `settings.with_flags`). The boxes of one image are refined in `workers` = 4 threads; the result does
+  not depend on it.
+* `--flag box_refine` / `--no-flag box_refine`, like the other flags.
 * `requirements.txt` gains `opencv-python-headless==5.1.0.95`.
-* Tests: `solver/tests/test_box_refine.py` (9); the reproduction tests compare the baseline with
-  refinement off; `experiments/tests/test_framework.py` checks that the released settings are it000's plus
-  it080's `box_refine` section.
+* Tests: `solver/tests/test_box_refine.py` (9); `solver/tests/test_flags.py` checks that the flag is
+  exactly it080's settings and that all default flags off is the baseline program; the reproduction tests
+  turn every default flag off.
 * Not changed: `shrink` and every other parameter (the replay's tuned inset arm is not what ships).
   `experiments/rt_deadline.py` calls `WorldModel.step` directly and so runs without refinement.
 
@@ -65,6 +69,24 @@ rule); comparison `experiments/results/it080_box_refine_grabcut.compare.md`. Par
   Not a criterion here; it matters for the real-time mode (`--rt`, 58 ms per step without refinement),
   which this change does not touch but which inherits the default.
 
+### 2.1 Under the repository's rule R2 (2026-12-06)
+
+The run finished after R2 was written, so R2 applies (`docs/experiment-plan.md` 5.3; R2 arrived on `main`
+while this branch was open). `compare.py` against it001, paired over the 11 variants:
+
+* **Level 1 (opt-in flag): not accepted, significant harm.** One significant gain: `off_pos_mean`
+  (11 of 11 better, sign p = 0.001). `af_pos_mean` and `af_yaw45_share` improve on the mean but not
+  significantly. Significant harms: all-frames missed and false static instances (worse on 7 of 11,
+  p = 0.016; `noise_s4` beyond its tolerance), memory position (worse on 9 of 11, interval above zero),
+  and the object `row_1` (+11 cm, worse on 10 of 11).
+* **Level 2 (default): not a candidate.** Objects beyond the limits: `row_1` position, `side_1` wrong-yaw
+  images (+12.2); the pooled per-object position gain rests on `row_4` (without it, +5 mm) and the
+  wrong-yaw gain on `row_5`; no real-time run.
+
+So by the repository's current rules this change would ship as neither default nor flag. It stays on in
+this branch only because the owner asked for it before these results; switching it off is one word in
+`solver/flags.json`.
+
 ## 3. Limits
 
 * One scene: the 11 variants are perturbations of `session_a`, not independent evidence, and the method
@@ -74,8 +96,9 @@ rule); comparison `experiments/results/it080_box_refine_grabcut.compare.md`. Par
 
 ## 4. Open decisions and next steps
 
-1. **Default or opt-in.** Better in view, worse in memory and all-frames detection, slower. The phase 2
-   rule makes accepted variants opt-in; the owner asked for this one as the default. Owner's call.
+1. **Default or opt-in.** Better in view, worse in memory and all-frames detection, slower. The owner
+   asked for this one as the default; whether it stays on is the owner's call: one word in
+   `solver/flags.json` (`"default"`).
 2. If it stays on: find why association breaks on `noise_s4` (the trace of the run has the association
    matrices), and why `row_1` ranges badly from a cut box.
 3. Speed: GrabCut on a downscaled crop for large boxes would cut most of the time, but changes the boxes,

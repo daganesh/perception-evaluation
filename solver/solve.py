@@ -3,20 +3,25 @@
 
     python solver/solve.py <input_folder> <submission_file>
 
-The restructured baseline: the same algorithm, with the decisions that experiments
-vary behind named seams (docs/architecture.md). It runs with the one set of settings
-in solver/settings.json. By default each static detection box is first refined from its
-own image with GrabCut (docs/box-refine-default.md).
+The restructured baseline, with the decisions that experiments vary behind named seams
+(docs/architecture.md). It runs with solver/settings.json plus the flags that
+solver/flags.json marks as on by default.
 
     --rt              real-time mode: per track and image, skip the refit, refit from the
                       previous estimate only, or fit with every start (docs/rt-mode.md).
                       Off by default.
-    --no-box-refine   use the detection boxes as given. With it (and without --rt) the
-                      output is the baseline's.
+    --flag NAME       turn an accepted variant on (repeatable); --no-flag NAME turns one off.
+                      person_three_boxes   on by default, in both modes
+                      box_refine           on by default, in both modes: static boxes refined
+                                           from the image with GrabCut (docs/box-refine-default.md)
+                      predicted_occlusion  off by default
+                      With --no-flag person_three_boxes --no-flag box_refine (and no other
+                      flag, no --rt) the output is byte-identical to baseline/solve.py.
 
 Development options, used by experiments/run_iteration.py:
 
-    --settings FILE   another settings file (same keys; see worldmodel/settings.py)
+    --settings FILE   another settings file (same keys; see worldmodel/settings.py), taken
+                      as written: default flags are not applied to it, --flag still is
     --trace FILE      write the per-step intermediate state (gzip JSON lines)
 
 Causal: a snapshot uses detections and poses at or before its instant only. Reads
@@ -38,14 +43,18 @@ def main(argv=None):
     ap.add_argument('input_folder')
     ap.add_argument('submission_file')
     ap.add_argument('--rt', action='store_true', help='real-time mode (docs/rt-mode.md); off by default')
-    ap.add_argument('--no-box-refine', action='store_true',
-                    help='use the detection boxes as given (docs/box-refine-default.md)')
+    ap.add_argument('--flag', action='append', default=[], metavar='NAME',
+                    help='turn a variant of solver/flags.json on (repeatable)')
+    ap.add_argument('--no-flag', action='append', default=[], metavar='NAME', dest='no_flag',
+                    help='turn a variant off (repeatable)')
     ap.add_argument('--settings', help=argparse.SUPPRESS)
     ap.add_argument('--trace', help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
     settings = settings_mod.load(args.settings)
-    if args.no_box_refine:
-        settings = settings_mod.without_box_refine(settings)
+    try:
+        settings = settings_mod.with_flags(settings, args.flag, args.no_flag, defaults=args.settings is None)
+    except ValueError as e:
+        ap.error(str(e))
     if args.rt:
         settings = settings_mod.with_rt(settings)
     trace = None

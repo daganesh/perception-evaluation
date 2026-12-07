@@ -1,0 +1,3305 @@
+{
+ "iteration": "it030_report_person_three_boxes",
+ "parent": "it001_baseline_dev11",
+ "r1": {
+  "revision": "R1",
+  "date": "2026-12-05",
+  "post_hoc": true,
+  "real_time": false,
+  "verdict": "meets rejection criteria",
+  "criteria": {
+   "acceptance": [
+    {
+     "id": "DA1",
+     "text": "Images with an extra person: at most 7 over the 11 dev variants together (5 over 8, scaled by 11/8 and rounded up).",
+     "old_holds": true,
+     "form": "unchanged",
+     "applicable": true,
+     "holds": true,
+     "detail": "as pre-registered"
+    },
+    {
+     "id": "DA2",
+     "text": "A real person is reported at most 2 images later than by the baseline on every variant.",
+     "old_holds": false,
+     "form": "each-in-spread",
+     "applicable": true,
+     "holds": false,
+     "detail": "worst noise_s0 +3; seed range of baseline 2; limit on one variant 2; mean worsening +2 (limit 2)"
+    },
+    {
+     "id": "DA3",
+     "text": "Static accuracy untouched: official position mean within 2 mm on the mean over variants.",
+     "old_holds": true,
+     "form": "unchanged",
+     "applicable": true,
+     "holds": true,
+     "detail": "as pre-registered"
+    }
+   ],
+   "rejection": [
+    {
+     "id": "DR1",
+     "text": "A real person missing in 3 or more more images on any variant.",
+     "old_holds": true,
+     "form": "any-beyond-spread",
+     "applicable": true,
+     "holds": true,
+     "detail": "worst noise_s0 +3; seed range of parent 2; fires at 3: noise_s0"
+    },
+    {
+     "id": "DR2",
+     "text": "The person out of view kept at fewer instants on any variant.",
+     "old_holds": false,
+     "form": "any-beyond-spread",
+     "applicable": true,
+     "holds": false,
+     "detail": "worst identity +0; seed range of parent 0; fires at 1: no variant"
+    }
+   ]
+  },
+  "guardrails": [
+   {
+    "against": "parent",
+    "guardrail": "off_in_view_found",
+    "metrics": [
+     "off_in_view_found"
+    ],
+    "floor": 1,
+    "seed_range": 3,
+    "tolerance": 3,
+    "worst_variant": "identity",
+    "worst_worsening": 0,
+    "sum_worsening": 0,
+    "paired": {
+     "n": 11,
+     "better": "higher",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "single": [],
+    "systematic": false,
+    "breach": false,
+    "excepted": false,
+    "changed": false
+   },
+   {
+    "against": "parent",
+    "guardrail": "off_spurious",
+    "metrics": [
+     "off_fp",
+     "off_dup"
+    ],
+    "floor": 1,
+    "seed_range": 1,
+    "tolerance": 1,
+    "worst_variant": "noise_s0",
+    "worst_worsening": 0,
+    "sum_worsening": -11,
+    "paired": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      -1,
+      -4,
+      -2,
+      -1,
+      0,
+      -1,
+      0,
+      0,
+      -1,
+      0,
+      -1
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": -1.0,
+     "median": -1.0,
+     "sign": {
+      "gains": 7,
+      "losses": 0,
+      "ties": 4,
+      "p": 0.015625
+     },
+     "interval": [
+      -1.7272727272727273,
+      -0.45454545454545453
+     ],
+     "gain": true,
+     "harm": false
+    },
+    "single": [],
+    "systematic": false,
+    "breach": false,
+    "excepted": false,
+    "changed": true
+   },
+   {
+    "against": "parent",
+    "guardrail": "af_static_missed",
+    "metrics": [
+     "af_static_missed"
+    ],
+    "floor": 5,
+    "seed_range": 7,
+    "tolerance": 7,
+    "worst_variant": "identity",
+    "worst_worsening": 0,
+    "sum_worsening": 0,
+    "paired": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "single": [],
+    "systematic": false,
+    "breach": false,
+    "excepted": false,
+    "changed": false
+   },
+   {
+    "against": "parent",
+    "guardrail": "af_static_spurious",
+    "metrics": [
+     "af_static_fp",
+     "af_static_dup"
+    ],
+    "floor": 5,
+    "seed_range": 1,
+    "tolerance": 5,
+    "worst_variant": "identity",
+    "worst_worsening": 0,
+    "sum_worsening": 0,
+    "paired": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "single": [],
+    "systematic": false,
+    "breach": false,
+    "excepted": false,
+    "changed": false
+   },
+   {
+    "against": "parent",
+    "guardrail": "af_person_images_missing",
+    "metrics": [
+     "af_person_images_missing"
+    ],
+    "floor": 5,
+    "seed_range": 2,
+    "tolerance": 5,
+    "worst_variant": "noise_s0",
+    "worst_worsening": 3,
+    "sum_worsening": 22,
+    "paired": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      2,
+      2,
+      2,
+      2,
+      3,
+      2,
+      2,
+      2,
+      2,
+      1,
+      2
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 2.0,
+     "median": 2.0,
+     "sign": {
+      "gains": 0,
+      "losses": 11,
+      "ties": 0,
+      "p": 0.0009765625
+     },
+     "interval": [
+      1.7272727272727273,
+      2.272727272727273
+     ],
+     "gain": false,
+     "harm": true
+    },
+    "single": [],
+    "systematic": true,
+    "breach": true,
+    "excepted": true,
+    "changed": true
+   },
+   {
+    "against": "parent",
+    "guardrail": "off_mem_found",
+    "metrics": [
+     "off_mem_found"
+    ],
+    "floor": 1,
+    "seed_range": 0,
+    "tolerance": 1,
+    "worst_variant": "identity",
+    "worst_worsening": 0,
+    "sum_worsening": 0,
+    "paired": {
+     "n": 11,
+     "better": "higher",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "single": [],
+    "systematic": false,
+    "breach": false,
+    "excepted": false,
+    "changed": false
+   },
+   {
+    "against": "parent",
+    "guardrail": "off_person_ooview_found",
+    "metrics": [
+     "off_person_ooview_found"
+    ],
+    "floor": 1,
+    "seed_range": 0,
+    "tolerance": 1,
+    "worst_variant": "identity",
+    "worst_worsening": 0,
+    "sum_worsening": 0,
+    "paired": {
+     "n": 11,
+     "better": "higher",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "single": [],
+    "systematic": false,
+    "breach": false,
+    "excepted": false,
+    "changed": false
+   },
+   {
+    "against": "parent",
+    "guardrail": "off_person_contained",
+    "metrics": [
+     "off_person_contained"
+    ],
+    "floor": 0.0,
+    "seed_range": 0.0,
+    "tolerance": 0.0,
+    "worst_variant": "identity",
+    "worst_worsening": -0.0,
+    "sum_worsening": 0.0,
+    "paired": {
+     "n": 11,
+     "better": "higher",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "single": [],
+    "systematic": false,
+    "breach": false,
+    "excepted": false,
+    "changed": false
+   },
+   {
+    "against": "parent",
+    "guardrail": "off_mem_pos_mean",
+    "metrics": [
+     "off_mem_pos_mean"
+    ],
+    "floor": 0.01,
+    "seed_range": 0.09530000000000002,
+    "tolerance": 0.09530000000000002,
+    "worst_variant": "identity",
+    "worst_worsening": 0.0,
+    "sum_worsening": 0.0,
+    "paired": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "single": [],
+    "systematic": false,
+    "breach": false,
+    "excepted": false,
+    "changed": false
+   },
+   {
+    "against": "parent",
+    "guardrail": "off_id_switches",
+    "metrics": [
+     "off_id_switches"
+    ],
+    "floor": 1,
+    "seed_range": 1,
+    "tolerance": 1,
+    "worst_variant": "identity",
+    "worst_worsening": 0,
+    "sum_worsening": 0,
+    "paired": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "single": [],
+    "systematic": false,
+    "breach": false,
+    "excepted": false,
+    "changed": false
+   },
+   {
+    "against": "parent",
+    "guardrail": "af_id_switches",
+    "metrics": [
+     "af_id_switches"
+    ],
+    "floor": 1,
+    "seed_range": 1,
+    "tolerance": 1,
+    "worst_variant": "identity",
+    "worst_worsening": 0,
+    "sum_worsening": 0,
+    "paired": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "single": [],
+    "systematic": false,
+    "breach": false,
+    "excepted": false,
+    "changed": false
+   }
+  ],
+  "headline": {
+   "off_pos_mean": {
+    "seed_range": 0.047500000000000014,
+    "all": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "noise": {
+     "n": 6,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 6,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    }
+   },
+   "off_pos_p95": {
+    "seed_range": 0.2373,
+    "all": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "noise": {
+     "n": 6,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 6,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    }
+   },
+   "af_pos_mean": {
+    "seed_range": 0.058099999999999985,
+    "all": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "noise": {
+     "n": 6,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 6,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    }
+   },
+   "af_pos_p95": {
+    "seed_range": 0.1285,
+    "all": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "noise": {
+     "n": 6,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 6,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    }
+   },
+   "off_yaw_mean": {
+    "seed_range": 0.15639999999999998,
+    "all": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "noise": {
+     "n": 6,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 6,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    }
+   },
+   "af_yaw45_share": {
+    "seed_range": 0.2275,
+    "all": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "noise": {
+     "n": 6,
+     "better": "lower",
+     "diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "labels": [
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 6,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    }
+   },
+   "af_wrong_yaw_images": {
+    "seed_range": 304,
+    "all": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "noise": {
+     "n": 6,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 6,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    }
+   },
+   "af_wrong_yaw_longest": {
+    "seed_range": 15,
+    "all": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "noise": {
+     "n": 6,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 6,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    }
+   },
+   "af_yaw_flips": {
+    "seed_range": 9,
+    "all": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 11,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    },
+    "noise": {
+     "n": 6,
+     "better": "lower",
+     "diffs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "labels": [
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5"
+     ],
+     "mean": 0.0,
+     "median": 0.0,
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 6,
+      "p": 1.0
+     },
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    }
+   },
+   "af_person_images_extra": {
+    "seed_range": 7,
+    "all": {
+     "n": 11,
+     "better": "lower",
+     "diffs": [
+      -7,
+      -17,
+      -8,
+      -7,
+      0,
+      -7,
+      0,
+      0,
+      -7,
+      0,
+      -7
+     ],
+     "labels": [
+      "identity",
+      "loop",
+      "speed_1p5",
+      "later_start_a",
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5",
+      "no_bottom_bias"
+     ],
+     "mean": -5.454545454545454,
+     "median": -7.0,
+     "sign": {
+      "gains": 7,
+      "losses": 0,
+      "ties": 4,
+      "p": 0.015625
+     },
+     "interval": [
+      -8.545454545454545,
+      -2.6363636363636362
+     ],
+     "gain": true,
+     "harm": false
+    },
+    "noise": {
+     "n": 6,
+     "better": "lower",
+     "diffs": [
+      0,
+      -7,
+      0,
+      0,
+      -7,
+      0
+     ],
+     "labels": [
+      "noise_s0",
+      "noise_s1",
+      "noise_s2",
+      "noise_s3",
+      "noise_s4",
+      "noise_s5"
+     ],
+     "mean": -2.3333333333333335,
+     "median": 0.0,
+     "sign": {
+      "gains": 2,
+      "losses": 0,
+      "ties": 4,
+      "p": 0.5
+     },
+     "interval": [
+      -4.666666666666667,
+      0.0
+     ],
+     "gain": false,
+     "harm": false
+    }
+   }
+  },
+  "objects": {
+   "yaw_over_45deg": {
+    "better": "lower",
+    "per_object": {
+     "back_1": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "back_2": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "back_3": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "row_1": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "row_2": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "row_3": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "row_4": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "row_5": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "row_6": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "side_1": {
+      "n": 10,
+      "better": "lower",
+      "diffs": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 10,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "side_2": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "side_3": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     }
+    },
+    "pooled": {
+     "n": 131,
+     "mean": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 131,
+      "p": 1.0
+     }
+    },
+    "leave_one_out": {
+     "back_1": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "back_2": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "back_3": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "row_1": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "row_2": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "row_3": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "row_4": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "row_5": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "row_6": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "side_1": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "side_2": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "side_3": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    "objects_better": [],
+    "objects_worse": [],
+    "rests_on": null
+   },
+   "pos_mean": {
+    "better": "lower",
+    "per_object": {
+     "back_1": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "back_2": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "back_3": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "row_1": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "row_2": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "row_3": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "row_4": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "row_5": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "row_6": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "side_1": {
+      "n": 10,
+      "better": "lower",
+      "diffs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 10,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "side_2": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     },
+     "side_3": {
+      "n": 11,
+      "better": "lower",
+      "diffs": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "labels": [
+       "identity",
+       "loop",
+       "speed_1p5",
+       "later_start_a",
+       "noise_s0",
+       "noise_s1",
+       "noise_s2",
+       "noise_s3",
+       "noise_s4",
+       "noise_s5",
+       "no_bottom_bias"
+      ],
+      "mean": 0.0,
+      "median": 0.0,
+      "sign": {
+       "gains": 0,
+       "losses": 0,
+       "ties": 11,
+       "p": 1.0
+      },
+      "interval": [
+       0.0,
+       0.0
+      ],
+      "gain": false,
+      "harm": false
+     }
+    },
+    "pooled": {
+     "n": 131,
+     "mean": 0.0,
+     "interval": [
+      0.0,
+      0.0
+     ],
+     "sign": {
+      "gains": 0,
+      "losses": 0,
+      "ties": 131,
+      "p": 1.0
+     }
+    },
+    "leave_one_out": {
+     "back_1": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "back_2": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "back_3": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "row_1": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "row_2": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "row_3": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "row_4": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "row_5": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "row_6": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "side_1": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "side_2": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     },
+     "side_3": {
+      "mean": 0.0,
+      "interval": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    "objects_better": [],
+    "objects_worse": [],
+    "rests_on": null
+   }
+  },
+  "concerns": []
+ },
+ "verdict_r1": "meets rejection criteria",
+ "flag": {
+  "revision": "R2",
+  "date": "2026-12-06",
+  "post_hoc": true,
+  "real_time": false,
+  "verdict": "accepted as a flag",
+  "reference": "it001_baseline_dev11",
+  "primary": {
+   "off_pos_mean": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.0,
+    "median": 0.0,
+    "sign": {
+     "gains": 0,
+     "losses": 0,
+     "ties": 11,
+     "p": 1.0
+    },
+    "interval": [
+     0.0,
+     0.0
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_pos_mean": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.0,
+    "median": 0.0,
+    "sign": {
+     "gains": 0,
+     "losses": 0,
+     "ties": 11,
+     "p": 1.0
+    },
+    "interval": [
+     0.0,
+     0.0
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_yaw45_share": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": 0.0,
+    "median": 0.0,
+    "sign": {
+     "gains": 0,
+     "losses": 0,
+     "ties": 11,
+     "p": 1.0
+    },
+    "interval": [
+     0.0,
+     0.0
+    ],
+    "gain": false,
+    "harm": false
+   },
+   "af_person_images_extra": {
+    "n": 11,
+    "better": "lower",
+    "diffs": [
+     -7,
+     -17,
+     -8,
+     -7,
+     0,
+     -7,
+     0,
+     0,
+     -7,
+     0,
+     -7
+    ],
+    "labels": [
+     "identity",
+     "loop",
+     "speed_1p5",
+     "later_start_a",
+     "noise_s0",
+     "noise_s1",
+     "noise_s2",
+     "noise_s3",
+     "noise_s4",
+     "noise_s5",
+     "no_bottom_bias"
+    ],
+    "mean": -5.454545454545454,
+    "median": -7.0,
+    "sign": {
+     "gains": 7,
+     "losses": 0,
+     "ties": 4,
+     "p": 0.015625
+    },
+    "interval": [
+     -8.545454545454545,
+     -2.6363636363636362
+    ],
+    "gain": true,
+    "harm": false
+   }
+  },
+  "timing": {},
+  "gains": [
+   "af_person_images_extra"
+  ],
+  "harms": [],
+  "objects_worse_on_mean": [],
+  "rests_on": [],
+  "excepted": [
+   "af_person_images_missing"
+  ],
+  "promotion": {
+   "candidate": false,
+   "checklist": {
+    "accepted as a flag": true,
+    "no primary metric worse on the mean": true,
+    "no object worse on its mean beyond the limits": true,
+    "the gain does not rest on one object": true,
+    "run time judged (real-time run)": false,
+    "no guardrail breach passed by an exception": false
+   },
+   "failed": [
+    "run time judged (real-time run)",
+    "no guardrail breach passed by an exception"
+   ]
+  }
+ },
+ "verdict_flag": "accepted as a flag",
+ "promotion_candidate": false,
+ "baseline": "it001_baseline_dev11",
+ "verdict": "meets rejection criteria",
+ "definition_changed_since_run": true,
+ "criteria": {
+  "acceptance": [
+   {
+    "id": "DA1",
+    "text": "Images with an extra person: at most 7 over the 11 dev variants together (5 over 8, scaled by 11/8 and rounded up).",
+    "metric": "af_person_images_extra",
+    "variants": "dev",
+    "aggregate": "sum",
+    "against": "absolute",
+    "max": 7,
+    "holds": true,
+    "detail": "sum over 11: 0"
+   },
+   {
+    "id": "DA2",
+    "text": "A real person is reported at most 2 images later than by the baseline on every variant.",
+    "metric": "af_person_images_missing",
+    "variants": "dev",
+    "aggregate": "each",
+    "against": "baseline",
+    "max_delta": 2,
+    "holds": false,
+    "detail": "identity 2 (ref 0); loop 2 (ref 0); speed_1p5 2 (ref 0); later_start_a 2 (ref 0); noise_s0 3 (ref 0); noise_s1 3 (ref 1); noise_s2 2 (ref 0); noise_s3 2 (ref 0); noise_s4 4 (ref 2); noise_s5 2 (ref 1); no_bottom_bias 2 (ref 0)"
+   },
+   {
+    "id": "DA3",
+    "text": "Static accuracy untouched: official position mean within 2 mm on the mean over variants.",
+    "metric": "off_pos_mean",
+    "variants": "dev",
+    "aggregate": "mean",
+    "against": "parent",
+    "max_delta": 0.002,
+    "holds": true,
+    "detail": "mean over 11: 0.141 vs parent 0.141"
+   }
+  ],
+  "rejection": [
+   {
+    "id": "DR1",
+    "text": "A real person missing in 3 or more more images on any variant.",
+    "metric": "af_person_images_missing",
+    "variants": "dev",
+    "aggregate": "any",
+    "against": "parent",
+    "min_delta": 3,
+    "holds": true,
+    "detail": "identity 2 (ref 0); loop 2 (ref 0); speed_1p5 2 (ref 0); later_start_a 2 (ref 0); noise_s0 3 (ref 0); noise_s1 3 (ref 1); noise_s2 2 (ref 0); noise_s3 2 (ref 0); noise_s4 4 (ref 2); noise_s5 2 (ref 1); no_bottom_bias 2 (ref 0)"
+   },
+   {
+    "id": "DR2",
+    "text": "The person out of view kept at fewer instants on any variant.",
+    "metric": "off_person_ooview_found",
+    "variants": "dev",
+    "aggregate": "any",
+    "against": "parent",
+    "max_delta": -1,
+    "holds": false,
+    "detail": "identity 7 (ref 7); loop 14 (ref 14); speed_1p5 7 (ref 7); later_start_a 7 (ref 7); noise_s0 7 (ref 7); noise_s1 7 (ref 7); noise_s2 7 (ref 7); noise_s3 7 (ref 7); noise_s4 7 (ref 7); noise_s5 7 (ref 7); no_bottom_bias 7 (ref 7)"
+   }
+  ]
+ },
+ "regressions": [
+  {
+   "against": "parent",
+   "variant": "identity",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "parent",
+   "variant": "loop",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "parent",
+   "variant": "speed_1p5",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "parent",
+   "variant": "later_start_a",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "parent",
+   "variant": "noise_s0",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 3,
+   "excepted": true
+  },
+  {
+   "against": "parent",
+   "variant": "noise_s1",
+   "metric": "af_person_images_missing",
+   "before": 1,
+   "after": 3,
+   "excepted": true
+  },
+  {
+   "against": "parent",
+   "variant": "noise_s2",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "parent",
+   "variant": "noise_s3",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "parent",
+   "variant": "noise_s4",
+   "metric": "af_person_images_missing",
+   "before": 2,
+   "after": 4,
+   "excepted": true
+  },
+  {
+   "against": "parent",
+   "variant": "noise_s5",
+   "metric": "af_person_images_missing",
+   "before": 1,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "parent",
+   "variant": "no_bottom_bias",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "baseline",
+   "variant": "identity",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "baseline",
+   "variant": "loop",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "baseline",
+   "variant": "speed_1p5",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "baseline",
+   "variant": "later_start_a",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "baseline",
+   "variant": "noise_s0",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 3,
+   "excepted": true
+  },
+  {
+   "against": "baseline",
+   "variant": "noise_s1",
+   "metric": "af_person_images_missing",
+   "before": 1,
+   "after": 3,
+   "excepted": true
+  },
+  {
+   "against": "baseline",
+   "variant": "noise_s2",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "baseline",
+   "variant": "noise_s3",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "baseline",
+   "variant": "noise_s4",
+   "metric": "af_person_images_missing",
+   "before": 2,
+   "after": 4,
+   "excepted": true
+  },
+  {
+   "against": "baseline",
+   "variant": "noise_s5",
+   "metric": "af_person_images_missing",
+   "before": 1,
+   "after": 2,
+   "excepted": true
+  },
+  {
+   "against": "baseline",
+   "variant": "no_bottom_bias",
+   "metric": "af_person_images_missing",
+   "before": 0,
+   "after": 2,
+   "excepted": true
+  }
+ ],
+ "accuracy_worse_than_parent": [],
+ "objects_vs_parent": [],
+ "objects_vs_baseline": [],
+ "seed_spread_baseline": {
+  "off_pos_mean": 0.047500000000000014,
+  "off_pos_p95": 0.2373,
+  "off_yaw_mean": 0.15639999999999998,
+  "af_pos_mean": 0.058099999999999985,
+  "af_yaw45_share": 0.2275,
+  "af_yaw_flips": 9,
+  "af_wrong_yaw_longest": 15,
+  "af_person_images_extra": 7,
+  "off_fp": 1,
+  "af_static_fp": 1,
+  "af_static_missed": 7,
+  "af_id_switches": 1,
+  "time_official_s": 4.859999999999999
+ }
+}

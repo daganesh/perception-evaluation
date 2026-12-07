@@ -3,7 +3,11 @@ thresholds of the real-time mode (``rt``; off unless ``enabled``, docs/rt-mode.m
 refinement of static boxes (``box_refine``; off when absent or not ``enabled``,
 docs/box-refine-default.md).
 
-``solver/settings.json`` is the one set of settings the submitted program runs with.
+``solver/settings.json`` holds the baseline settings; ``solver/flags.json`` names the
+accepted variants and says which are on by default. A flag either puts one strategy on one
+seam (``seam``, ``strategy``) or adds one optional settings section (``section``, ``values``;
+``box_refine``). The submitted program runs with settings.json plus the default flags
+(``with_flags``).
 Experiments pass another file with ``--settings``; it must have exactly the same
 parameter keys (an unknown or missing key is an error, not a silent default). The
 ``rt`` section may be absent from such a file: the mode is then off. So may the ``box_refine``
@@ -16,6 +20,7 @@ from pathlib import Path
 from .seams import SEAMS
 
 DEFAULT_PATH = Path(__file__).resolve().parent.parent / 'settings.json'
+FLAGS_PATH = Path(__file__).resolve().parent.parent / 'flags.json'
 PRIOR_KEYS = {'l', 'w', 'h'}
 
 
@@ -52,7 +57,7 @@ def validate(settings, reference=None):
             if not isinstance(choice, dict) or set(choice) - {'name', 'params'} or 'name' not in choice:
                 problems.append(f'algorithms.{seam}: needs {{"name": ..., "params": {{...}}}}')
         if 'box_refine' in settings:
-            br, ref_br = settings['box_refine'], ref.get('box_refine') or json.loads(DEFAULT_PATH.read_text())['box_refine']
+            br, ref_br = settings['box_refine'], ref.get('box_refine') or flags()['box_refine']['values']
             if not isinstance(br, dict) or set(br) != set(ref_br):
                 problems.append(f'box_refine: keys must be exactly {sorted(ref_br)}')
             else:
@@ -76,11 +81,6 @@ RT_ADDED_LATER = {'freeze_size': False, 'batched_jacobian': False, 'cheap_fits':
                   'explore_innovation_boxes': 1, 'fit_workers': 0}
 
 
-def without_box_refine(settings):
-    """``settings`` with the image refinement of static boxes off (detection boxes as given)."""
-    return {k: v for k, v in settings.items() if k != 'box_refine'}
-
-
 def rt_of(settings):
     """The real-time section with every key, or None when the mode is off."""
     rt = settings.get('rt')
@@ -94,6 +94,49 @@ def with_rt(settings):
     without an ``rt`` section takes the thresholds of solver/settings.json."""
     rt = settings.get('rt') or json.loads(DEFAULT_PATH.read_text())['rt']
     return {**settings, 'rt': {**rt, 'enabled': True}}
+
+
+def flags():
+    """The named opt-in variants of solver/flags.json: name -> {default, seam, strategy, ...}."""
+    return json.loads(FLAGS_PATH.read_text())
+
+
+def default_flags():
+    return [name for name, f in flags().items() if f['default']]
+
+
+def with_flags(settings, on=(), off=(), defaults=True):
+    """``settings`` with flags applied: those on by default (unless ``defaults`` is
+    false), plus ``on``, minus ``off``. Each flag puts its strategy on its seam, or its
+    section into the settings.
+    ValueError for an unknown name, a name both on and off, two flags on one seam, or a
+    seam that ``settings`` already gives to another strategy."""
+    known = flags()
+    unknown = sorted((set(on) | set(off)) - set(known))
+    if unknown:
+        raise ValueError(f'unknown flag {", ".join(unknown)}; known: {", ".join(sorted(known))}')
+    if set(on) & set(off):
+        raise ValueError(f'flag both on and off: {", ".join(sorted(set(on) & set(off)))}')
+    names = [n for n in known if (n in on or (defaults and known[n]['default'])) and n not in off]
+    algorithms = dict(settings['algorithms'])
+    sections = {}
+    taken = {}
+    for name in names:
+        if 'section' in known[name]:
+            sec, values = known[name]['section'], known[name]['values']
+            have = settings.get(sec)
+            if have is not None and have.get('enabled') and have != values:
+                raise ValueError(f'flag {name}: {sec} is already set differently in the settings')
+            sections[sec] = dict(values)
+            continue
+        seam, strategy = known[name]['seam'], known[name]['strategy']
+        if seam in taken:
+            raise ValueError(f'flags {taken[seam]} and {name} both set {seam}: one strategy per seam')
+        if algorithms[seam]['name'] != 'baseline' and algorithms[seam] != strategy:
+            raise ValueError(f'flag {name}: {seam} is already {algorithms[seam]["name"]} in the settings')
+        taken[seam] = name
+        algorithms[seam] = {'name': strategy['name'], 'params': dict(strategy['params'])}
+    return {**settings, 'algorithms': algorithms, **sections}
 
 
 def digest(settings):

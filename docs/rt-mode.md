@@ -13,7 +13,9 @@ committed before its measurement.
 
 `python solver/solve.py <input_folder> <submission_file> --rt` turns the mode on. Without the flag the
 program is unchanged and its output stays byte-identical to `baseline/solve.py`
-(`solver/tests/test_reproduction.py`). The thresholds live in the `rt` section of `solver/settings.json`
+(`solver/tests/test_reproduction.py`). (Since 2026-12-06 the program also applies the default flag
+`person_three_boxes` in both modes; "the default" and "byte-identical" on this page refer to the program
+with `--no-flag person_three_boxes`. See [architecture](architecture.md), "Settings".) The thresholds live in the `rt` section of `solver/settings.json`
 (one program, one set of settings); an experiment turns the mode on with `"rt": {"enabled": true, ...}`
 in its settings, which is what the flag does.
 

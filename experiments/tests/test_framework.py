@@ -63,10 +63,8 @@ class Definitions(unittest.TestCase):
         d = iterations.load('it000_baseline_refactor')
         released = json.loads((REPO / 'solver' / 'settings.json').read_text())
         self.assertFalse(released.pop('rt')['enabled'])      # real-time mode is off unless asked for
-        refine = released.pop('box_refine')                   # it080: GrabCut-refined boxes by default
         self.assertEqual(d['settings'], released)
         self.assertEqual(d['checks']['byte_identical_to'], 'baseline/solve.py')
-        self.assertEqual(iterations.load('it080_box_refine_grabcut')['settings'], {**released, 'box_refine': refine})
 
     def test_runnable_definitions_name_implemented_strategies(self):
         for name, d in iterations.all_definitions().items():

@@ -2,9 +2,14 @@
 
 **Verdict (pre-registered criteria and guardrails): acceptance met but guardrail regression.** The owner decides.
 
+**Verdict under the revised rules R1 (2026-12-05): revised acceptance met but guardrail breach.** Details in the section "Revised rules" below.
+
+**Under rule R2 (2026-12-06): not accepted as a flag: significant harm; not a candidate for promotion to default.**
+
 - Hypothesis: Static detection boxes refined from their own image with GrabCut fit the objects better than the detector's boxes (docs/box-refine.md: better on every edge of every class on the 83 clean snapshot boxes, spread about 3x smaller; still better on cut boxes, section 4). With unchanged solver settings the static fit then places objects better. An offline replay on the 11 dev variants (docs/box-refine-replay.md, arm gc_all) measured 0.141 -> 0.127 m official position mean, better on 11 of 11.
 - Expected effect: The replay's gc_all arm exactly (the refined boxes are identical to the replay's on identity, noise_s0 and speed_1p5, 2512 boxes): off_pos_mean mean 0.127 m (it001 0.141), median 0.069, within 10 cm 0.604; p95 worse (0.385 -> 0.410); af_yaw45_share mean about -0.026; recall about -0.001. Losses on row_1 (solver side, docs/box-refine.md 4.2) and row_6. Step time up by about 120-150 ms per image (GrabCut; large near boxes dominate).
 - Code: beff33b76ea4; inputs: dev; held out, not run: reversed, later_start_b
+- **The definition file changed after this run** (criteria shown are the current ones).
 - Settings changed vs parent: `box_refine` "<absent>" -> {"enabled": true, "classes": ["pallet", "container", "case", "drum"], "roi_side_rel": 0.08, "roi_top_rel": 0.08, "roi_bottom_rel": 0.12, "roi_px": 3, "context_rel": 0.5, "context_px": 12, "iterations": 5, "min_area_share_of_box": 0.25, "border_px": 1, "person_box_margin_px": 2, "workers": 4}
 
 ## Acceptance criteria
@@ -24,7 +29,7 @@
 | GR1 | False | Official position mean worse by more than 5 mm on the mean over the 11 dev variants. | mean over 11: 0.127 vs parent 0.141 |
 | GR2 | False | Wrong-yaw share worse by more than 0.02 on the mean over the 11 dev variants. | mean over 11: 0.156 vs parent 0.182 |
 
-## Guardrail regressions (detection, memory, ids)
+## Guardrail regressions (detection, memory, ids), pre-registered: no tolerance
 
 | vs | variant | metric | before | after | excepted |
 |---|---|---|---|---|---|
@@ -80,6 +85,144 @@
 | baseline | no_bottom_bias | off_fp | 1 | 2 |  |
 | baseline | no_bottom_bias | af_static_missed | 6 | 11 |  |
 | baseline | no_bottom_bias | af_static_fp | 0 | 5 |  |
+
+## Rule R2 (2026-12-06): accepted as a flag, promoted to default
+
+**Level 1, opt-in flag: not accepted as a flag: significant harm.**
+**Level 2, default: not a candidate for promotion** (the owner decides; the default settings stay the baseline's until then).
+
+Against `it001_baseline_dev11`, differences per variant. Run time does not count (not a real-time run).
+
+| primary metric (better) | mean | better / worse / equal | sign p | 95% interval of the mean | significant |
+|---|---|---|---|---|---|
+| off_pos_mean (lower) | -0.0137 | 11 / 0 / 0 | 0.001 | -0.02122 .. -0.007409 | gain |
+| af_pos_mean (lower) | -0.008036 | 8 / 3 / 0 | 0.227 | -0.01539 .. -0.001627 | no |
+| af_yaw45_share (lower) | -0.02612 | 7 / 4 / 0 | 0.549 | -0.05479 .. +0.0001641 | no |
+| af_person_images_extra (lower) | +0 | 0 / 0 / 11 | 1.000 | +0 .. +0 | no |
+
+Significant gains: off_pos_mean.
+
+Significant harms: 
+- guardrail off_spurious (one variant beyond tolerance: noise_s4): mean +0.2727, median +0; better on 0, worse on 2, equal on 9 of 11 (sign test p = 0.500); 95% interval of the mean +0 .. +0.7273
+- guardrail af_static_missed (one variant beyond tolerance: noise_s4, systematic): mean +2.273, median +1; better on 0, worse on 7, equal on 4 of 11 (sign test p = 0.016); 95% interval of the mean +0.6364 .. +4.545
+- guardrail af_static_spurious (one variant beyond tolerance: noise_s4, systematic): mean +2.273, median +1; better on 0, worse on 7, equal on 4 of 11 (sign test p = 0.016); 95% interval of the mean +0.6364 .. +4.545
+- guardrail off_mem_pos_mean (systematic): mean +0.01448, median +0.0177; better on 2, worse on 9, equal on 0 of 11 (sign test p = 0.065); 95% interval of the mean +0.005627 .. +0.02376
+- object row_1 pos_mean: mean +0.1123, median +0.117; better on 1, worse on 10, equal on 0 of 11 (sign test p = 0.012); 95% interval of the mean +0.06245 .. +0.1662
+
+| promotion checklist | met |
+|---|---|
+| accepted as a flag | **no** |
+| no primary metric worse on the mean | yes |
+| no object worse on its mean beyond the limits | **no** |
+| the gain does not rest on one object | **no** |
+| run time judged (real-time run) | **no** |
+
+Gain rests on one object: yaw_over_45deg: row_5; pos_mean: row_4.
+
+Objects worse on their mean beyond the limits: side_1 yaw_over_45deg +12.2 (limit 10); row_1 pos_mean +0.112 (limit 0.05).
+
+## Revised rules R1 (2026-12-05): paired statistics and tolerances
+
+**Verdict under R1: revised acceptance met but guardrail breach.** Pre-registered verdict: acceptance met but guardrail regression.
+
+Run-time criteria: not applied (not a real-time run). Differences are iteration - parent per variant. The variants re-use one scene and are not independent; p-values and intervals describe consistency over them, nothing more.
+
+### Acceptance criteria
+
+| id | pre-registered | R1 | read as | values under R1 |
+|---|---|---|---|---|
+| GA1 | True | True | gain | mean -0.0137, median -0.008; better on 11, worse on 0, equal on 0 of 11 (sign test p = 0.001); 95% interval of the mean -0.02122 .. -0.007409; pre-registered effect size -0.01 on the mean reached |
+| GA2 | True | True | unchanged | as pre-registered |
+| GA3 | True | True | each-in-spread | worst identity -0.0022; seed range of parent 0.0475; limit on one variant 0.0475; mean worsening -0.0022 (limit 0.005) |
+| GA4 | True | True | unchanged | as pre-registered |
+| GA5 | True | True | unchanged | as pre-registered |
+
+### Rejection criteria
+
+| id | pre-registered | R1 | read as | values under R1 |
+|---|---|---|---|---|
+| GR1 | False | False | unchanged | as pre-registered |
+| GR2 | False | False | unchanged | as pre-registered |
+
+### Guardrails with tolerances
+
+| vs | guardrail | tolerance on one variant (floor, seed range) | worst variant | sum over variants | better / worse / equal | sign p | breach |
+|---|---|---|---|---|---|---|---|
+| parent | off_in_view_found | 3 (1, 3) | noise_s4 +2 | +3 | 0 / 2 / 9 | 0.500 | no |
+| parent | off_spurious | 1 (1, 1) | noise_s4 +2 | +3 | 0 / 2 / 9 | 0.500 | **one variant: noise_s4** |
+| parent | af_static_missed | 7 (5, 7) | noise_s4 +12 | +25 | 0 / 7 / 4 | 0.016 | **one variant: noise_s4, systematic** |
+| parent | af_static_spurious | 5 (5, 1) | noise_s4 +12 | +25 | 0 / 7 / 4 | 0.016 | **one variant: noise_s4, systematic** |
+| parent | off_mem_pos_mean | 0.095 (0.010, 0.095) | noise_s0 +0.0454 | +0.1593 | 2 / 9 / 0 | 0.065 | **systematic** |
+
+"Worst variant" and "sum" are worsenings (positive = worse than the reference).
+
+### Paired differences per variant (iteration - parent)
+
+| metric (better) | pairs | mean | median | better / worse / equal | sign p | 95% interval of the mean | verdict | seed range of the parent |
+|---|---|---|---|---|---|---|---|---|
+| off_pos_mean (lower), all variants | 11 | -0.0137 | -0.008 | 11 / 0 / 0 | 0.001 | -0.02122 .. -0.007409 | gain | 0.048 |
+| off_pos_mean, noise seeds only | 6 | -0.01337 | -0.01005 | 6 / 0 / 0 | 0.031 | -0.02043 .. -0.007483 | gain | |
+| off_pos_p95 (lower), all variants | 11 | +0.02561 | +0.0286 | 2 / 9 / 0 | 0.065 | +0.008091 .. +0.0425 | harm | 0.237 |
+| off_pos_p95, noise seeds only | 6 | +0.02917 | +0.0233 | 1 / 5 / 0 | 0.219 | +0.009917 .. +0.05268 | harm | |
+| af_pos_mean (lower), all variants | 11 | -0.008036 | -0.0031 | 8 / 3 / 0 | 0.227 | -0.01539 .. -0.001627 |  | 0.058 |
+| af_pos_mean, noise seeds only | 6 | -0.008517 | -0.00665 | 5 / 1 / 0 | 0.219 | -0.0161 .. -0.001583 |  | |
+| af_pos_p95 (lower), all variants | 11 | +0.01732 | +0.0237 | 3 / 8 / 0 | 0.227 | +0.004191 .. +0.03088 | harm | 0.129 |
+| af_pos_p95, noise seeds only | 6 | +0.01065 | +0.0079 | 2 / 4 / 0 | 0.688 | -0.00685 .. +0.0295 |  | |
+| off_yaw_mean (lower), all variants | 11 | -0.05198 | -0.0652 | 7 / 4 / 0 | 0.549 | -0.09505 .. -0.008508 |  | 0.156 |
+| off_yaw_mean, noise seeds only | 6 | -0.06352 | -0.05505 | 3 / 3 / 0 | 1.000 | -0.1222 .. -0.00765 |  | |
+| af_yaw45_share (lower), all variants | 11 | -0.02612 | -0.0085 | 7 / 4 / 0 | 0.549 | -0.05479 .. +0.0001641 |  | 0.228 |
+| af_yaw45_share, noise seeds only | 6 | -0.02582 | +0.0014 | 3 / 3 / 0 | 1.000 | -0.06981 .. +0.01642 |  | |
+| af_wrong_yaw_images (lower), all variants | 11 | -44.82 | -12 | 7 / 4 / 0 | 0.549 | -92 .. -2.455 |  | 304 |
+| af_wrong_yaw_images, noise seeds only | 6 | -35.17 | +1.5 | 3 / 3 / 0 | 1.000 | -94.5 .. +22 |  | |
+| af_wrong_yaw_longest (lower), all variants | 11 | -16.18 | +0 | 5 / 2 / 4 | 0.453 | -39.73 .. +4.545 |  | 15 |
+| af_wrong_yaw_longest, noise seeds only | 6 | -6.333 | +0 | 1 / 1 / 4 | 1.000 | -21 .. +2 |  | |
+| af_yaw_flips (lower), all variants | 11 | -4.364 | -4 | 9 / 2 / 0 | 0.065 | -7.909 .. -1.273 |  | 9 |
+| af_yaw_flips, noise seeds only | 6 | -2 | -3.5 | 4 / 2 / 0 | 0.688 | -4.167 .. +0.5 |  | |
+| af_person_images_extra (lower), all variants | 11 | +0 | +0 | 0 / 0 / 11 | 1.000 | +0 .. +0 |  | 7 |
+| af_person_images_extra, noise seeds only | 6 | +0 | +0 | 0 / 0 / 6 | 1.000 | +0 .. +0 |  | |
+
+"gain": mean better, sign test p < 0.05 and the interval excludes zero. "harm": mean worse and either test says so.
+
+### Paired differences per object and variant: wrong-yaw images
+
+| object | variants | mean | median | better / worse / equal | sign p | 95% interval of the mean | verdict | pooled mean without this object |
+|---|---|---|---|---|---|---|---|---|
+| back_2 | 11 | -21.09 | +0 | 4 / 0 / 7 | 0.125 | -43.64 .. -0.1818 |  | -2.175 (-6.275 .. +1.319) |
+| row_2 | 11 | -7.909 | -4 | 8 / 0 / 3 | 0.008 | -15.82 .. -2 | gain | -3.383 (-7.4 .. +0.2187) |
+| row_5 | 11 | -27.36 | -1 | 6 / 1 / 4 | 0.125 | -63.37 .. -2 |  | -1.6 (-5.306 .. +1.562) |
+| row_6 | 11 | -6.636 | -2 | 6 / 4 / 1 | 0.754 | -19.82 .. +4.273 |  | -3.5 (-7.45 .. -0.02479) |
+| side_1 | 10 | +12.2 | -0.5 | 5 / 2 / 3 | 0.453 | -2.6 .. +39.4 |  | -5.083 (-9.323 .. -1.058) |
+| side_2 | 11 | +0.1818 | +0 | 0 / 1 / 10 | 1.000 | +0 .. +0.5455 |  | -4.125 (-8.414 .. -0.2352) |
+| side_3 | 11 | +6.909 | +18 | 5 / 6 / 0 | 1.000 | -11.73 .. +23.82 |  | -4.742 (-9.075 .. -1) |
+
+Pooled over 131 object-variant pairs: mean -3.763, 95% interval -7.702 .. -0.2076 (whole variants resampled); better on 34, worse on 14, equal on 83 pairs. Objects better on the mean: back_2, row_2, row_5, row_6; worse: side_1, side_2, side_3. **The pooled gain rests on row_5.**
+
+### Paired differences per object and variant: position mean, m
+
+| object | variants | mean | median | better / worse / equal | sign p | 95% interval of the mean | verdict | pooled mean without this object |
+|---|---|---|---|---|---|---|---|---|
+| back_1 | 11 | -0.009264 | +0.0072 | 4 / 7 / 0 | 0.549 | -0.03081 .. +0.007464 |  | -0.001673 (-0.009103 .. +0.005183) |
+| back_2 | 11 | -0.01671 | +0.0077 | 4 / 7 / 0 | 0.549 | -0.06532 .. +0.01315 |  | -0.00099 (-0.0078 .. +0.00529) |
+| back_3 | 11 | -0.01661 | -0.0014 | 6 / 5 / 0 | 1.000 | -0.05217 .. +0.01587 |  | -0.0009992 (-0.009674 .. +0.006753) |
+| row_1 | 11 | +0.1123 | +0.117 | 1 / 10 / 0 | 0.012 | +0.06245 .. +0.1662 | harm | -0.01281 (-0.01975 .. -0.006605) |
+| row_2 | 11 | -0.01058 | -0.0085 | 6 / 5 / 0 | 1.000 | -0.02995 .. +0.006391 |  | -0.001552 (-0.008942 .. +0.005352) |
+| row_3 | 11 | -0.008791 | -0.0259 | 8 / 3 / 0 | 0.227 | -0.04027 .. +0.02537 |  | -0.001716 (-0.0114 .. +0.007235) |
+| row_4 | 11 | -0.0825 | -0.0747 | 10 / 1 / 0 | 0.012 | -0.126 .. -0.04804 | gain | +0.005041 (-0.001467 .. +0.01092) |
+| row_5 | 11 | -0.0007818 | +0.0016 | 5 / 6 / 0 | 1.000 | -0.01973 .. +0.01681 |  | -0.00245 (-0.01082 .. +0.005307) |
+| row_6 | 11 | +0.02363 | +0.0184 | 5 / 6 / 0 | 1.000 | -0.009047 .. +0.05944 |  | -0.004688 (-0.01352 .. +0.003659) |
+| side_1 | 10 | +0.0116 | +0.0062 | 4 / 6 / 0 | 0.754 | -0.00503 .. +0.03614 |  | -0.00346 (-0.01141 .. +0.003964) |
+| side_2 | 11 | -0.01085 | -0.0098 | 11 / 0 / 0 | 0.001 | -0.01411 .. -0.007854 | gain | -0.001527 (-0.009741 .. +0.006089) |
+| side_3 | 11 | -0.01787 | -0.011 | 8 / 3 / 0 | 0.227 | -0.03656 .. +0.0006364 |  | -0.0008833 (-0.009203 .. +0.006805) |
+
+Pooled over 131 object-variant pairs: mean -0.00231, 95% interval -0.009773 .. +0.004626 (whole variants resampled); better on 72, worse on 59, equal on 0 pairs. Objects better on the mean: back_1, back_2, back_3, row_2, row_3, row_4, row_5, side_2, side_3; worse: row_1, row_6, side_1. **The pooled gain rests on row_4.**
+
+### What still argues against it (R1 does not block on these)
+
+- yaw_over_45deg: the pooled gain over object-variant pairs (-3.763) rests on row_5; without it -1.6 (95% interval -5.306 .. +1.562). Plan section 6 asks for generated scenes before accepting a gain from one or two objects
+- yaw_over_45deg: worse on the mean over variants for side_1 (+12.2; worse on 2, better on 5 variants), side_3 (+6.91; worse on 6, better on 5 variants), side_2 (+0.182; worse on 1, better on 0 variants)
+- pos_mean: the pooled gain over object-variant pairs (-0.00231) rests on row_4; without it +0.005041 (95% interval -0.001467 .. +0.01092). Plan section 6 asks for generated scenes before accepting a gain from one or two objects
+- pos_mean: worse on the mean over variants for row_1 (+0.112; worse on 10, better on 1 variants), row_6 (+0.0236; worse on 6, better on 5 variants), side_1 (+0.0116; worse on 6, better on 4 variants)
+- guardrail off_in_view_found vs parent: worse in sum by 3 (worst noise_s4 2), within tolerance 3
 
 ## Headline per variant: this (delta vs parent / vs baseline)
 
@@ -321,6 +464,8 @@ Seed spread of the baseline over its 6 noise seeds (max - min), a rough noise ba
 - **no_bottom_bias**: wrong yaw: row_5 4.9-10.7 s (59), row_6 5.1-8.0 s (30), side_3 7.9-11.4 s (36), row_6 8.2-8.4 s (3). Extra person: 9.8-10.4 s (7).
 
 ## Run time (recorded, not optimised; shared machine)
+
+Real-time run: no; under the revised rules run-time criteria apply to real-time runs only.
 
 6 jobs on 8 CPUs; load average start [2.58, 3.13, 2.7], end [6.24, 8.92, 6.5].
 

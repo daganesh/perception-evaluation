@@ -1,5 +1,4 @@
-"""The restructured solver reproduces baseline/solve.py byte for byte, with the image refinement
-of static boxes off (``box_refine``, on by default since it080; the baseline has no such step).
+"""The restructured solver reproduces baseline/solve.py byte for byte.
 
     python -m unittest discover -s solver/tests -v                  # quick: prefixes of a few inputs
     REPRO_FULL=1 python -m unittest discover -s solver/tests -v     # every non-held-out variant, whole
@@ -79,7 +78,7 @@ class Sessions(unittest.TestCase):
 class QuickReproduction(Sessions):
     def test_prefixes_identical_in_process(self):
         base = load_baseline()
-        settings = settings_mod.without_box_refine(settings_mod.load())
+        settings = settings_mod.load()
         for name, inp in self.inputs.items():
             if FULL and name not in ('session_a', 'speed_1p5', 'noise_s0'):
                 continue
@@ -136,8 +135,6 @@ class QuickReproduction(Sessions):
 class FullReproduction(Sessions):
     def test_every_input_identical(self):
         env = {**os.environ, 'OMP_NUM_THREADS': '1', 'PYTHONDONTWRITEBYTECODE': '1'}
-        no_refine = self.root / 'settings_no_box_refine.json'
-        no_refine.write_text(json.dumps(settings_mod.without_box_refine(settings_mod.load())))
         jobs = []
         for name, inp in self.inputs.items():
             every = bench.all_frames_input(inp.parent if name != 'session_a' else REPO / 'session_a',
@@ -150,8 +147,8 @@ class FullReproduction(Sessions):
 
         def solve(job):
             _, _, program, folder, out = job
-            extra = ['--settings', str(no_refine)] if program == SOLVER else []
-            subprocess.run([sys.executable, str(program), str(folder), str(out)] + extra, env=env, check=True,
+            off = [f'--no-flag={n}' for n in settings_mod.default_flags()] if program == SOLVER else []
+            subprocess.run([sys.executable, str(program), str(folder), str(out), *off], env=env, check=True,
                            capture_output=True)
         with ThreadPoolExecutor(int(os.environ.get('REPRO_JOBS', '6'))) as pool:
             list(pool.map(solve, jobs))

@@ -29,20 +29,24 @@ def scene(objects):
 
 
 class Settings(unittest.TestCase):
-    def test_default_is_on_and_complete(self):
-        s = settings_mod.load()
+    def test_default_flag_is_on_and_complete(self):
+        self.assertIn('box_refine', settings_mod.default_flags())
+        s = settings_mod.with_flags(settings_mod.load())
         self.assertTrue(s['box_refine']['enabled'])
         self.assertEqual(set(s['box_refine']), set(box_refine.KEYS))
         self.assertEqual(set(s['box_refine']['classes']), {'pallet', 'container', 'case', 'drum'})
+        settings_mod.validate(s)
 
     def test_absent_or_disabled_means_off(self):
-        s = settings_mod.load()
-        self.assertIsNone(box_refine.of(settings_mod.without_box_refine(s), '.'))
+        base = settings_mod.load()
+        self.assertNotIn('box_refine', base)                            # settings.json stays the baseline
+        self.assertIsNone(box_refine.of(base, '.'))
+        self.assertIsNone(box_refine.of(settings_mod.with_flags(base, off=['box_refine']), '.'))
+        s = settings_mod.with_flags(base)
         self.assertIsNone(box_refine.of({**s, 'box_refine': {**s['box_refine'], 'enabled': False}}, '.'))
-        settings_mod.validate(settings_mod.without_box_refine(s))      # older settings files stay valid
 
     def test_wrong_keys_or_types_are_errors(self):
-        s = settings_mod.load()
+        s = settings_mod.with_flags(settings_mod.load())
         bad = {**s, 'box_refine': {k: v for k, v in s['box_refine'].items() if k != 'workers'}}
         with self.assertRaises(ValueError):
             settings_mod.validate(bad)
@@ -51,7 +55,7 @@ class Settings(unittest.TestCase):
 
 
 class RefineBox(unittest.TestCase):
-    cfg = settings_mod.load()['box_refine']
+    cfg = settings_mod.flags()['box_refine']['values']
 
     def test_loose_box_shrinks_to_the_object(self):
         img = scene([((200, 100, 320, 200), (30, 60, 200))])
@@ -108,12 +112,11 @@ class Runner(unittest.TestCase):
                 line for line in open(src / 'robot_poses.jsonl') if json.loads(line)['timestamp_ns'] <= end))
             shutil.copy(src / 'calibration.json', tmp / 'calibration.json')
             (tmp / 'evaluation_timestamps.json').write_text(json.dumps({'timestamps_ns': [r['timestamp_ns'] for r in rows]}))
-            os_link = tmp / 'recording'
-            os_link.symlink_to(src / 'recording')
-            s = settings_mod.load()
+            (tmp / 'recording').symlink_to(src / 'recording')
+            s = settings_mod.with_flags(settings_mod.load(), defaults=False, on=['box_refine'])
             on1, _ = run(str(tmp), s)
             on2, _ = run(str(tmp), s)
-            off, _ = run(str(tmp), settings_mod.without_box_refine(s))
+            off, _ = run(str(tmp), settings_mod.load())
             self.assertEqual(json.dumps(on1), json.dumps(on2))              # deterministic
             self.assertNotEqual(json.dumps(on1), json.dumps(off))           # the boxes changed the fit
         finally:
