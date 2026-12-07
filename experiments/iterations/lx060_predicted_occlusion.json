@@ -1,0 +1,165 @@
+{
+ "name": "lx060_predicted_occlusion",
+ "status": "ready",
+ "decision": null,
+ "created": "2026-12-06",
+ "parent": "lx001_baseline_x86",
+ "hypothesis": "A hidden edge that is only made one-sided leaves the fit free to turn or narrow the footprint behind the occluder (row_5 behind a drum). Predicting the occluder silhouette from the world model itself and comparing the box edge with the predicted VISIBLE box keeps that edge informative. Offline (identity, docs/image-feasibility.md): on every fifth image the cheaper candidate was right on 20/30 bad-set object-images against 5/30 for the current cost and wrong on 13/187 good ones against 14/187; row_5 position 0.214 -> 0.137 m. It did not meet the pre-declared selector thresholds.",
+ "change": "The settings of it060, on this machine.",
+ "expected_effect": "As it060.",
+ "interfaces": [],
+ "inputs": {
+  "set": "dev"
+ },
+ "solver": "solver/solve.py",
+ "settings": {
+  "params": {
+   "px_sigma": 1.0,
+   "rel_sigma": 0.05,
+   "shrink": [
+    0.0,
+    0.0,
+    0.0,
+    0.055
+   ],
+   "f_scale": 2.0,
+   "yaw_sigma": 0.6,
+   "multistart_hits": 6,
+   "flip_every": 2,
+   "switch_margin": 1.0,
+   "snap_start": true,
+   "max_obs": 300,
+   "occ_margin_px": 2.0,
+   "occ_margin_rel": 0.06,
+   "occ_frac": 0.8,
+   "occ_frac_side": 0.6,
+   "gate": 0.25,
+   "gate_young": 0.12,
+   "young_hits": 10,
+   "confirm_hits": 3,
+   "tentative_ttl": 6,
+   "report_hits": 2,
+   "report_conf": 0.8,
+   "dup_iou": 0.5,
+   "merge_dist": 0.5,
+   "person_acc": 0.5,
+   "person_shoulder": 1.4,
+   "person_cut_sigma": 1.5,
+   "person_coast": 0.5,
+   "person_chi2": 16.0,
+   "person_slack": 0.3,
+   "person_gate": 1.0,
+   "person_fresh": 1.0,
+   "person_return_hits": 3,
+   "person_return_s": 0.6,
+   "person_confirm": 4,
+   "person_merge": 1.0
+  },
+  "priors": {
+   "pallet": {
+    "l": [
+     1.08,
+     0.2
+    ],
+    "w": [
+     1.08,
+     0.2
+    ],
+    "h": [
+     0.8,
+     0.35
+    ]
+   },
+   "container": {
+    "l": [
+     1.2,
+     0.05
+    ],
+    "w": [
+     1.0,
+     0.05
+    ],
+    "h": [
+     0.77,
+     0.2
+    ]
+   },
+   "case": {
+    "l": [
+     0.7,
+     0.12
+    ],
+    "w": [
+     0.43,
+     0.05
+    ],
+    "h": [
+     0.31,
+     0.08
+    ]
+   },
+   "drum": {
+    "l": [
+     0.6,
+     0.07
+    ],
+    "w": [
+     0.6,
+     0.07
+    ],
+    "h": [
+     0.9,
+     0.15
+    ]
+   }
+  },
+  "algorithms": {
+   "observation_model": {
+    "name": "predicted_occlusion",
+    "params": {
+     "moved_edge_px": 2.0,
+     "person_diameter_m": 0.5,
+     "person_height_m": 1.75
+    }
+   },
+   "static_association": {
+    "name": "baseline",
+    "params": {}
+   },
+   "start_generation": {
+    "name": "baseline",
+    "params": {}
+   },
+   "yaw_selection": {
+    "name": "baseline",
+    "params": {}
+   },
+   "person_measurement": {
+    "name": "baseline",
+    "params": {}
+   },
+   "person_tracks": {
+    "name": "baseline",
+    "params": {}
+   },
+   "reporting": {
+    "name": "baseline",
+    "params": {}
+   }
+  }
+ },
+ "acceptance": [
+  {
+   "id": "F1",
+   "text": "The run validates (identity variant equals session_a inputs). The verdict is rule R2 (plan section 5.3) and, for a combination, experiments/combine.py.",
+   "check": "identity_validation_passed"
+  }
+ ],
+ "rejection": [],
+ "depends_on": [
+  "it060_obs_predicted_occlusion"
+ ],
+ "decision_gate": "Rule R2: accepted as a flag or not; promotion to default is the owner's decision.",
+ "overfitting_risk": "One scene, 11 dependent variants; one more comparison on them (docs/flags-and-combinations.md section 4).",
+ "notes": "Same-machine reference: recorded results of it001-it060 came from arm64 macOS and differ slightly from x86 Linux (.agents/knowledge/real-time-mode.md)."
+}

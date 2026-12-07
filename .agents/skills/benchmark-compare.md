@@ -33,3 +33,8 @@
    beside `tools/`, with a fixed random seed.
 7. Commit the comparison script, configs and result files you cite, so the
    numbers are reproducible from the repo.
+8. For an experiment iteration (`experiments/iterations/<name>.json`) use
+   `python experiments/compare.py <name>` instead of steps 1-4: it prints the
+   pre-registered verdict and the revised one (R1) with paired statistics per
+   variant and per object. Report both, and say when the R1 verdict is post
+   hoc (see `knowledge/acceptance-rules.md`).
