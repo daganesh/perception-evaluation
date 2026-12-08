@@ -769,8 +769,7 @@ def build():
         ])
         + "<p class='note'>Read from each session's own usage record on 8 December 2026. About nine "
         "tenths of the tokens are re-reads of the same context in long sessions, which are billed at "
-        "a fraction of the normal price. The most expensive session was the one that re-ran all "
-        "variants many times for the statistics.</p>")
+        "a fraction of the normal price.</p>")
     page(HERE / "index.html", "World model: evaluation and improvement", index, 0, home=True)
 
     flags = (
