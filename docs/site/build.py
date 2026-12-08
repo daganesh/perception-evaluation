@@ -650,11 +650,10 @@ def build():
         # 4 ------------------------------------------------------------------
         "<h2 id='limits'>4. Known limitations</h2>"
         + ul([
-            "<b>One scene.</b> All 11 variants replay the same recording: same objects, one person, one "
-            "path. They test sensitivity to order, timing and noise, not a new place. One container behind "
+            "<b>One scene, and no real test set.</b> All 11 variants replay the same recording: same "
+            "objects, one person, one path. They test sensitivity to order, timing and noise, not a new "
+            "place, and there is no independent recording to confirm the results on. One container behind "
             "one drum carries more than half of all yaw errors.",
-            "<b>The held-out variants have not been run.</b> Two were set aside and are only weakly "
-            "independent of the development data.",
             "<b>Constants tuned on this recording.</b> The baseline's size priors and its 5.5% bottom-edge "
             "shortfall were tuned on this recording's ground truth by the baseline's author. Without the "
             "shortfall in the detections, position error doubles.",
@@ -719,7 +718,6 @@ def build():
              "lower priority than position and yaw; never run"],
             ["Person identity after a long absence; frame-rate-dependent filter noise", "confirmed defects from the code review",
              "never trigger on this recording, so a fix could not be evaluated here"],
-            ["Run the held-out variants once, on the final configuration", "the only untouched data", "kept for the end"],
         ]))
     page(HERE / "index.html", "World model: evaluation and improvement", index, 0, home=True)
 
