@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Builds the static HTML overview of the experiments into docs/site/.
+"""Builds the static HTML overview into docs/site/.
 
     python docs/site/build.py
 
-Standard library only. All numbers are copied from the reports under docs/;
+Standard library only. Numbers are copied by hand from the reports under docs/;
 the reports stay the source of truth and every page links to its own.
 """
 import html
@@ -11,16 +11,19 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = "https://github.com/daganesh/perception-evaluation/blob/main/"
+STATE = "8 December 2026"
 
 VERDICTS = {
+    "default": "On by default",
+    "mode": "Available: --rt",
+    "optin": "Opt-in flag",
     "baseline": "Baseline",
     "ceiling": "Oracle (upper bound)",
     "diagnostic": "Diagnostic",
     "rejected": "Rejected",
     "inconclusive": "Inconclusive",
     "not-adopted": "Not adopted",
-    "running": "In progress",
-    "planned": "Planned, on hold",
+    "planned": "Not built",
     "tool": "Tool",
 }
 
@@ -47,12 +50,43 @@ def src(pairs):
     return ul(f"<a href='{REPO}{p}'><code>{html.escape(p)}</code></a> &mdash; {t}" for p, t in pairs)
 
 
-def img(name, caption):
-    return (f"<figure><img src='../../evidence/images/{name}' alt='{html.escape(caption)}'>"
+def img(name, caption, up="../../"):
+    return (f"<figure><img src='{up}evidence/images/{name}' alt='{html.escape(caption)}' loading='lazy'>"
             f"<figcaption>{caption}</figcaption></figure>")
 
 
-# --------------------------------------------------------------------------- experiments
+def bars(title, rows, unit="", ref=None, note=""):
+    """Horizontal bar chart, one series. rows: (label, value, value text). ref: (value, label)."""
+    top = max([v for _, v, _ in rows] + ([ref[0]] if ref else []))
+    lab_w, plot_w, row_h, bar_h = 210, 380, 34, 18
+    h = len(rows) * row_h + (26 if ref else 8)
+    w = lab_w + plot_w + 110
+    s = [f"<figure class='viz'><figcaption class='viz-title'>{title}</figcaption>"
+         f"<svg viewBox='0 0 {w} {h}' role='img' aria-label='{html.escape(html.unescape(title))}'>"]
+    s.append(f"<line class='axis' x1='{lab_w}' y1='0' x2='{lab_w}' y2='{len(rows) * row_h}'/>")
+    if ref:
+        x = lab_w + plot_w * ref[0] / top
+        s.append(f"<line class='ref' x1='{x}' y1='0' x2='{x}' y2='{len(rows) * row_h + 4}'/>"
+                 f"<text class='reflab' x='{x}' y='{len(rows) * row_h + 18}' text-anchor='middle'>{ref[1]}</text>")
+    for i, (label, v, text) in enumerate(rows):
+        y = i * row_h + (row_h - bar_h) / 2
+        bw = max(2, plot_w * v / top) if v else 0
+        r = min(4, bw)
+        s.append(f"<g class='row'><title>{html.unescape(label)}: {html.unescape(text)}</title>"
+                 f"<rect class='hit' x='0' y='{i * row_h}' width='{w}' height='{row_h}'/>"
+                 f"<text class='lab' x='{lab_w - 10}' y='{y + bar_h / 2}' text-anchor='end'>{label}</text>")
+        if bw:
+            s.append(f"<path class='bar' d='M{lab_w},{y} h{bw - r} a{r},{r} 0 0 1 {r},{r} v{bar_h - 2 * r} "
+                     f"a{r},{r} 0 0 1 -{r},{r} h-{bw - r} z'/>")
+        s.append(f"<text class='val' x='{lab_w + bw + 8}' y='{y + bar_h / 2}'>{text}</text></g>")
+    s.append("</svg>")
+    if note:
+        s.append(f"<figcaption>{note}</figcaption>")
+    s.append("</figure>")
+    return "".join(s)
+
+
+# --------------------------------------------------------------------------- detail pages
 E = []
 
 
@@ -60,7 +94,10 @@ def exp(slug, title, verdict, group, one_line, body):
     E.append(dict(slug=slug, title=title, verdict=verdict, group=group, one=one_line, body=body))
 
 
-exp("exploration", "First look at the baseline", "baseline", "1. Understand",
+M = "A. Mapping the problem"
+I = "B. Ideas that were tested"
+
+exp("exploration", "First look at the baseline", "baseline", M,
     "Detection and memory are nearly perfect; position, yaw and run time are not.",
     "<h2>Idea</h2><p>Before changing anything, measure the supplied solver on <code>session_a</code> "
     "(151 images, 15 s, 30 scored snapshots) and look at every image, not only the scored ones.</p>"
@@ -75,17 +112,16 @@ exp("exploration", "First look at the baseline", "baseline", "1. Understand",
         ["Run time", "62&ndash;69 s for a 15 s recording; about 0.5 s per step; fitting is 99% of it"],
     ])
     + "<h2>What it led to</h2>"
-    + ul(["Priorities set by the owner: position and yaw first, then the phantom person; run time deferred.",
+    + ul(["Objectives: position and yaw first, then the phantom person, then run time.",
           "A claim that was tested and found wrong: adding the bottom-edge correction to person boxes "
           "creates a &minus;0.21 m bias instead of helping.",
-          "Named failure cases G1&ndash;G10 (for example <code>row_5</code>, a container half hidden "
-          "behind a drum, wrong by about 80&deg; for most of the run)."])
+          "Named failure cases, for example <code>row_5</code>, a container half hidden behind a drum, "
+          "wrong by about 80&deg; for most of the run."])
     + img("fail_1_container_yaw.png", "Quarter-turn yaw errors on the containers.")
     + "<h2>Sources</h2>" + src([("docs/findings.md", "full findings"),
-                                ("docs/research-directions.md", "directions derived from them"),
-                                ("docs/evidence/notes.md", "raw evidence notes")]))
+                                ("docs/research-directions.md", "directions derived from them")]))
 
-exp("variants", "Benchmark: 11 variants of one recording", "baseline", "1. Understand",
+exp("variants", "Benchmark: 11 variants of one recording", "baseline", M,
     "Re-orderings, speeds, later starts and noise seeds; all still one scene.",
     "<h2>Idea</h2><p>One recording gives one number. To see sensitivity, the recording is replayed as "
     "variants with ground truth rebuilt for each: <code>identity</code>, <code>loop</code>, "
@@ -100,78 +136,43 @@ exp("variants", "Benchmark: 11 variants of one recording", "baseline", "1. Under
         ["Wrong-yaw share across the six noise seeds", "0.132 to 0.359"],
     ])
     + "<h2>What it means</h2>"
-    + ul(["The refactored solver in <code>solver/</code> is byte-identical to <code>baseline/solve.py</code> "
-          "on every variant.",
+    + ul(["The restructured solver in <code>solver/</code> is byte-identical to "
+          "<code>baseline/solve.py</code> on every variant when all flags are off.",
           "Three noise seeds understated the spread two- to ten-fold; six were needed.",
           "Removing the detector's bottom shortfall (<code>no_bottom_bias</code>) nearly doubles position "
-          "error (0.113 &rarr; 0.223 m): the fixed 5.5% constant is a generalisation risk.",
+          "error (0.113 &rarr; 0.223 m).",
           "The variants are not independent. One object, <code>row_5</code>, holds more than half of all "
           "wrong-yaw images."])
     + "<h2>Sources</h2>" + src([("docs/variants.md", "variants, validation and limits"),
-                                ("docs/experiment-plan.md", "metrics, criteria and gates"),
-                                ("experiments/results/it001_baseline_dev11.compare.md", "baseline tables")]))
+                                ("docs/experiment-plan.md", "metrics, criteria and gates")]))
 
-exp("ceilings", "Oracles c01&ndash;c04: what could better input buy?", "ceiling", "2. Where is the error?",
+exp("ceilings", "Oracles: what could better input buy?", "ceiling", M,
     "Perfect box edges halve the error. False boxes and missing boxes matter little for accuracy.",
     "<h2>Idea</h2><p>Give the solver impossible help, one kind at a time, to learn which input defect "
     "limits it: remove false boxes (c01), replace every static box by the true silhouette (c02), fill in "
-    "missing boxes (c03), all three (c04).</p><h2>Result (8 variants)</h2>"
+    "missing boxes with perfect ones (c03) or with realistically noisy ones (c05), all three (c04).</p>"
+    "<h2>Result (8 variants)</h2>"
     + table(["Run", "Position m (official)", "Wrong-yaw share", "Extra-person images"], [
         ["baseline", "0.136", "0.148", "53"],
         ["c01 no false boxes", "0.136", "0.151", "0"],
+        ["c05 missing boxes filled, detector-like noise", "0.134", "0.144", "53"],
+        ["c03 missing boxes filled, perfect", "0.106", "0.079", "53"],
         ["c02 true edges", "<b>0.060</b>", "<b>0.070</b>", "53"],
-        ["c03 missing boxes filled (perfect)", "0.106", "0.079", "53"],
         ["c04 all three", "0.058", "0.047", "0"],
     ])
     + "<h2>What it means</h2>"
-    + ul(["Edge quality is the large lever for position and yaw.",
+    + ul(["Edge quality is the large lever for position and yaw. This is what later motivated refining "
+          "the boxes from the image (<a href='box-refine.html'>box refinement</a>).",
           "The phantom person is caused entirely by false boxes.",
-          "Surprises: with perfect edges <code>side_3</code> and <code>side_1</code> get <em>worse</em> in "
-          "yaw (another position and size explain the same boxes equally well); removing false boxes "
-          "<em>increases</em> misses, because a real track had borrowed evidence from a false box.",
-          "c03's gain looked like a case for memory work. The follow-up <a href='c05.html'>c05</a> "
-          "showed it was not."])
+          "c03's gain was perfect edges, not more views: with realistic noise (c05) about 5% of it is kept. "
+          "Work that only adds boxes (memory, coasting) should not be expected to improve accuracy.",
+          "Surprises: with perfect edges two objects get <em>worse</em> in yaw (another position and size "
+          "explain the same boxes equally well); removing false boxes <em>increases</em> misses, because a "
+          "real track had borrowed evidence from a false box."])
     + "<h2>Sources</h2>" + src([("docs/phase1-results.md", "sections 1&ndash;3"),
-                                ("experiments/results/c02_ceiling_true_edges.compare.md", "c02 tables")]))
+                                ("docs/phase2-results.md", "section 2 (c05)")]))
 
-exp("c05", "Oracle c05: missing boxes restored with realistic noise", "ceiling", "2. Where is the error?",
-    "With detector-like edges, restored boxes keep about 5% of the gain. It was edge quality, not more views.",
-    "<h2>Idea</h2><p>c03 filled gaps with <em>perfect</em> boxes. c05 fills the same gaps with the box of "
-    "the visible part plus the detector's measured per-edge bias and jitter, to separate "
-    "&ldquo;more views&rdquo; from &ldquo;perfect views&rdquo;.</p><h2>Result (8 shared variants)</h2>"
-    + table(["Metric", "Baseline", "c03 perfect", "c05 noisy"], [
-        ["Position, all images, m", "0.114", "0.085", "0.112"],
-        ["Wrong-yaw share", "0.148", "0.079", "0.144"],
-        ["Static misses (sum)", "64", "45", "45"],
-        ["Static duplicates (sum)", "5", "211", "73"],
-    ])
-    + "<h2>What it means</h2>"
-    + ul(["Work that only adds boxes (memory, coasting, looser association) should not be expected to "
-          "improve accuracy here, and would need a guard against duplicates.",
-          "A by-product: a per-edge detector noise model and a depth-tested visible box, both reusable "
-          "by the <a href='../generator.html'>scene generator</a>."])
-    + "<h2>Sources</h2>" + src([("docs/phase2-results.md", "section 2"),
-                                ("experiments/results/c05_fill_missing_noisy.compare.md", "tables")]))
-
-exp("yaw-selection", "it011a/b, it012: switch margin and axis prior", "rejected", "3. Yaw",
-    "Yaw errors are not a selection problem. Removing the axis prior hurts badly.",
-    "<h2>Idea</h2><p>If the solver holds the wrong quarter turn because of hysteresis, a different switch "
-    "margin should help (it011a: 0, it011b: 3, baseline 1). If the axis-alignment prior only encodes "
-    "this layout, removing it should cost little (it012).</p><h2>Result (8 variants)</h2>"
-    + table(["Run", "Wrong-yaw share", "Yaw flips", "Verdict"], [
-        ["baseline", "0.148", "104", "&ndash;"],
-        ["it011a margin 0", "0.171", "156", "rejected"],
-        ["it011b margin 3", "0.156", "100", "inconclusive"],
-        ["it012 no axis prior", "0.260", "197", "rejected"],
-    ])
-    + "<h2>What it means</h2>"
-    + ul(["Neither margin reduces wrong yaw; margin tuning was dropped.",
-          "Without the axis prior the biggest loser is a <em>rotated</em> container (<code>back_2</code>, "
-          "64 &rarr; 700 wrong-yaw images). The prior stays, and layout dependence is a stated limit."])
-    + "<h2>Sources</h2>" + src([("docs/phase1-results.md", "section 3"),
-                                ("experiments/results/it012_probe_no_axis_prior.compare.md", "it012 tables")]))
-
-exp("fit-cost", "Fit-cost diagnostic: is the right yaw even cheaper?", "diagnostic", "3. Yaw",
+exp("fit-cost", "Fit-cost diagnostic: is the right yaw even cheaper?", "diagnostic", M,
     "On 90% of wrong-yaw images the wrong orientation has the lower cost. The data prefer the error.",
     "<h2>Idea</h2><p>Rebuild every fit from the trace and compare the solver's own cost at the best fit "
     "in the right orientation with the best fit in the wrong one.</p>"
@@ -186,70 +187,125 @@ exp("fit-cost", "Fit-cost diagnostic: is the right yaw even cheaper?", "diagnost
         ["row_2, row_6, side_3", "427", "near ties: nearly square footprints or too little change of bearing"],
     ])
     + "<h2>What it means</h2><p>Better selection between hypotheses cannot fix this. Either the cost "
-    "needs new information (occlusion geometry, image evidence), or the remaining errors are "
+    "needs new information (occlusion geometry, better edges), or the remaining errors are "
     "undetermined from the views this path gives.</p>"
     + "<h2>Sources</h2>" + src([("docs/phase1-results.md", "section 4"),
-                                ("experiments/results/it000_fit_cost.md", "full output"),
-                                ("experiments/fit_cost.py", "tool")]))
+                                ("experiments/results/it000_fit_cost.md", "full output")]))
 
-exp("phantom-person", "it030, it031: the phantom person", "rejected", "4. Person",
-    "Cause confirmed (two false boxes); neither remedy is acceptable.",
-    "<h2>Idea</h2><p>it030: report a new person only after three boxes within 0.5 s. it031: do not start "
-    "a person track from a box close to the person already tracked.</p><h2>Result (11 variants)</h2>"
-    + table(["Run", "Extra-person images", "Real person missing images", "Verdict"], [
-        ["baseline", "60", "4", "&ndash;"],
-        ["it030 three boxes", "0", "26", "rejected: the real person appears 2&ndash;3 images late"],
-        ["it031 suppress near tracked", "60", "4", "inconclusive: output byte-identical"],
+exp("shortfall", "Is the bottom-edge shortfall identifiable?", "diagnostic", M,
+    "A sharp minimum exists, but it sits about 2 points below the measured shortfall. Not identifiable by the declared rule.",
+    "<h2>Idea</h2><p>The solver assumes the detector's box stops 5.5% short at the bottom. Position "
+    "depends strongly on this constant. An earlier online estimate (it022) drifted. Before trying again: "
+    "hold the shortfall at each value of a grid, refit every track, and sum the cost. Does the minimum "
+    "sit at the true value?</p><h2>Result (end of recording)</h2>"
+    + table(["Variant", "Shortfall measured on the boxes", "Minimum of the profile", "Passes"], [
+        ["identity", "0.069", "0.049", "no"],
+        ["speed_1p5", "0.074", "0.051", "no"],
+        ["six noise seeds", "0.063 to 0.080", "0.047 to 0.063", "4 of 6"],
+        ["no_bottom_bias", "0.012", "0.014", "yes"],
     ])
     + "<h2>What it means</h2>"
-    + ul(["it031's premise is false here: the phantom's boxes are about 7 m from the real person.",
-          "A variant of it030 that keeps the one-confident-box rule was not tried.",
-          "With one real person in the scene, the cost of any such rule for two real people cannot be "
-          "measured; this needs generated scenes."])
-    + "<h2>Sources</h2>" + src([("docs/phase2-results.md", "sections 3&ndash;4"),
-                                ("experiments/results/it030_report_person_three_boxes.compare.md", "it030 tables")]))
+    + ul(["The profile does carry information: every variant has a sharp, bracketed minimum, and it "
+          "follows the detector when the shortfall is removed.",
+          "But the minimum is not the shortfall measured on the boxes, so a global online estimate would "
+          "converge to a different constant. No solver change was drafted.",
+          "The fixed constant stays, as a stated limitation for other detectors."])
+    + "<h2>Sources</h2>" + src([("docs/shortfall-identifiability.md", "full report"),
+                                ("experiments/results/it001_shortfall_profile.md", "tables")]))
 
-exp("it020", "it020: down-weight border-cut and small boxes", "inconclusive", "5. Observation model",
+exp("code-review", "Independent code review of the baseline", "diagnostic", M,
+    "No significant bug. Five confirmed defects, four of which never trigger on this recording.",
+    "<h2>Idea</h2><p>A separate review of the supplied solver, its restructured copy and the scorer, "
+    "formed from the code and small checks before reading any of the project's reports.</p>"
+    "<h2>Result</h2>"
+    + table(["#", "Severity", "Finding", "On this recording"], [
+        ["F1", "low", "Bottom-edge shrink is applied to an edge cut by the image", "50 of 1047 boxes; no measurable effect on the score"],
+        ["F2", "medium", "A person who returns 2 to about 10 s after leaving gets a new identity", "never triggers"],
+        ["F3", "low to medium", "The person filter's process noise depends on the image rate", "none (all intervals 100 ms)"],
+        ["F4", "low", "The baseline reads a later robot pose when an instant has none (causality)", "never; already fixed in <code>solver/</code>"],
+        ["F5", "low", "Projection is wrong for oversized prisms close to the camera", "never"],
+        ["F7, F8", "info", "Two scorer figures are easy to misread (yaw coverage, discovery delay)", "always"],
+    ])
+    + "<h2>What it means</h2><p>Geometry, frames, pixel conventions, residuals, output conventions, "
+    "causality and determinism are correct. None of the large errors (the <code>row_5</code> yaw, the "
+    "person) is explained by a bug. F2 and F3 matter on recordings unlike this one and are not fixed.</p>"
+    + "<h2>Sources</h2>" + src([("docs/code-review.md", "full review")]))
+
+exp("yaw-selection", "Switch margin and axis prior (it011, it012)", "rejected", I,
+    "Yaw errors are not a selection problem. Removing the axis prior hurts badly.",
+    "<h2>Idea</h2><p>If the solver holds the wrong quarter turn because of hysteresis, a different switch "
+    "margin should help (it011a: 0, it011b: 3, baseline 1). If the axis-alignment prior only encodes "
+    "this layout, removing it should cost little (it012).</p><h2>Result (8 variants)</h2>"
+    + table(["Run", "Wrong-yaw share", "Yaw flips", "Verdict"], [
+        ["baseline", "0.148", "104", "&ndash;"],
+        ["it011a margin 0", "0.171", "156", "rejected"],
+        ["it011b margin 3", "0.156", "100", "inconclusive"],
+        ["it012 no axis prior", "0.260", "197", "rejected"],
+    ])
+    + "<h2>What it means</h2>"
+    + ul(["Neither margin reduces wrong yaw; margin tuning was dropped.",
+          "Without the axis prior the biggest loser is a <em>rotated</em> container. The prior stays, and "
+          "layout dependence is a stated limit."])
+    + "<h2>Sources</h2>" + src([("docs/phase1-results.md", "section 3")]))
+
+exp("phantom-person", "The phantom person (it030, it031)", "default", I,
+    "Reporting a person after three boxes removes every phantom; the real person appears about two images later.",
+    "<h2>Idea</h2><p>Two false boxes are enough for the baseline to report a second person. it030: "
+    "report a new person only after three boxes within 0.5 s. it031: do not start a person track from a "
+    "box close to the person already tracked.</p><h2>Result (11 variants)</h2>"
+    + table(["Run", "Phantom-person images", "Real person missing images", "Outcome"], [
+        ["baseline", "60", "4", "&ndash;"],
+        ["it030 three boxes", "<b>0</b>", "26", "flag <code>person_three_boxes</code>, on by default"],
+        ["it031 suppress near tracked", "60", "4", "no effect: output byte-identical"],
+    ])
+    + "<h2>What it means</h2>"
+    + ul(["it030 failed its pre-declared criterion (the real person may be at most two images late; on "
+          "one noise seed it is three). It was accepted later as a flag by the owner's explicit "
+          "exception, with the cost known: a phantom person stops a robot, two images are 0.2 s.",
+          "All static-object metrics are identical with and without the flag, and it costs no time.",
+          "it031's premise was false: the phantom's boxes are about 7 m from the real person.",
+          "With one real person in the scene, the cost for two real people cannot be measured here."])
+    + "<h2>Sources</h2>" + src([("docs/phase2-results.md", "sections 3&ndash;4"),
+                                ("docs/flags-and-combinations.md", "the re-judgement and the exception")]))
+
+exp("it020", "Down-weight border-cut and small boxes (it020)", "inconclusive", I,
     "Official position improves 8 mm, but one object is traded for another and memory gets worse.",
     "<h2>Idea</h2><p>Cut slivers and tiny boxes carry poor edges; give them a larger sigma in the fit.</p>"
     "<h2>Result (11 variants)</h2>"
-    + table(["Metric", "it001", "it020"], [
+    + table(["Metric", "Baseline", "it020"], [
         ["Position, official, m", "0.141", "0.133"],
         ["Position, all images, m", "0.120", "0.121"],
         ["Out-of-view position, m", "0.087", "0.111"],
-        ["Wrong-yaw share", "0.182", "0.186"],
         ["Static duplicates / id switches (sum)", "7 / 2", "22 / 8"],
         ["row_5 position, m", "0.259", "0.181"],
         ["row_1 position, m (drum cut at the image bottom)", "0.150", "0.324"],
     ])
     + "<h2>What it means</h2><p>Reading the official in-view number alone would mislead. For an object "
-    "that is mostly seen cut, the cut views are most of the evidence. The two factors (border, size) "
-    "were not separated.</p>"
-    + "<h2>Sources</h2>" + src([("docs/phase2-results.md", "section 5"),
-                                ("experiments/results/it020_obs_view_quality.compare.md", "tables")]))
+    "that is mostly seen cut, the cut views are most of the evidence. Not accepted under any of the "
+    "three rule sets.</p>"
+    + "<h2>Sources</h2>" + src([("docs/phase2-results.md", "section 5")]))
 
-exp("it022", "it022: estimate the bottom shortfall online", "rejected", "5. Observation model",
+exp("it022", "Estimate the bottom shortfall online (it022)", "rejected", I,
     "The estimate does not converge: 0.036 to 0.086 on the same detector.",
     "<h2>Idea</h2><p>Replace the fixed 5.5% bottom-edge shortfall by an estimate from box residuals, to "
     "protect against a detector that behaves differently.</p><h2>Result</h2>"
-    + table(["Metric", "it001", "it022"], [
+    + table(["Metric", "Baseline", "it022"], [
         ["Position, 10 ordinary variants, m", "0.133", "0.146"],
         ["Position, <code>no_bottom_bias</code>, m (target &le; 0.15)", "0.223", "0.192"],
         ["Noise seeds worse", "&ndash;", "6 of 6"],
     ])
     + "<h2>What it means</h2><p>The residual is measured against fits that already use the estimate; "
-    "range and height absorb it. A follow-up session is testing whether the shortfall is identifiable at "
-    "all from a profile over fixed values (see <a href='../index.html#next'>next steps</a>).</p>"
-    + "<h2>Sources</h2>" + src([("docs/phase2-results.md", "section 6"),
-                                ("experiments/results/it022_obs_online_bottom_shortfall.compare.md", "tables")]))
+    "range and height absorb it. The follow-up <a href='shortfall.html'>identifiability test</a> showed "
+    "why a simple estimate cannot work.</p>"
+    + "<h2>Sources</h2>" + src([("docs/phase2-results.md", "section 6")]))
 
-exp("image-feasibility", "Image evidence as a yaw selector (offline)", "not-adopted", "6. Images and 3D projection",
+exp("image-feasibility", "Image evidence as a yaw selector (offline)", "not-adopted", I,
     "No silhouette, edge or photometric score passes: the two candidate fits look the same in the image.",
-    "<h2>Idea</h2><p>Use the camera images, which the baseline ignores, to choose between the "
-    "&ldquo;keep&rdquo; and &ldquo;quarter-turn&rdquo; fits: segment the object (GrabCut) and score each "
-    "candidate's projected prism against the mask, the image edges, or colour consistency across views. "
-    "A score passes if it picks the right candidate on at least 60% of wrong cases and the wrong one on "
-    "at most 5% of right cases.</p><h2>Result (<code>identity</code>)</h2>"
+    "<h2>Idea</h2><p>Use the camera images to choose between the &ldquo;keep&rdquo; and "
+    "&ldquo;quarter-turn&rdquo; fits: segment the object and score each candidate's projected prism "
+    "against the mask, the image edges, or colour consistency across views. A score passes if it picks "
+    "the right candidate on at least 60% of wrong cases and the wrong one on at most 5% of right cases.</p>"
+    "<h2>Result (<code>identity</code>)</h2>"
     + table(["Score", "Wrong cases fixed (&ge; 60%)", "Right cases broken (&le; 5%)"], [
         ["solver cost (reference)", "16%", "7%"],
         ["S1 silhouette IoU", "30%", "41%"],
@@ -264,80 +320,179 @@ exp("image-feasibility", "Image evidence as a yaw selector (offline)", "not-adop
           "<b>Report <code>yaw: null</code> when unsure?</b> No rule pays: withheld estimates are mostly right.",
           "<b>Nearest face instead of centre?</b> Not better estimated, and biased 6 cm towards "
           "&ldquo;farther than it is&rdquo;, the unsafe direction.",
-          "<b>Yaw by range</b> (assumed tolerances): near 93%, mid 88%, far 77% within tolerance. Most "
-          "wrong yaw is far away."])
+          "<b>Yaw by range:</b> most wrong yaw is far away (near 93%, mid 88%, far 77% within tolerance)."])
     + "<h2>What it means</h2><p>Refitted position and size absorb a quarter turn, so candidates differ by "
-    "0.03 to 2 px along the outline. The one promising variant needed no image at all (C1) and became "
-    "<a href='it060.html'>it060</a>.</p>"
+    "0.03 to 2 px along the outline. The one promising variant needed no image (C1) and became "
+    "<a href='it060.html'>predicted occlusion</a>.</p>"
     + img("imgfeas_candidates.png", "Right and quarter-turned candidates project to almost the same silhouette.")
-    + "<h2>Sources</h2>" + src([("docs/image-feasibility.md", "full study"),
-                                ("experiments/results/image_feasibility_selectors.md", "per-object tables"),
-                                ("experiments/image_feasibility/", "code")]))
+    + "<h2>Sources</h2>" + src([("docs/image-feasibility.md", "full study")]))
 
-exp("it060", "it060: predicted occlusion in the box fit", "rejected", "6. Images and 3D projection",
-    "The best accuracy gain so far, concentrated on one object; rejected on run time.",
+exp("it060", "Predicted occlusion in the box fit (it060)", "optin", I,
+    "Position about 5 mm better on 10 of 11 variants, at three times the step time. Opt-in.",
     "<h2>Idea</h2><p>Project the world model's own nearer objects (and the person as a cylinder) into "
     "the image. Where one of them moves a box edge, compare that edge with the predicted <em>visible</em> "
     "box instead of treating it as one-sided.</p><h2>Result (11 variants)</h2>"
-    + table(["Metric", "it001", "it060", "Threshold"], [
-        ["Wrong-yaw share", "0.182", "0.164", "&minus;0.03: missed"],
-        ["Position, all images, m", "0.1204", "0.1155", "&minus;5 mm: missed by 0.1 mm"],
-        ["row_5 wrong-yaw images", "1535", "<b>999</b>", ""],
-        ["row_5 position, m", "0.259", "0.222", ""],
+    + table(["Metric", "Baseline", "it060", "Note"], [
+        ["Position, all images, m", "0.1204", "0.1155", "better on 10 of 11, p = 0.012"],
+        ["Wrong-yaw share", "0.182", "0.164", "not distinguishable from seed swings"],
+        ["row_5 wrong-yaw images", "1535", "<b>999</b>", "the container behind a drum"],
         ["side_3 wrong-yaw images", "342", "459", "regression"],
-        ["Median step time, 6 jobs / 1 job", "563 / 331 ms", "1171 / 744 ms", "+500 ms: fired with 6 jobs only"],
+        ["Median step time", "331 ms", "744 ms", "one job"],
     ])
     + "<h2>What it means</h2>"
-    + ul(["The only rejection rule that fired was run time, and it flips with machine load.",
-          "The gain is far away (far-band yaw 74% &rarr; 80%); the mid band got slightly worse.",
-          "<code>side_3</code> and <code>row_6</code>, both behind the person, get worse. The person's "
-          "coasting position is used as an occluder however old it is. A follow-up session is isolating "
-          "this (see <a href='../index.html#next'>next steps</a>)."])
+    + ul(["Rejected under its pre-declared criteria (run time, and a position threshold missed by "
+          "0.1 mm). Accepted as an opt-in flag, <code>predicted_occlusion</code>, under the revised rule; "
+          "not a candidate for the default.",
+          "The position gain reproduces on a second machine; the yaw gain shrinks there.",
+          "Combined with real-time mode the position gain mostly survives but the step time is no longer "
+          "real-time, so the combination was not accepted."])
     + "<h2>Sources</h2>" + src([("docs/it060-results.md", "full report"),
-                                ("experiments/results/it060_obs_predicted_occlusion.compare.md", "tables"),
-                                ("solver/worldmodel/occlusion.py", "implementation")]))
+                                ("docs/flags-and-combinations.md", "re-judgement and combinations")]))
 
-exp("mask-fit", "Mask-overlap pose fitting (offline)", "not-adopted", "6. Images and 3D projection",
-    "First image-based gain that repeats on all three variants (yaw), but position falls short and it is 10x slower.",
-    "<h2>Idea</h2><p>Add a term to the fit: overlap between the projected prism and a segmentation mask, "
-    "over up to 8 well-spread views, with predicted occluders removed. The segmentation is seeded from "
-    "the model's own previous estimate.</p><h2>Result (problem objects pooled)</h2>"
+exp("person-occluder", "The person as an occluder (it062, it063)", "inconclusive", I,
+    "The person occluder is what harms two objects, but neither a 1 m uncertainty cap nor an arms-out silhouette repairs it.",
+    "<h2>Idea</h2><p>it060 made <code>side_3</code> and <code>row_6</code> worse; both sit behind the "
+    "person. Hypothesis: the person's stale, uncertain position bends their edges. Test: use the person "
+    "as an occluder only while its stated uncertainty is at most 1 m (it062), with a no-person arm to "
+    "isolate the effect; then model the arms-out pose (it063).</p>"
+    "<h2>Result (wrong-yaw images, sum of 11 variants)</h2>"
+    + table(["Arm", "side_3", "row_6", "row_5", "Wrong-yaw share"], [
+        ["baseline", "344", "203", "1539", "0.183"],
+        ["it060 (body column, any age)", "550", "297", "1036", "0.176"],
+        ["1 m cap", "548", "296", "1036", "0.176"],
+        ["arms-out silhouette", "548", "330", "946", "0.176"],
+        ["no person occluder", "344", "208", "939", "<b>0.150</b>"],
+    ])
+    + "<h2>What it means</h2>"
+    + ul(["The hypothesis was wrong in a useful way: the harm happens while the person is <em>seen</em>, "
+          "not while it is stale. The cap removes the stale positions and the harm stays.",
+          "Dropping the person as an occluder is the best arm on yaw, and still missed its position "
+          "threshold (3.2 mm where 5 mm was required). It was not adopted.",
+          "A side finding: it060 re-run on a second machine was clearly worse than its recorded run, by "
+          "about as much as the effects compared here."])
+    + "<h2>Sources</h2>" + src([("docs/it062-results.md", "1 m cap and ablations"),
+                                ("docs/it063-results.md", "arms-out silhouette")]))
+
+exp("mask-fit", "Mask-overlap pose fitting (offline, two rounds)", "not-adopted", I,
+    "Segmentation masks inside the pose fit improve yaw, but fail position, break one object and cost 10x the time.",
+    "<h2>Idea</h2><p>Add a term to the fit: overlap between the projected prism and a GrabCut mask, over "
+    "up to 8 well-spread views, with predicted occluders removed. The segmentation is seeded from the "
+    "model's own previous estimate.</p><h2>Result, round 1 (problem objects pooled)</h2>"
     + table(["Variant", "Wrong-yaw images", "Position m", "Needed"], [
         ["identity", "158 &rarr; 92", "0.101 &rarr; 0.088", "&minus;2 cm"],
         ["noise_s0", "267 &rarr; 160", "0.104 &rarr; 0.097", "&minus;2 cm"],
         ["later_start_a", "154 &rarr; 135", "0.100 &rarr; 0.088", "&minus;2 cm"],
     ])
+    + "<h2>Round 2</h2>"
+    + ul(["A changed size handling removed the loss on one pallet (<code>back_3</code> 0.191 &rarr; "
+          "0.089 m) and turned another object (<code>side_1</code>) a quarter on four variants.",
+          "The success definition failed on all seven variants. This was the last round."])
+    + "<h2>What it means</h2><p>The mask often prefers a wrong prism to the true one, because loaded "
+    "pallets do not fill their boxes. Using the mask for the <em>2D box</em> instead of the 3D pose "
+    "turned out to be the simpler and better use of the image: see "
+    "<a href='box-refine.html'>box refinement</a>.</p>"
+    + img("maskfit_fits.png", "Largest gains (left) and losses (right) per problem object, round 1.")
+    + "<h2>Sources</h2>" + src([("docs/mask-overlap-fit.md", "round 1"),
+                                ("docs/mask-overlap-round2.md", "round 2")]))
+
+exp("box-refine", "Box refinement from the image (it080)", "default", I,
+    "GrabCut tightens every static box before the fit: position 0.141 to 0.127 m, better on 11 of 11 variants.",
+    "<h2>Idea</h2><p>The oracles said edge quality is the lever. The baseline never looks at the image. "
+    "So: before each step, segment each pallet, container, case and drum inside its detection box "
+    "(GrabCut, that image only) and replace the detection box by the mask's box. Nothing else in the "
+    "solver changes.</p>"
+    "<h2>Step 1: are the refined boxes better? (83 clean boxes)</h2>"
+    + table(["Method", "Bottom edge: median error", "Bottom edge: gross errors", "Spread (interquartile, bottom)"], [
+        ["detection", "&minus;8.8%", "14%", "10.2 points"],
+        ["GrabCut", "&minus;5.0%", "2%", "2.5 points"],
+        ["SAM 2.1, box prompt", "&minus;6.4%", "6%", "3.5 points"],
+    ])
+    + "<h2>Step 2: does the solver do better with them? (11 variants)</h2>"
+    + bars("Position error, official instants (lower is better)", [
+        ("Baseline, mean", 0.141, "0.141 m"), ("Box refinement, mean", 0.127, "0.127 m"),
+        ("Baseline, median", 0.105, "0.105 m"), ("Box refinement, median", 0.069, "0.069 m")])
+    + table(["Metric", "Baseline", "Box refinement"], [
+        ["Position mean", "0.141 m", "<b>0.127 m</b> (11 of 11 better)"],
+        ["Position median", "0.105 m", "<b>0.069 m</b>"],
+        ["Within 10 cm", "51%", "60%"],
+        ["Wrong-yaw share", "0.182", "0.156"],
+        ["Drum position mean", "0.131 m", "0.070 m"],
+        ["Position p95", "0.385 m", "0.410 m (worse)"],
+        ["Remembered (out-of-view) position", "0.087 m", "0.101 m (worse)"],
+        ["Missed / false static objects, all images (sum)", "105 / 14", "130 / 35 (worse)"],
+        ["Median step time", "517 ms", "638 ms"],
+    ])
     + "<h2>What it means</h2>"
-    + ul(["The overlap term and the projected segmentation start matter; the confidence-driven "
-          "exploration showed no effect.",
-          "<code>back_3</code> (a square pallet, always far) gets 10 cm worse: its size is set early "
-          "near the class prior and held.",
-          "The mask often prefers a wrong prism to the true one: loaded pallets do not fill their boxes, "
-          "or GrabCut is biased.",
-          "About 2 s per fit against the baseline's 0.5 s per step."])
-    + img("maskfit_fits.png", "Largest gains (left) and losses (right) per problem object.")
-    + "<h2>Sources</h2>" + src([("docs/mask-overlap-fit.md", "full report"),
-                                ("experiments/results/mask_fit_objects.md", "per-object tables"),
-                                ("experiments/mask_fit/", "code")]))
+    + ul(["The typical object improves a lot (median &minus;36%); the mean moves less because the worst "
+          "cases get somewhat worse.",
+          "Drums carry much of the gain, against expectation: a mask assumes no shape.",
+          "<b>The decision.</b> The run met its own pre-declared acceptance criteria, but the guardrails "
+          "flagged the regressions above, and under the project's flag rule it is not accepted. The owner "
+          "made it the default on 8 December with these results known, judging the in-view position "
+          "gain worth the costs. It is off in real-time mode, where it would drop the frame rate from 25 "
+          "to 6 images per second. <code>--no-flag box_refine</code> turns it off.",
+          "Rendering here is clean; a real camera would segment worse."])
+    + img("box_refine_grabcut_best_worst.png", "GrabCut refinement: best and worst cases.")
+    + "<h2>Sources</h2>" + src([("docs/box-refine.md", "step 1: box quality"),
+                                ("docs/box-refine-replay.md", "step 2: replay through the unchanged solver"),
+                                ("docs/box-refine-default.md", "it080 in the solver, and the decision"),
+                                ("solver/worldmodel/box_refine.py", "implementation")]))
+
+exp("rt-mode", "Real-time mode (--rt)", "mode", I,
+    "Mean step 409 ms to 58 ms on four CPUs, with no loss in any mean accuracy metric.",
+    "<h2>Idea</h2><p>The baseline needs about 0.4 s per image from a 10 Hz camera. Fitting is 99% of "
+    "that, and most of it is exploration that changes nothing: past six boxes the previous estimate "
+    "wins 99% of fits. So choose the work per track and per image.</p>"
+    + table(["Path", "When", "Optimiser runs"], [
+        ["skip", "a settled track whose new box the estimate already explains", "0"],
+        ["refine", "otherwise", "1, from the previous estimate"],
+        ["full", "young track, unsettled, a box that contradicts the estimate, a changed viewpoint, or a backstop count", "as the baseline"],
+    ])
+    + "<h2>Result (11 variants)</h2>"
+    + bars("Mean time per image (lower is better)", [
+        ("Baseline", 409, "409 ms"), ("Path selection only", 189, "189 ms"),
+        ("+ batched Jacobian", 135, "135 ms"), ("+ cheaper refine fits", 102, "102 ms"),
+        ("+ leaner projection (one CPU)", 90, "90 ms"), ("+ parallel tracks (four CPUs)", 58, "58 ms")],
+        ref=(100, "10 Hz"), note="x86-64 Linux, one job, paired repeats.")
+    + table(["Metric, mean of 11 variants", "Baseline", "--rt"], [
+        ["Position, official", "0.1412 m", "0.1408 m"],
+        ["Position, all images", "0.1206 m", "0.1188 m"],
+        ["Wrong-yaw share", "0.183", "0.173"],
+        ["Recall, misses, false positives, id switches", "equal on every variant", ""],
+    ])
+    + "<h2>What it means</h2>"
+    + ul(["10 Hz on average, not a hard guarantee: the 95th-percentile step is about 140 ms on four "
+          "CPUs and 240 ms on one. On one CPU the original recording averages 119 ms.",
+          "Two further ideas were tried and rejected: frozen sizes on the refine path (no measurable "
+          "saving), and waiting for a second contradicting box before exploring (one object locked onto "
+          "the wrong quarter turn on two noise seeds).",
+          "A deadline-aware replay, where images are dropped when a step overruns, showed that track "
+          "birth (three boxes within 0.65 s) is the next thing to break under a hard deadline.",
+          "Individual objects that sit between two orientations move both ways; the means do not."])
+    + "<h2>Sources</h2>" + src([("docs/rt-mode.md", "full report, every stage"),
+                                ("docs/flags-and-combinations.md", "combinations with the flags")]))
 
 # --------------------------------------------------------------------------- page shell
 CSS = """
-:root{--bg:#fbfaf7;--fg:#1c1b19;--muted:#6b6862;--line:#e2ded6;--card:#fff;--accent:#1f5fa8;
+:root{color-scheme:light;--bg:#fbfaf7;--fg:#1c1b19;--muted:#6b6862;--line:#e2ded6;--card:#fff;--accent:#1f5fa8;
+--series-1:#257de0;--c-default:#1d7a4c;--c-mode:#1d7a4c;--c-optin:#1f5fa8;
 --c-baseline:#5b6470;--c-ceiling:#7a5ea8;--c-diagnostic:#1f5fa8;--c-rejected:#b3402f;
---c-inconclusive:#a06a00;--c-not-adopted:#a06a00;--c-running:#1d7a4c;--c-planned:#5b6470;--c-tool:#1f5fa8}
-@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#eceae4;--muted:#a09c94;--line:#34322e;
---card:#1e1e1b;--accent:#7fb2ee;--c-baseline:#9aa3ae;--c-ceiling:#b9a2e0;--c-diagnostic:#7fb2ee;
---c-rejected:#ee8a79;--c-inconclusive:#e0b25a;--c-not-adopted:#e0b25a;--c-running:#6fcf9a;
---c-planned:#9aa3ae;--c-tool:#7fb2ee}}
+--c-inconclusive:#a06a00;--c-not-adopted:#a06a00;--c-planned:#5b6470;--c-tool:#1f5fa8}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#161614;--fg:#eceae4;--muted:#a09c94;
+--line:#34322e;--card:#1e1e1b;--accent:#7fb2ee;--series-1:#338ced;--c-default:#6fcf9a;--c-mode:#6fcf9a;
+--c-optin:#7fb2ee;--c-baseline:#9aa3ae;--c-ceiling:#b9a2e0;--c-diagnostic:#7fb2ee;--c-rejected:#ee8a79;
+--c-inconclusive:#e0b25a;--c-not-adopted:#e0b25a;--c-planned:#9aa3ae;--c-tool:#7fb2ee}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:920px;margin:0 auto;padding:28px 20px 64px}
 nav{font-size:14px;margin-bottom:18px;color:var(--muted)}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}
 a{color:var(--accent)}
 h1{font-size:30px;line-height:1.2;margin:.2em 0 .3em;text-wrap:balance}
-h2{font-size:20px;margin:1.8em 0 .5em}
-h3{font-size:16px;margin:1.4em 0 .3em;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.lead{font-size:18px;color:var(--muted);max-width:62ch}
+h2{font-size:21px;margin:2.2em 0 .5em;scroll-margin-top:12px}
+h3{font-size:16px;margin:1.5em 0 .3em}
+.lead{font-size:18px;color:var(--muted);max-width:64ch}
+p,li{max-width:74ch}
 code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--line);padding:1px 4px;border-radius:3px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;margin:.6em 0 1em;font-size:14.5px}
@@ -347,20 +502,30 @@ td{font-variant-numeric:tabular-nums}
 .chip{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;
 border:1px solid currentColor;white-space:nowrap}
 """ + "".join(f".chip.{k}{{color:var(--c-{k})}}" for k in VERDICTS) + """
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:1em 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:1em 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
-.card b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.card b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 .card span{font-size:13px;color:var(--muted)}
+.note{border-left:3px solid var(--line);padding:2px 14px;color:var(--muted);margin:1em 0}
 figure{margin:1.2em 0}img{max-width:100%;border:1px solid var(--line);border-radius:6px}
 figcaption{font-size:13px;color:var(--muted)}
+.viz{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.viz svg{width:100%;height:auto;max-width:700px;display:block;font:13px system-ui,sans-serif}
+.viz-title{font-size:14px;font-weight:600;color:var(--fg);margin-bottom:8px}
+.viz .bar{fill:var(--series-1)}.viz .lab{fill:var(--fg);dominant-baseline:central}
+.viz .val{fill:var(--fg);dominant-baseline:central;font-weight:600;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+.viz .axis{stroke:var(--line)}.viz .hit{fill:transparent}.viz .row:hover .hit{fill:var(--line);opacity:.45}
+.viz .ref{stroke:var(--muted);stroke-dasharray:3 3}.viz .reflab{fill:var(--muted);font-size:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:12px}
+.grid2 figure{margin:0}
 li{margin:.25em 0}
 footer{margin-top:48px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 """
 
 
-def page(path, title, body, depth):
+def page(path, title, body, depth, home=False):
     up = "../" * depth
-    crumb = "" if depth == 0 and path.name == "index.html" else f"<nav><a href='{up}index.html'>&larr; Overview</a></nav>"
+    crumb = "" if home else f"<nav><a href='{up}index.html'>&larr; Overview</a></nav>"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         "<!DOCTYPE html>\n<html lang='en'><head><meta charset='utf-8'>"
@@ -368,7 +533,7 @@ def page(path, title, body, depth):
         f"<title>{html.unescape(title)}</title><link rel='stylesheet' href='{up}style.css'></head>"
         f"<body><main>{crumb}{body}"
         "<footer>Generated by <code>docs/site/build.py</code>. Numbers are copied from the reports under "
-        "<code>docs/</code>, which remain the source of truth. State: 5 December 2026.</footer>"
+        f"<code>docs/</code>, which remain the source of truth. State: {STATE}.</footer>"
         "</main></body></html>\n")
 
 
@@ -378,7 +543,7 @@ def build():
         prev_ = f"<a href='{E[i-1]['slug']}.html'>&larr; {E[i-1]['title']}</a>" if i else ""
         next_ = f"<a href='{E[i+1]['slug']}.html'>{E[i+1]['title']} &rarr;</a>" if i + 1 < len(E) else ""
         body = (f"<h1>{e['title']}</h1><p>{chip(e['verdict'])}</p><p class='lead'>{e['one']}</p>{e['body']}"
-                f"<p style='display:flex;justify-content:space-between;gap:16px;margin-top:2.5em'>"
+                f"<p style='display:flex;justify-content:space-between;gap:16px;margin-top:2.5em;max-width:none'>"
                 f"<span>{prev_}</span><span>{next_}</span></p>")
         page(HERE / "exp" / f"{e['slug']}.html", e["title"], body, 1)
 
@@ -390,76 +555,204 @@ def build():
         rows.append([f"<a href='exp/{e['slug']}.html'>{e['title']}</a>", chip(e["verdict"]), e["one"]])
 
     index = (
-        "<h1>A causal single-camera world model: what was tested and what it showed</h1>"
-        "<p class='lead'>A robot drives through a simulated warehouse with one camera. The world model "
-        "turns noisy 2D detections and robot poses into object positions in the robot frame, and "
-        "remembers objects that leave the view. This page summarises eight sessions of evaluating the "
-        "supplied baseline and trying to improve it.</p>"
+        "<h1>A causal single-camera world model for a warehouse robot</h1>"
+        "<p class='lead'>Evaluation and improvement of a supplied baseline: what the problem is, what "
+        "got better, how the weak points were found, and every idea that was tried, including the ones "
+        "that failed.</p>"
+        "<nav class='toc'><a href='#problem'>Problem</a><a href='#summary'>Results summary</a>"
+        "<a href='#measure'>How we measured</a><a href='#limits'>Known limitations</a>"
+        "<a href='#results'>All results</a><a href='#tools'>Tools</a><a href='#not-taken'>Directions not taken</a></nav>"
+
+        # 1 ------------------------------------------------------------------
+        "<h2 id='problem'>1. Problem recap</h2>"
+        "<p>A robot drives through a simulated warehouse with one camera. For each image it receives 2D "
+        "detection boxes (class and confidence, no depth, no identity) and its own pose. The detections "
+        "are noisy: boxes are missing, their edges are off by a few percent, and some are false. "
+        "The world model must report, in the robot's frame, where each pallet, container, case, drum "
+        "and person is, which way box-shaped objects face, and keep objects in memory after they leave "
+        "the view. It must be causal: at each instant only data up to that instant may be used.</p>"
+        "<p>The assignment supplies a working baseline, one 15-second recording with ground truth, and a "
+        "scorer. The task is to decide what a meaningful improvement is, measure it, and show it.</p>"
+        "<p><b>Objectives chosen</b>, in this order: position and yaw accuracy of static objects (where a "
+        "robot plans around goods), no phantom people (a phantom person stops a robot), and processing "
+        "time (a world model that needs 0.4 s per image from a 10 Hz camera describes the past).</p>"
+
+        # 2 ------------------------------------------------------------------
+        "<h2 id='summary'>2. Results: executive summary</h2>"
         "<div class='cards'>"
-        "<div class='card'><b>0</b><span>solver changes accepted so far; settings are still the baseline's</span></div>"
-        "<div class='card'><b>0.141 m</b><span>baseline position error, mean of 11 variants (official instants)</span></div>"
-        "<div class='card'><b>18%</b><span>of yaw estimates wrong by more than 45&deg; (all images)</span></div>"
-        "<div class='card'><b>0.5 s</b><span>per step on a 10 Hz camera: 4&ndash;5x slower than real time</span></div>"
+        "<div class='card'><b>0.141 &rarr; 0.127 m</b><span>position error (mean, in view); median 0.105 &rarr; 0.069 m. Box refinement, default mode</span></div>"
+        "<div class='card'><b>60 &rarr; 0</b><span>images with a phantom person, over 11 test variants. Both modes</span></div>"
+        "<div class='card'><b>409 &rarr; 58 ms</b><span>mean time per image with <code>--rt</code> on four CPUs, accuracy unchanged</span></div>"
+        "<div class='card'><b>18.2% &rarr; 15.6%</b><span>yaw estimates wrong by more than 45&deg;. Default mode</span></div>"
         "</div>"
-        "<h2>The ideas that were tested</h2>"
-        "<p>Each idea was written down with its hypothesis and pass/fail thresholds before it was run. "
-        "Follow a link for the idea, the numbers and the sources.</p>"
-        + table(["Experiment", "Outcome", "In one line"], rows) +
-        "<h2>Final results</h2>"
-        + ul([
-            "<b>Detection and memory were already near perfect</b> (255 of 256 found, no identity switch). "
-            "The room for improvement is in position, yaw, the phantom person and run time.",
-            "<b>Wrong yaw is what the data prefer.</b> On 90% of wrong-yaw images the wrong quarter turn has "
-            "the lower cost; position and size absorb the turn. Tuning the selection, more hypotheses and "
-            "image scores all failed for this one reason.",
-            "<b>Only edge quality moves accuracy.</b> Perfect edges cut position error from 0.136 to 0.060 m. "
-            "Restoring missing boxes with realistic noise keeps about 5% of the perfect-fill gain.",
-            "<b>Two 3D-projection ideas produced a real signal.</b> Predicted occlusion (it060) cut the worst "
-            "object's wrong-yaw images from 1535 to 999; the mask-overlap fit improved yaw on all three "
-            "variants. Both were stopped mainly by processing time and by thresholds finer than the noise.",
-            "<b>The fixed 5.5% bottom-edge constant is the main generalisation risk.</b> Without the "
-            "shortfall in the detections, position error doubles. Estimating it online failed.",
-            "<b>One scene limits every conclusion.</b> The 11 variants replay the same recording; one "
-            "container behind one drum carries more than half of the yaw errors.",
+        "<p>One program, two modes. Both were measured on 11 variants of the development recording "
+        "against the unchanged baseline.</p>"
+        + table(["", "Baseline", "Default mode", "Real-time mode (<code>--rt</code>)"], [
+            ["What is on", "&ndash;", "box refinement from the image; person after three boxes",
+             "per-track path selection and faster fitting; person after three boxes"],
+            ["Position error, mean", "0.141 m", "<b>0.127 m</b>", "0.141 m"],
+            ["Position error, median", "0.105 m", "<b>0.069 m</b>", "as baseline"],
+            ["Wrong-yaw share", "0.182", "<b>0.156</b>", "0.173"],
+            ["Phantom-person images (sum)", "60", "<b>0</b>", "<b>0</b>"],
+            ["Mean time per image", "409 ms", "about 120 ms more than baseline", "<b>58 ms</b> on four CPUs, 90 ms on one"],
+            ["What it costs", "&ndash;",
+             "remembered positions 1.4 cm worse; more missed and false static objects on some images; "
+             "a real person is reported about 0.2 s later",
+             "10 Hz on average, not guaranteed (95th percentile about 140 ms); a real person about 0.2 s later"],
         ])
-        + table(["Run (11 variants unless noted)", "Position m, official", "Position m, all images", "Wrong-yaw share", "Decision"], [
-            ["it001 baseline", "0.141", "0.120", "0.182", "reference"],
-            ["it020 view-quality weights", "0.133", "0.121", "0.186", "inconclusive"],
-            ["it022 online shortfall", "0.150", "0.127", "0.185", "rejected"],
-            ["it060 predicted occlusion", "0.137", "0.115", "0.164", "rejected on run time"],
-            ["c02 true edges (oracle, 8 variants; baseline 0.136 / 0.114 / 0.148)", "0.060", "0.044", "0.070", "upper bound"],
-        ]) +
-        "<h2 id='next'>Next steps</h2>"
-        + table(["Work", "State", "What it does"], [
-            ["Real-time mode (<code>--rt</code>)", chip("running"),
-             "Per-frame thresholds choose between skipping the refit, refitting from the previous estimate, "
-             "and the full multi-start, using what the runs showed: the previous estimate wins 99% of fits "
-             "on older tracks, and extra starts are 64% of optimizer runs."],
-            ["Person as occluder", chip("running"),
-             "Follow-up to it060: the person occludes only while its stated uncertainty is at most 1 m, as a "
-             "body column without arms, also when partly visible. Ablations isolate the person's effect on "
-             "<code>side_3</code> and <code>row_6</code>."],
-            ["Shortfall identifiability", chip("running"),
-             "A profile of total fit cost over fixed shortfall values, to decide whether the constant can be "
-             "estimated at all before another attempt."],
-            ["Acceptance statistics", chip("running"),
-             "Paired per-variant tests and guardrail tolerances taken from the seed spread; run time counts "
-             "only when real-time mode is on. Earlier iterations are re-judged, labelled as such."],
-            ["<a href='generator.html'>Synthetic scene generator</a>", chip("planned"),
-             "New layouts, paths and people, to turn one scene into a population."],
-            ["Submission package", chip("planned"), "README, report and <code>submission_a.jsonl</code>, once the above settle."],
-        ]) +
-        "<h2>Tools</h2>"
-        + table(["Tool", "", "Purpose"], [
-            ["<a href='viewer.html'>Debug viewer</a>", chip("tool"),
-             "Local web app: video with overlays, top-down map and a per-frame table against ground truth."],
-            ["Experiment framework", chip("tool"),
-             "<code>experiments/run_iteration.py</code> and <code>compare.py</code>: pre-declared definitions, "
-             "11 variants, per-object tables, guardrails."],
-            ["Variant and oracle builder", chip("tool"),
-             "<code>benchmark/</code>: rebuilds inputs and ground truth for each variant and ceiling."],
+        + "<div class='grid2'>"
+        + bars("Position error in view, mean of 11 variants", [
+            ("Baseline", 0.141, "0.141 m"), ("Default mode", 0.127, "0.127 m"), ("Real-time mode", 0.141, "0.141 m")])
+        + bars("Mean time per image", [
+            ("Baseline", 409, "409 ms"), ("Real-time, one CPU", 90, "90 ms"), ("Real-time, four CPUs", 58, "58 ms")],
+            ref=(100, "10 Hz"))
+        + "</div>"
+        "<p class='note'>Stated plainly: box refinement met its own pre-declared acceptance criteria but "
+        "also tripped guardrails (the costs in the table). Under the project's own flag rule it would not "
+        "have been accepted. It was made the default by the author's decision with those results known. "
+        "The <a href='exp/box-refine.html'>detail page</a> has every number. A third improvement, "
+        "<a href='exp/it060.html'>predicted occlusion</a>, is available as an opt-in flag.</p>"
+
+        # 3 ------------------------------------------------------------------
+        "<h2 id='measure'>3. How we measured the current state and found what to optimise</h2>"
+        "<h3>Step 1: measure more than the scorer does</h3>"
+        "<p>The supplied scorer looks at 30 instants of one recording. We added metrics on all 151 "
+        "images, and replayed the recording as 11 variants (looped, faster, later starts, six noise "
+        "seeds, a detector without its bottom-edge shortfall), with ground truth rebuilt for each. "
+        "The baseline turned out nearly perfect at detection and memory, and weak in four places: "
+        "position (0.141 m), yaw that jumps a quarter turn and stays wrong for seconds (18% of "
+        "estimates), a phantom second person, and time. "
+        "<a href='exp/exploration.html'>First look</a> &middot; <a href='exp/variants.html'>Variants</a></p>"
+        "<h3>Step 2: ask what better input could buy</h3>"
+        "<p>Oracle experiments hand the solver impossible help, one kind at a time. Only one kind matters "
+        "for accuracy: the quality of the box edges. <a href='exp/ceilings.html'>Oracles</a></p>"
+        + bars("Position error with oracle inputs (8 variants)", [
+            ("Baseline", 0.136, "0.136 m"), ("No false boxes", 0.136, "0.136 m"),
+            ("Missing boxes restored, noisy", 0.134, "0.134 m"), ("Missing boxes restored, perfect", 0.106, "0.106 m"),
+            ("True box edges", 0.060, "0.060 m"), ("All three", 0.058, "0.058 m")])
+        + "<h3>Step 3: ask why the yaw is wrong</h3>"
+        "<p>On 90% of wrong-yaw images the solver's own cost is lower for the wrong orientation: position "
+        "and size absorb a quarter turn. So choosing better between hypotheses cannot help; the fit needs "
+        "better evidence. <a href='exp/fit-cost.html'>Fit-cost diagnostic</a></p>"
+        "<h3>Step 4: check the foundations</h3>"
+        "<p>An independent <a href='exp/code-review.html'>code review</a> found no significant bug, so the "
+        "errors are not implementation mistakes. A <a href='exp/shortfall.html'>profile test</a> showed "
+        "that the detector's bottom-edge constant cannot simply be estimated from the data.</p>"
+        "<h3>Step 5: declare, then run</h3>"
+        "<p>Each idea was written down with its hypothesis and pass/fail thresholds before it was run. "
+        "The first thresholds proved finer than the noise between seeds, so the rules were revised twice "
+        "(paired per-variant statistics; then &ldquo;accepted as a switchable flag if one objective "
+        "improves significantly and none is significantly harmed&rdquo;). Every re-judgement made after "
+        "seeing results is labelled as such. <a href='flags.html'>Flags and acceptance rules</a></p>"
+
+        # 4 ------------------------------------------------------------------
+        "<h2 id='limits'>4. Known limitations</h2>"
+        + ul([
+            "<b>One scene.</b> All 11 variants replay the same recording: same objects, one person, one "
+            "path. They test sensitivity to order, timing and noise, not a new place. One container behind "
+            "one drum carries more than half of all yaw errors.",
+            "<b>The held-out variants have not been run.</b> Two were set aside and are only weakly "
+            "independent of the development data.",
+            "<b>Constants tuned on this recording.</b> The baseline's size priors and its 5.5% bottom-edge "
+            "shortfall were tuned on this recording's ground truth by its original author. Without the "
+            "shortfall in the detections, position error doubles.",
+            "<b>Rules changed after results.</b> The acceptance rules were relaxed twice, and two defaults "
+            "(person after three boxes, box refinement) were set by the author's decision against the "
+            "recorded verdicts. This is documented, not hidden.",
+            "<b>Clean rendering.</b> GrabCut works well on this simulator's flat floor and saturated "
+            "colours. A real camera would segment worse.",
+            "<b>Real-time is an average.</b> 58 ms mean on four CPUs; one step in several still exceeds "
+            "100 ms, and behaviour under a hard deadline with dropped images is not solved.",
+            "<b>Machine dependence.</b> The same program gives results that differ by up to 1 mm between "
+            "arm64 macOS and x86 Linux, and one yaw result (predicted occlusion) shrank on the second machine.",
+            "<b>Layout assumption.</b> The solver's axis-alignment prior helps on this layout; it could "
+            "not be removed without large losses, and its effect on a differently arranged warehouse is unknown.",
+        ])
+
+        # 5 ------------------------------------------------------------------
+        + "<h2 id='results'>5. Results overview</h2>"
+        "<p>Each row links to a short page with the idea, the key numbers and the full report.</p>"
+        + table(["Experiment", "Outcome", "In one line"], rows)
+
+        # 6 ------------------------------------------------------------------
+        + "<h2 id='tools'>6. Tools</h2>"
+        + table(["Tool", "What it is for"], [
+            ["Solver interfaces (&ldquo;seams&rdquo;)",
+             "The baseline was restructured into a package with seven named interfaces (observation model, "
+             "association, start generation, yaw selection, person measurement, person tracks, reporting). "
+             "An idea is one strategy on one seam. With every flag off the output is byte-identical to the "
+             f"supplied baseline, and a test checks it. <a href='{REPO}docs/architecture.md'>Architecture</a>"],
+            ["<a href='viewer.html'>Debug viewer</a>",
+             "A local web app: video with overlays, a top-down map and a per-frame table against ground "
+             "truth, for several runs side by side."],
+            ["<a href='exp/variants.html'>Variants and oracles</a>",
+             "Builds the 11 test variants and the oracle inputs, with ground truth rebuilt for each."],
+            ["<a href='flags.html'>Flags mechanism and acceptance rules</a>",
+             "Accepted ideas become named switches (<code>--flag</code>, <code>--no-flag</code>), so they "
+             "can be combined and their combined effect measured."],
+            ["<a href='generator.html'>Synthetic sequence generator</a> " + chip("planned"),
+             "New layouts, paths and people with exact ground truth. In a real project I would build this "
+             "first. I skipped it here because of the time limit: from past experience it looks easy and "
+             "then has many nuances."],
+        ])
+
+        # 7 ------------------------------------------------------------------
+        + "<h2 id='not-taken'>7. More directions that were not taken</h2>"
+        + table(["Direction", "Why it looked worthwhile", "Why not"], [
+            ["Two yaw hypotheses kept in parallel", "the truth is among the two cheapest fits at 97% of instants",
+             "what is missing is evidence to choose, not hypotheses; drafted, never run"],
+            ["No person occluder inside predicted occlusion", "the best arm on yaw in the ablation (0.183 &rarr; 0.150)",
+             "missed its position threshold; would need its own evaluation as a flag"],
+            ["SAM 2.1 instead of GrabCut for box refinement", "better top edges on clean boxes",
+             "CPU time; worse on the one variant replayed"],
+            ["Refine boxes only at key frames", "would cut the 120 ms cost of refinement, perhaps enough for real-time mode",
+             "not measured"],
+            ["Hard-deadline real-time", "the honest operational test: drop images when a step overruns",
+             "a first replay showed track birth breaks first; needs a redesign of the track lifecycle"],
+            ["Analytic Jacobian", "removes most of the remaining fitting cost", "the 10 Hz average was reached without it"],
+            ["Tighter out-of-view person radius", "the stated radius averages 3 m while the actual error is under 1 m",
+             "one person and seven samples per variant: too little to tune on"],
+            ["Person measurement near image borders; border handling in association", "named failure cases in the first findings",
+             "lower priority than position and yaw; never run"],
+            ["Person identity after a long absence; frame-rate-dependent filter noise", "confirmed defects from the code review",
+             "never trigger on this recording, so a fix could not be evaluated here"],
+            ["Run the held-out variants once, on the final configuration", "the only untouched data", "kept for the end"],
         ]))
-    page(HERE / "index.html", "World model: experiments overview", index, 0)
+    page(HERE / "index.html", "World model: evaluation and improvement", index, 0, home=True)
+
+    flags = (
+        "<h1>Flags and acceptance rules</h1><p>" + chip("tool") + "</p>"
+        "<p class='lead'>An accepted idea becomes a named switch. The supplied baseline stays reachable, "
+        "and combinations can be measured instead of assumed.</p>"
+        "<h2>The flags</h2>"
+        + table(["Flag", "Default", "With <code>--rt</code>", "Effect"], [
+            ["<code>box_refine</code>", "on", "off", "static boxes refined from the image; position 0.141 &rarr; 0.127 m"],
+            ["<code>person_three_boxes</code>", "on", "on", "no phantom person; a real person about two images later"],
+            ["<code>predicted_occlusion</code>", "off", "off", "position about 5 mm better; three times the step time"],
+        ])
+        + "<p><code>python solver/solve.py IN OUT [--rt] [--flag NAME] [--no-flag NAME]</code>. With "
+        "<code>--no-flag person_three_boxes --no-flag box_refine</code> the output is the supplied "
+        "baseline's, byte for byte. Two flags on the same interface are refused.</p>"
+        "<h2>Three sets of rules</h2>"
+        + table(["Rule", "When", "What it says"], [
+            ["Pre-registered", "before each run", "thresholds on means over the variants, zero-tolerance guardrails, a run-time limit"],
+            ["R1", "after phase 2", "paired per-variant statistics; guardrail tolerances from the spread between noise seeds; run time only judged in real-time runs"],
+            ["R2", "6 December", "accepted <em>as a flag</em> if one primary objective improves significantly and none is significantly harmed; promotion to default is a separate, stricter step"],
+        ])
+        + "<p>R1 and R2 were written after results were known. Every verdict under them is labelled post "
+        "hoc, and the pre-registered verdict is still computed and shown beside it.</p>"
+        "<h2>Combinations</h2><p>Declared before they were run.</p>"
+        + table(["Combination", "Result", "Do the effects add?"], [
+            ["person after three boxes + predicted occlusion", "accepted", "exactly: no interaction on any variant or metric"],
+            ["real-time + person after three boxes", "accepted", "exactly; the person rule costs no time"],
+            ["real-time + predicted occlusion", "not accepted", "position gain mostly survives, but the step time is no longer real-time"],
+            ["real-time + box refinement", "off by owner's decision", "frame rate falls from 25 to 6 images per second"],
+        ])
+        + "<h2>Sources</h2>" + src([("docs/flags-and-combinations.md", "rule R2, re-judgements, combinations"),
+                                    ("docs/rules-revision-r1.md", "rule R1"),
+                                    ("docs/experiment-plan.md", "all rules, section 5"),
+                                    ("solver/flags.json", "the flags")]))
+    page(HERE / "flags.html", "Flags and acceptance rules", flags, 0)
 
     viewer = (
         "<h1>The debug viewer</h1><p>" + chip("tool") + "</p>"
@@ -489,55 +782,64 @@ def build():
               "Run outputs carry no size or height, so none is invented when drawing them.",
               "Metrics are never computed against interpolated ground truth.",
               "It reads ground truth, so it is a development tool; nothing in the solver imports it.",
-              "Several runs can be shown side by side, one colour each, which makes it the natural place to "
-              "compare the default and <code>--rt</code> outputs once that mode exists."])
-        + "<h2>Sources</h2>" + src([("viewer/README.md", "usage"), ("docs/debug-viewer/plan.md", "design"),
-                                    ("viewer/tests/test_viewer.py", "tests")]))
+              "Several runs can be shown side by side, one colour each: baseline, default and "
+              "<code>--rt</code> outputs can be compared on the same frame."])
+        + "<h2>Sources</h2>" + src([("viewer/README.md", "usage"), ("docs/debug-viewer/plan.md", "design")]))
     page(HERE / "viewer.html", "Debug viewer", viewer, 0)
 
     gen = (
-        "<h1>Plan: a synthetic 3D scene generator</h1><p>" + chip("planned") + "</p>"
-        "<p class='lead'>Every conclusion so far rests on one scene. The generator would produce new "
-        "warehouses, paths and people in the kit's own input format, with exact ground truth. It is "
-        "deliberately on hold: it may become a long task, and the current follow-ups come first.</p>"
-        "<h2>Why it is needed</h2>"
+        "<h1>Plan: a synthetic sequence generator</h1><p>" + chip("planned") + "</p>"
+        "<p class='lead'>Every conclusion here rests on one scene. A generator would produce new "
+        "warehouses, paths and people in the kit's own input format, with exact ground truth.</p>"
+        "<p class='note'>In a real project I would build this first. I skipped it here because of the "
+        "time limit: from past experience it looks easy and then has many nuances.</p>"
+        "<h2>What it would settle</h2>"
         + table(["Open question", "What generated scenes must contain"], [
             ["Are yaw errors behind occluders typical, or is it one container?",
              "Many containers behind occluders with random relative pose, occluder size and approach path"],
             ["Is &ldquo;edges, not views&rdquo; general?",
              "Occlusion from a depth buffer; detector noise as separate switches (bias, jitter, correlated, heavy-tailed)"],
+            ["Does box refinement hold up?", "Rendered images with textured floors, lighting and loads that do not fill their boxes"],
             ["Near-square pallets", "Varied aspect ratios and sizes, random yaw, paths with and without an oblique view"],
             ["Is the axis prior safe?", "Floor plans with objects at arbitrary yaw"],
-            ["Cost of any phantom-person rule", "Two or more real people, close pairs, recurring false person boxes"],
-            ["Can the bottom shortfall be estimated?", "Detectors with known, different shortfalls and enough range variety"],
-            ["Does a change hold on unseen recordings?", "Scenes that share nothing with <code>session_a</code>"],
+            ["Cost of the three-box person rule", "Two or more real people, close pairs, recurring false person boxes"],
+            ["Other detectors", "Known, different bottom-edge shortfalls"],
         ])
         + "<h2>Proposed stages</h2>"
         + table(["Stage", "Content", "Status"], [
             ["1. Boxes only", "Floor plan of prisms and cylinders, a robot path, walking people; a depth buffer "
-                              "decides the visible part of each object; 2D boxes come from that. Output: "
-                              "<code>calibration.json</code>, <code>robot_poses.jsonl</code>, "
-                              "<code>detections.jsonl</code>, evaluation timestamps, ground truth.", "planned"],
+                              "decides the visible part of each object; 2D boxes come from that.", "not built"],
             ["2. Detector model", "Per-edge bias and jitter, misses, false and duplicate boxes, the bottom "
-                                  "shortfall. A first version exists from the c05 oracle "
-                                  "(<code>benchmark/detector_noise.py</code>), fitted on <code>session_a</code>.",
+                                  "shortfall. A first version exists from the noisy-fill oracle "
+                                  "(<code>benchmark/detector_noise.py</code>), fitted on this recording.",
              "partly built"],
-            ["3. Validation", "Regenerate <code>session_a</code>'s layout and compare box statistics and "
-                              "baseline scores with the real recording before trusting any new scene.", "planned"],
-            ["4. Rendered images", "Only if image-based fitting is pursued (the mask-overlap fit needs pixels). "
-                                   "Simple shaded prisms would be optimistic; loaded pallets that do not fill "
-                                   "their boxes should be modelled.", "open"],
+            ["3. Validation", "Regenerate this recording's layout and compare box statistics and baseline "
+                              "scores with the real one before trusting any new scene.", "not built"],
+            ["4. Rendered images", "Needed now that the default mode reads the image (box refinement). "
+                                   "Simple shaded prisms would be optimistic.", "open"],
         ])
-        + "<h2>Risks</h2>"
+        + "<h2>The nuances</h2>"
         + ul(["A generator built from the solver's own assumptions (prisms, flat floor, pinhole) cannot expose "
               "errors in those assumptions.",
               "A noise model fitted on the one real recording carries that recording's detector into every scene.",
-              "Scope: stage 1 to 3 is the useful minimum; stage 4 is where it becomes long."])
-        + "<h2>Sources</h2>" + src([("docs/experiment-plan.md", "section 6: when generated scenes are needed"),
-                                    ("docs/phase1-results.md", "section 7"), ("docs/phase2-results.md", "section 9"),
-                                    ("benchmark/detector_noise.py", "existing noise model")]))
-    page(HERE / "generator.html", "Scene generator plan", gen, 0)
-    print(f"wrote {3 + len(E)} pages to {HERE}")
+              "The true objects here are slightly smaller than their ground-truth prisms (about 2 px on every "
+              "edge); a generator has to decide which of the two it reproduces.",
+              "People: the simulator's fixed arms-out pose, walking speed limits, and when a person counts as "
+              "in view all affect scoring."])
+        + "<h2>Sources</h2>" + src([("docs/experiment-plan.md", "when generated scenes are needed"),
+                                    ("docs/phase1-results.md", "section 7"), ("docs/phase2-results.md", "section 9")]))
+    page(HERE / "generator.html", "Synthetic sequence generator plan", gen, 0)
+
+    # GitHub Pages serves docs/: send its root to the site and skip Jekyll.
+    (HERE.parent / "index.html").write_text(
+        "<!DOCTYPE html>\n<meta charset='utf-8'><title>World model overview</title>"
+        "<meta http-equiv='refresh' content='0; url=site/index.html'>"
+        "<a href='site/index.html'>Overview</a>\n")
+    (HERE.parent / ".nojekyll").write_text("")
+    stale = {p.name for p in (HERE / "exp").glob("*.html")} - {e["slug"] + ".html" for e in E}
+    for name in stale:
+        (HERE / "exp" / name).unlink()
+    print(f"wrote {4 + len(E)} pages to {HERE}; removed {sorted(stale)}")
 
 
 if __name__ == "__main__":
