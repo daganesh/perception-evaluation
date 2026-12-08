@@ -60,5 +60,6 @@ Run scripts without `python -I`: they import their siblings.
   flag (significant harm; per-object gain rests on row_4). Owner kept it ON by default anyway
   (2026-12-08, after the run); it080's recorded decision stays 'rejected'.
 - Baseline identity needs every default flag off (`--no-flag person_three_boxes --no-flag box_refine`).
+- OFF by default with `--rt` (flags.json `default_rt: false`, owner 2026-12-08); `--rt --flag box_refine` turns it on.
 - With `--rt`: 25.4 fps without box_refine, 6.3 fps with it (p95 step 100 -> 440 ms; Apple arm64, 8 CPUs;
   `experiments/box_refine_rt_fps.py`). Refinement costs ~120 ms/step, 3x the rest of the rt step.
