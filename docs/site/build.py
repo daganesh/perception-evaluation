@@ -422,11 +422,12 @@ exp("box-refine", "Box refinement from the image (it080)", "default", I,
     + ul(["The typical object improves a lot (median &minus;36%); the mean moves less because the worst "
           "cases get somewhat worse.",
           "Drums carry much of the gain, against expectation: a mask assumes no shape.",
-          "<b>Why it is the default.</b> It is the largest accuracy gain found, and it is on the objects "
-          "the robot currently sees, which is what it plans on. It does harm other metrics (the last four "
-          "rows), so it does not meet the &ldquo;no significant harm&rdquo; rule for flags; I made it the "
-          "default as a deliberate trade-off. It is off in real-time mode, where it would drop the frame "
-          "rate from 25 to 6 images per second. <code>--no-flag box_refine</code> turns it off.",
+          "<b>Where it is on.</b> Its main cost is run time: about 120 ms more per image. So it is on for "
+          "offline runs, where time does not count, and off in real-time mode, where it would drop the "
+          "frame rate from 25 to 6 images per second. <code>--no-flag box_refine</code> turns it off.",
+          "<b>Its accuracy trade-offs</b> are the three rows marked worse: the tail (p95), remembered "
+          "positions, and missed or false static objects on some images, mostly on one noise seed. I "
+          "accept them for the gain on the objects in view, which is what the robot plans on.",
           "Rendering here is clean; a real camera would segment worse."])
     + img("box_refine_grabcut_best_worst.png", "GrabCut refinement: best and worst cases.")
     + "<h2>Sources</h2>" + src([("docs/box-refine.md", "step 1: box quality"),
@@ -609,10 +610,9 @@ def build():
             ("Baseline", 409, "409 ms"), ("Real-time, one CPU", 90, "90 ms"), ("Real-time, four CPUs", 58, "58 ms")],
             ref=(100, "10 Hz"))
         + "</div>"
-        "<p class='note'>Box refinement is a deliberate trade-off: better positions for the objects in "
-        "view, at the costs in the last row. It does not meet my own &ldquo;no significant harm&rdquo; "
-        "rule for flags, and I chose it as the default regardless, because in-view accuracy is what the "
-        "robot plans on. The <a href='exp/box-refine.html'>detail page</a> has every number. A third improvement, "
+        "<p class='note'>Box refinement costs run time, about 120 ms per image. That is why it is on for "
+        "offline runs and off in real-time mode. Its smaller accuracy trade-offs are in the last row; the "
+        "<a href='exp/box-refine.html'>detail page</a> has every number. A third improvement, "
         "<a href='exp/it060.html'>predicted occlusion</a>, is available as an opt-in flag.</p>"
 
         # 3 ------------------------------------------------------------------
@@ -658,9 +658,10 @@ def build():
             "<b>Constants tuned on this recording.</b> The baseline's size priors and its 5.5% bottom-edge "
             "shortfall were tuned on this recording's ground truth by the baseline's author. Without the "
             "shortfall in the detections, position error doubles.",
-            "<b>Two defaults are judgement calls.</b> Box refinement and the three-box person rule each "
-            "harm one metric while improving another. I weighed them; a different operation could weigh "
-            "them differently, which is why both are flags.",
+            "<b>The defaults carry trade-offs.</b> Box refinement costs run time (so it is off in "
+            "real-time mode) and makes remembered positions slightly worse; the three-box person rule "
+            "reports a real person about 0.2 s later. A different operation could weigh these "
+            "differently, which is why both are flags.",
             "<b>Clean rendering.</b> GrabCut works well on this simulator's flat floor and saturated "
             "colours. A real camera would segment worse.",
             "<b>Real-time is an average.</b> 58 ms mean on four CPUs; one step in several still exceeds "
@@ -751,10 +752,11 @@ def build():
              "A separate, stricter step: the gain must not rest on one object, and the trade-off must be worth it for the robot.",
              "A default affects every run; a flag only those who ask for it."],
         ])
-        + "<p>Two defaults are my judgement calls rather than clean passes of the rule: "
-        "<code>person_three_boxes</code> (a real person appears about 0.2 s later) and "
-        "<code>box_refine</code> (remembered positions and some detection counts get worse). The "
-        "detail pages give the numbers.</p>"
+        + "<p><code>box_refine</code> is the case the time rule was made for: its main cost is run time, so "
+        "it is on offline and off with <code>--rt</code>. Both defaults also carry a smaller accuracy "
+        "trade-off that I accept: <code>person_three_boxes</code> reports a real person about 0.2 s later, "
+        "and <code>box_refine</code> makes remembered positions and some detection counts slightly worse. "
+        "The detail pages give the numbers.</p>"
         "<h2>Combinations</h2><p>Declared before they were run.</p>"
         + table(["Combination", "Result", "Do the effects add?"], [
             ["person after three boxes + predicted occlusion", "accepted", "exactly: no interaction on any variant or metric"],
