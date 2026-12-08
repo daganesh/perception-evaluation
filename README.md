@@ -130,4 +130,6 @@ post hoc; the pre-registered verdicts are kept beside the new ones.
 
 [Flags and combinations](docs/flags-and-combinations.md): rule R2 separates "accepted as an opt-in flag" from
 "promoted to default", with tooling to judge combinations of flags. Post hoc, `it060` is accepted as a flag and
-nothing is a candidate for the defaults.
+nothing is a candidate for the defaults. The flag `box_refine` (it080: static boxes refined from the image with
+GrabCut, [box refinement by default](docs/box-refine-default.md)) is not accepted under R2 but is on by default by
+the owner's decision, except with `--rt` (`--flag box_refine` / `--no-flag box_refine` override either way).

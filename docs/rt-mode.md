@@ -15,7 +15,9 @@ committed before its measurement.
 program is unchanged and its output stays byte-identical to `baseline/solve.py`
 (`solver/tests/test_reproduction.py`). (Since 2026-12-06 the program also applies the default flag
 `person_three_boxes` in both modes; "the default" and "byte-identical" on this page refer to the program
-with `--no-flag person_three_boxes`. See [architecture](architecture.md), "Settings".) The thresholds live in the `rt` section of `solver/settings.json`
+with `--no-flag person_three_boxes`. The flag `box_refine` is off by default with `--rt` (with it, 6 fps
+instead of 25: [box refinement by default](box-refine-default.md) 2.2). See [architecture](architecture.md),
+"Settings".) The thresholds live in the `rt` section of `solver/settings.json`
 (one program, one set of settings); an experiment turns the mode on with `"rt": {"enabled": true, ...}`
 in its settings, which is what the flag does.
 

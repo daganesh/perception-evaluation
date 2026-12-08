@@ -6,8 +6,11 @@ produces byte-identical output to `baseline/solve.py` on every non-held-out inpu
 Phase 2 added alternative strategies behind three seams, and it060 one more observation model; none is
 selected in `solver/settings.json`. Since 2026-12-06 the program applies **flags** on top of that file
 (`solver/flags.json`, section "Settings"): `person_three_boxes` (`it030`) is on by default by the
-owner's decision, `predicted_occlusion` (`it060`) is opt-in. With `--no-flag person_three_boxes` the
-output is the baseline's, byte for byte. This note explains the
+owner's decision, `box_refine` (`it080`: static boxes refined from their own image with GrabCut,
+[box refinement by default](box-refine-default.md)) is on by default by the owner's decision of 2026-12-08,
+taken after its run (it is not accepted under R2), but off by default with `--rt` (6 fps instead of 25),
+`predicted_occlusion` (`it060`) is opt-in. With `--no-flag person_three_boxes --no-flag box_refine`
+the output is the baseline's, byte for byte. This note explains the
 responsibilities, the interfaces ("seams") that the [experiment plan](experiment-plan.md) varies, and
 how runs are recorded.
 
@@ -41,6 +44,7 @@ solver/worldmodel/
   world.py        WorldModel.step / snapshot; seams static_association, reporting
   seams.py        the registry: seam names, register(), build()
   settings.py     load and validate settings
+  box_refine.py   optional GrabCut refinement of static detection boxes from the image of the same instant
   runner.py       reads an input folder, causal pose lookup, the loop over detections and output instants
   trace.py        optional per-step intermediate state
 ```
@@ -50,6 +54,8 @@ makes byte identity possible (floating-point results depend on it).
 
 ### One step (one image), in order
 
+0. If `box_refine` is enabled (flag `box_refine`, on by default since it080): each pallet, container, case and drum box is
+   replaced by its GrabCut refinement on this image (`box_refine.py`; person boxes are not refined).
 1. Keep detections of known classes.
 2. **Static association** (seam `static_association`): predicted box of every static track vs the
    detections of its class.
@@ -162,13 +168,17 @@ starts (`full`). Its thresholds are the `rt` section of the settings, which a se
 ### Settings
 
 `solver/settings.json` holds `params` (every former `CFG` constant), `priors` (the former `PRIOR`),
-`algorithms` (one strategy per seam) and `rt` (the real-time mode's thresholds; `enabled` is false). `settings.validate` rejects a missing or unknown key and a changed
+`algorithms` (one strategy per seam) and `rt` (the real-time mode's thresholds; `enabled` is false).
+An optional `box_refine` section (image refinement of static boxes) is absent from the file, which means
+off, so older settings files reproduce their runs; the `box_refine` flag adds it. `settings.validate` rejects a missing or unknown key and a changed
 type (an `int` stays an `int`, since that, too, can change results). `--settings FILE` runs another file
 of the same shape; this is a development option used by the experiment runner. A settings file given this way is taken as written (no default flag is added).
 
-**Flags.** `solver/flags.json` names the accepted variants: each is one strategy on one seam, with
+**Flags.** `solver/flags.json` names the accepted variants: each is one strategy on one seam (or, for
+`box_refine`, one optional settings section), with
 `"default": true|false`. The submitted program runs with `solver/settings.json` plus the default flags
-(`settings.with_flags`), in both modes. `--flag NAME` turns one on, `--no-flag NAME` turns one off; an
+(`settings.with_flags`), in both modes; a flag may give a separate real-time default (`default_rt`, only
+`box_refine`: off with `--rt`). `--flag NAME` turns one on, `--no-flag NAME` turns one off; an
 unknown name, two flags on one seam, or a flag on a seam the settings already give to another strategy
 is an error. `settings.json` itself stays the baseline, so iteration definitions, `settings.validate`
 and the reproduction test keep their reference. Promoting a variant means adding it to `flags.json`

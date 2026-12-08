@@ -4,6 +4,7 @@ import json
 import math
 import time
 
+from . import box_refine
 from .geometry import Camera
 from .world import WorldModel
 
@@ -45,6 +46,7 @@ def run(inp, settings, trace=None):
         dets = [json.loads(line) for line in fh]
     with open(f'{inp}/evaluation_timestamps.json') as fh:
         ev = json.load(fh)['timestamps_ns']
+    refiner = box_refine.of(settings, inp)
     wm = WorldModel(cam, settings, trace)
     out = []
     di = 0
@@ -53,7 +55,8 @@ def run(inp, settings, trace=None):
         while di < len(dets) and dets[di]['timestamp_ns'] <= t:
             d = dets[di]
             start = clock()
-            wm.step(d['timestamp_ns'], poses.at(d['timestamp_ns']), d['detections'])
+            boxes = d['detections'] if refiner is None else refiner(d['timestamp_ns'], d['detections'])
+            wm.step(d['timestamp_ns'], poses.at(d['timestamp_ns']), boxes)
             if trace is not None:
                 trace.end_step(1e3 * (clock() - start))
             di += 1
@@ -66,5 +69,7 @@ def run(inp, settings, trace=None):
         if trace is not None:
             trace.snapshot(t, snap, 1e3 * (clock() - start))
     wm.close()
+    if refiner is not None:
+        refiner.close()
     wm.poses = poses
     return out, wm
