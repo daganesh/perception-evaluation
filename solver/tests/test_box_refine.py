@@ -100,6 +100,41 @@ class RefineBox(unittest.TestCase):
             shutil.rmtree(tmp)
 
 
+def prefix_with_images(tmp, n):
+    """The first ``n`` images of session_a's input, with the images (linked)."""
+    src = REPO / 'session_a' / 'input'
+    rows = [json.loads(line) for line in open(src / 'detections.jsonl')][:n]
+    end = rows[-1]['timestamp_ns']
+    (tmp / 'detections.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in rows))
+    (tmp / 'robot_poses.jsonl').write_text(''.join(
+        line for line in open(src / 'robot_poses.jsonl') if json.loads(line)['timestamp_ns'] <= end))
+    shutil.copy(src / 'calibration.json', tmp / 'calibration.json')
+    (tmp / 'evaluation_timestamps.json').write_text(json.dumps({'timestamps_ns': [r['timestamp_ns'] for r in rows]}))
+    (tmp / 'recording').symlink_to(src / 'recording')
+    return tmp
+
+
+class CommandLine(unittest.TestCase):
+    def test_on_by_default_off_by_default_with_rt(self):
+        import subprocess
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            (tmp / 'in').mkdir()
+            inp = prefix_with_images(tmp / 'in', 6)
+
+            def solve(*extra):
+                out = tmp / ('out' + '_'.join(extra) + '.jsonl')
+                subprocess.run([sys.executable, str(REPO / 'solver' / 'solve.py'), str(inp), str(out), *extra],
+                               check=True, capture_output=True)
+                return out.read_text()
+            self.assertEqual(solve(), solve('--flag', 'box_refine'))
+            self.assertNotEqual(solve(), solve('--no-flag', 'box_refine'))
+            self.assertEqual(solve('--rt'), solve('--rt', '--no-flag', 'box_refine'))
+            self.assertNotEqual(solve('--rt'), solve('--rt', '--flag', 'box_refine'))
+        finally:
+            shutil.rmtree(tmp)
+
+
 class Runner(unittest.TestCase):
     def test_refinement_reaches_the_world_model_and_the_switch_turns_it_off(self):
         src = REPO / 'session_a' / 'input'

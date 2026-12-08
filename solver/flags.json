@@ -15,9 +15,10 @@
  },
  "box_refine": {
   "default": true,
+  "default_rt": false,
   "section": "box_refine",
   "values": {"enabled": true, "classes": ["pallet", "container", "case", "drum"], "roi_side_rel": 0.08, "roi_top_rel": 0.08, "roi_bottom_rel": 0.12, "roi_px": 3, "context_rel": 0.5, "context_px": 12, "iterations": 5, "min_area_share_of_box": 0.25, "border_px": 1, "person_box_margin_px": 2, "workers": 4},
   "from": "it080_box_refine_grabcut",
-  "effect": "Each pallet, container, case and drum box is refined from its own image with GrabCut before the step: official position mean 0.141 -> 0.127 m on the development variants (median 0.105 -> 0.069), wrong-yaw share 0.182 -> 0.156; memory position 1.4 cm worse, more missed and false static instances on all frames (noise_s4 most), about 120 ms more per step."
+  "effect": "Each pallet, container, case and drum box is refined from its own image with GrabCut before the step: official position mean 0.141 -> 0.127 m on the development variants (median 0.105 -> 0.069), wrong-yaw share 0.182 -> 0.156; memory position 1.4 cm worse, more missed and false static instances on all frames (noise_s4 most), about 120 ms more per step. Off by default with --rt (owner, 2026-12-08): there it drops the frame rate from 25 to 6 fps."
  }
 }

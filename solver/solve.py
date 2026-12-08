@@ -12,8 +12,9 @@ solver/flags.json marks as on by default.
                       Off by default.
     --flag NAME       turn an accepted variant on (repeatable); --no-flag NAME turns one off.
                       person_three_boxes   on by default, in both modes
-                      box_refine           on by default, in both modes: static boxes refined
-                                           from the image with GrabCut (docs/box-refine-default.md)
+                      box_refine           on by default, but off by default with --rt (about
+                                           4 times slower there): static boxes refined from the
+                                           image with GrabCut (docs/box-refine-default.md)
                       predicted_occlusion  off by default
                       With --no-flag person_three_boxes --no-flag box_refine (and no other
                       flag, no --rt) the output is byte-identical to baseline/solve.py.
@@ -52,7 +53,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     settings = settings_mod.load(args.settings)
     try:
-        settings = settings_mod.with_flags(settings, args.flag, args.no_flag, defaults=args.settings is None)
+        settings = settings_mod.with_flags(settings, args.flag, args.no_flag, defaults=args.settings is None, rt=args.rt)
     except ValueError as e:
         ap.error(str(e))
     if args.rt:

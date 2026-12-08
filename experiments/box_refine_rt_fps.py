@@ -6,8 +6,9 @@ not an acceptance run; docs/box-refine-default.md section 2.2).
            [--out experiments/results/box_refine_rt_fps]
 
 SESSIONS_DIR holds <variant>/input folders with images (e.g. the sessions of an it080 run). For each
-variant, in turn, ``solver/solve.py --rt`` runs with the default flags (box_refine on) and with
-``--no-flag box_refine``, one run at a time, so that the two configurations of a variant see the
+variant, in turn, ``solver/solve.py --rt --no-flag box_refine`` and ``--rt --flag box_refine`` run
+(explicit either way: box_refine is on by default in the measurement of 2026-12-08, and off by
+default with --rt since), one run at a time, so that the two configurations of a variant see the
 same machine load. Step times come from the solver's trace (``ms`` of every step: the whole step,
 refinement included); snapshots are excluded. Frame rate = 1000 / mean step ms.
 """
@@ -27,7 +28,7 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parent.parent
 SOLVER = REPO / 'solver' / 'solve.py'
-CONFIGS = {'rt': ['--rt', '--no-flag', 'box_refine'], 'rt_box_refine': ['--rt']}
+CONFIGS = {'rt': ['--rt', '--no-flag', 'box_refine'], 'rt_box_refine': ['--rt', '--flag', 'box_refine']}
 
 
 def step_ms(trace: Path) -> list:
@@ -80,8 +81,7 @@ def main() -> int:
           '|---|---|---|---|---|---|---|---|']
     for c in CONFIGS:
         s = pooled[c]
-        md.append(f"| `{' '.join(['--rt'] + CONFIGS[c][1:]) if c == 'rt' else '--rt'}`"
-                  f"{' (box_refine off)' if c == 'rt' else ' (box_refine on, the default)'} | {s['steps']} | "
+        md.append(f"| `{' '.join(CONFIGS[c])}` | {s['steps']} | "
                   f"{s['mean_ms']:.1f} | {s['p50_ms']:.1f} | {s['p95_ms']:.1f} | {s['max_ms']:.0f} | **{s['fps']:.1f}** | "
                   f"{s['share_under_100ms']:.0%} |")
     md += ['', f'Mean step time with refinement / without, per variant: median {np.median(ratio):.2f} '

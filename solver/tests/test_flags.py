@@ -59,6 +59,11 @@ class Resolution(unittest.TestCase):
         rt = settings_mod.with_flags(settings_mod.with_rt(self.base))
         self.assertTrue(rt['rt']['enabled'])                    # the default flag is on in real-time mode too
         self.assertEqual(rt['algorithms']['reporting']['name'], 'person_min_boxes')
+        self.assertNotIn('box_refine', rt)                      # ... but box_refine is off by default there
+        self.assertEqual(settings_mod.default_flags(rt=True), ['person_three_boxes'])
+        rt_on = settings_mod.with_flags(settings_mod.with_rt(self.base), on=['box_refine'])
+        self.assertTrue(rt_on['box_refine']['enabled'])         # and --flag box_refine turns it on
+        self.assertNotIn('box_refine', settings_mod.with_flags(self.base, rt=True))
 
     def test_refusals(self):
         with self.assertRaisesRegex(ValueError, 'unknown flag'):

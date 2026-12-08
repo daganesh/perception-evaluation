@@ -101,14 +101,21 @@ def flags():
     return json.loads(FLAGS_PATH.read_text())
 
 
-def default_flags():
-    return [name for name, f in flags().items() if f['default']]
+def is_default(f, rt=False):
+    """Whether flag ``f`` is on by default: ``default``, or in the real-time mode
+    ``default_rt`` where the flag gives one (``box_refine``: on, but off with --rt)."""
+    return f.get('default_rt', f['default']) if rt else f['default']
 
 
-def with_flags(settings, on=(), off=(), defaults=True):
+def default_flags(rt=False):
+    return [name for name, f in flags().items() if is_default(f, rt)]
+
+
+def with_flags(settings, on=(), off=(), defaults=True, rt=None):
     """``settings`` with flags applied: those on by default (unless ``defaults`` is
     false), plus ``on``, minus ``off``. Each flag puts its strategy on its seam, or its
-    section into the settings.
+    section into the settings. ``rt``: whether the real-time defaults apply (default:
+    whether ``settings`` has the real-time mode enabled).
     ValueError for an unknown name, a name both on and off, two flags on one seam, or a
     seam that ``settings`` already gives to another strategy."""
     known = flags()
@@ -117,7 +124,9 @@ def with_flags(settings, on=(), off=(), defaults=True):
         raise ValueError(f'unknown flag {", ".join(unknown)}; known: {", ".join(sorted(known))}')
     if set(on) & set(off):
         raise ValueError(f'flag both on and off: {", ".join(sorted(set(on) & set(off)))}')
-    names = [n for n in known if (n in on or (defaults and known[n]['default'])) and n not in off]
+    if rt is None:
+        rt = bool((settings.get('rt') or {}).get('enabled'))
+    names = [n for n in known if (n in on or (defaults and is_default(known[n], rt))) and n not in off]
     algorithms = dict(settings['algorithms'])
     sections = {}
     taken = {}
