@@ -123,8 +123,10 @@ exp("variants", "Benchmark: 11 variants of one recording", "baseline", M,
     "<h2>Idea</h2><p>One recording gives one number. To see sensitivity, the recording is replayed as "
     "variants with ground truth rebuilt for each: <code>identity</code>, <code>loop</code>, "
     "<code>speed_1p5</code>, <code>later_start_a</code>, six noise seeds and "
-    "<code>no_bottom_bias</code>. Two more (<code>reversed</code>, <code>later_start_b</code>) are held "
-    "out and have never been run. Metrics are computed at the 30 official instants and at all images.</p>"
+    "<code>no_bottom_bias</code>. Metrics are computed at the 30 official instants and at all images.</p>"
+    "<p class='note'>The variants are not independent data. They are the same scene replayed, so they "
+    "measure sensitivity to order, timing and noise, and they do not protect against "
+    "<a href='../index.html#limits'>overfitting</a>.</p>"
     "<h2>Result (baseline, mean of 11 variants)</h2>"
     + table(["Metric", "Value"], [
         ["Position, official / all images", "0.141 m / 0.120 m"],
@@ -504,6 +506,8 @@ border:1px solid currentColor;white-space:nowrap}
 .card b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 .card span{font-size:13px;color:var(--muted)}
 .note{border-left:3px solid var(--line);padding:2px 14px;color:var(--muted);margin:1em 0}
+.warn{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c-rejected);border-radius:8px;padding:4px 18px 8px;margin:1em 0}
+.warn h3{margin-top:.8em}
 figure{margin:1.2em 0}img{max-width:100%;border:1px solid var(--line);border-radius:6px}
 figcaption{font-size:13px;color:var(--muted)}
 .viz{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
@@ -589,7 +593,8 @@ def build():
         "<div class='card'><b>18.2% &rarr; 15.6%</b><span>yaw estimates wrong by more than 45&deg;. Default mode</span></div>"
         "</div>"
         "<p>One program, two modes. Both were measured on 11 variants of the development recording "
-        "against the unchanged baseline.</p>"
+        "against the unchanged baseline. There is no separate test set, so read the accuracy gains "
+        "with the <a href='#limits'>overfitting caveat</a>.</p>"
         + table(["", "Baseline", "Default mode", "Real-time mode (<code>--rt</code>)"], [
             ["What is on", "&ndash;", "box refinement from the image; person after three boxes",
              "per-track path selection and faster fitting; person after three boxes"],
@@ -649,11 +654,35 @@ def build():
 
         # 4 ------------------------------------------------------------------
         "<h2 id='limits'>4. Known limitations</h2>"
+        "<div class='warn'><h3>The biggest one: overfitting</h3>"
+        "<p>The improvements above are probably overstated, and I cannot say by how much.</p>"
         + ul([
-            "<b>One scene, and no real test set.</b> All 11 variants replay the same recording: same "
-            "objects, one person, one path. They test sensitivity to order, timing and noise, not a new "
-            "place, and there is no independent recording to confirm the results on. One container behind "
-            "one drum carries more than half of all yaw errors.",
+            "<b>The 11 variants are practically one sequence.</b> They replay the same 15-second "
+            "recording: the same objects in the same places, the same person, the same path. Re-ordering, "
+            "speed and noise seeds change the details, not the scene. A gain that holds on all 11 has "
+            "been confirmed on one warehouse, eleven times.",
+            "<b>Tens of experiments were scored on those same variants.</b> Every idea on this page, "
+            "every threshold and every decision to keep or drop something was judged against the same "
+            "data. When that many attempts are compared on one test, the best ones are partly the ones "
+            "that happen to suit this test. The reported gains therefore contain a selection effect on "
+            "top of any real effect.",
+            "<b>There is no real test set.</b> No recording was kept apart, and none exists that shows a "
+            "different scene. So nothing here measures how much of each gain would survive elsewhere.",
+            "<b>What limits the damage, but does not remove it.</b> Each hypothesis and its threshold "
+            "were written down before the run; effects are judged against the spread between noise "
+            "seeds; failed ideas are reported and not retried until they pass. This guards against "
+            "noise, not against fitting the scene.",
+        ])
+        + "<p><b>The remedy</b> is independent data: new layouts, paths and people with exact ground "
+        "truth, never used for tuning. That is the purpose of the "
+        "<a href='generator.html'>synthetic sequence generator</a>, which I planned and did not build. "
+        "Until it exists, the results should be read as &ldquo;works on this scene&rdquo;. The "
+        "real-time speed-up is the least affected, because it is a property of the computation more "
+        "than of the scene.</p></div>"
+        "<h3>Other limitations</h3>"
+        + ul([
+            "<b>One object dominates the yaw numbers.</b> One container behind one drum carries more "
+            "than half of all yaw errors.",
             "<b>Constants tuned on this recording.</b> The baseline's size priors and its 5.5% bottom-edge "
             "shortfall were tuned on this recording's ground truth by the baseline's author. Without the "
             "shortfall in the detections, position error doubles.",
@@ -804,6 +833,12 @@ def build():
         "<h1>Plan: a synthetic sequence generator</h1><p>" + chip("planned") + "</p>"
         "<p class='lead'>Every conclusion here rests on one scene. A generator would produce new "
         "warehouses, paths and people in the kit's own input format, with exact ground truth.</p>"
+        "<h2>Why it matters most: overfitting</h2>"
+        "<p>All 11 test variants replay one recording, and tens of experiments were judged on them. "
+        "The best results are therefore partly fitted to this specific test, and there is no real test "
+        "set to show by how much (see <a href='index.html#limits'>known limitations</a>). Generated "
+        "scenes would be split in two: one set to develop on, and one that is only run once, on the "
+        "final program, to report the numbers.</p>"
         "<p class='note'>In a real project I would build this first. I skipped it here because of the "
         "time limit: from past experience it looks easy and then has many nuances.</p>"
         "<h2>What it would settle</h2>"
