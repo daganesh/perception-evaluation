@@ -1,0 +1,60 @@
+{
+ "rule": "A combination of flags is declared here (name, flags, baseline, hypothesis, date) BEFORE it is run. At most 3 declared combinations may be open (declared, not yet reported) at a time; only flags accepted individually under R2 may be combined; pairs before triples. combine.py marks any other combination 'not pre-declared: exploratory'. See docs/flags-and-combinations.md.",
+ "max_open": 3,
+ "combinations": [
+  {
+   "name": "c04_ceiling_all_three",
+   "flags": [
+    "c01_ceiling_no_false_boxes",
+    "c02_ceiling_true_edges",
+    "c03_ceiling_fill_missing"
+   ],
+   "baseline": "it000_baseline_refactor",
+   "declared": "2026-12-06",
+   "status": "demonstration",
+   "hypothesis": "Not a flag combination: three input oracles already run in phase 1, used only to exercise combine.py on recorded results. Not counted against max_open."
+  },
+  {
+   "name": "cmb01_it030_it060",
+   "flags": [
+    "lx030_person_three_boxes",
+    "lx060_predicted_occlusion"
+   ],
+   "baseline": "lx001_baseline_x86",
+   "declared": "2026-12-06",
+   "status": "reported",
+   "hypothesis": "Different seams, different objects: effects add.",
+   "reported": "2026-12-06",
+   "result": "accepted as a flag combination (R2 against lx001; not worse than either flag alone). Exactly additive: interaction 0 on every variant and metric. Not a promotion candidate (side_3 +18.7 wrong-yaw images, yaw gain rests on row_5, run time not judged).",
+   "report": "experiments/results/cmb01_it030_it060.combine.md"
+  },
+  {
+   "name": "cmb02_rt_it030",
+   "flags": [
+    "lx076_rt_released",
+    "lx030_person_three_boxes"
+   ],
+   "baseline": "lx001_baseline_x86",
+   "declared": "2026-12-06",
+   "status": "reported",
+   "hypothesis": "--rt touches static fits, it030 person reporting: effects add.",
+   "reported": "2026-12-06",
+   "result": "accepted as a flag combination (person gain; static metrics and step time equal to real-time alone). Exactly additive. Promotion checklist: 4 of 5.",
+   "report": "experiments/results/cmb02_rt_it030.combine.md"
+  },
+  {
+   "name": "cmb03_rt_it060",
+   "flags": [
+    "lx076_rt_released",
+    "lx060_predicted_occlusion"
+   ],
+   "baseline": "lx001_baseline_x86",
+   "declared": "2026-12-06",
+   "status": "reported",
+   "hypothesis": "--rt keeps the position gain of predicted occlusion at a fraction of its step time; interaction unknown.",
+   "reported": "2026-12-06",
+   "result": "not accepted: step p95 +474 ms against the default on 11 of 11 variants (four parallel jobs); all-images position -5.7 mm on 9 of 11 (p = 0.065, not significant). No departure from additive shown. Hypothesis not supported: the occlusion path does not use the real-time mode's batched Jacobian or parallel fits.",
+   "report": "experiments/results/cmb03_rt_it060.combine.md"
+  }
+ ]
+}

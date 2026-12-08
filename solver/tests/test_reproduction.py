@@ -147,7 +147,8 @@ class FullReproduction(Sessions):
 
         def solve(job):
             _, _, program, folder, out = job
-            subprocess.run([sys.executable, str(program), str(folder), str(out)], env=env, check=True,
+            off = [f'--no-flag={n}' for n in settings_mod.default_flags()] if program == SOLVER else []
+            subprocess.run([sys.executable, str(program), str(folder), str(out), *off], env=env, check=True,
                            capture_output=True)
         with ThreadPoolExecutor(int(os.environ.get('REPRO_JOBS', '6'))) as pool:
             list(pool.map(solve, jobs))

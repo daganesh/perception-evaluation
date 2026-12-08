@@ -1,0 +1,231 @@
+{
+ "name": "it063_obs_occlusion_person_arms",
+ "status": "done",
+ "decision": "inconclusive",
+ "created": "2026-12-05",
+ "parent": "it001_baseline_dev11",
+ "hypothesis": "it062 showed that the person occluder harms side_3 and row_6 while the person is boxed. The body column is on average 37 px short of the person's own box on each side (697 images, experiments/results/it063_person_silhouette_check.md); with an arm bar along the direction of travel the mean miss is about zero. If the harm comes from the arms being left out, adding them repairs it.",
+ "change": "observation_model 'predicted_occlusion_person_arms': it062's strategy (cap 1.0 m kept) with a second convex silhouette per occluding person: a bar arm_span_m = 1.5 long, arm_depth_m = 0.15 deep, arm_thickness_m = 0.2 thick around params.person_shoulder (1.4 m), along the person filter's velocity. Under arm_min_speed_mps = 0.2 the person is the column alone. Nearness is decided by the column as before. Everything else is it062's.",
+ "expected_effect": "Uncertain, and possibly small: a thin bar at 1.3 to 1.5 m, seen from a camera at 1.7 m, crosses only objects well behind the person (about 1.5 times farther for a 1.1 m high object, 3 times for a 0.5 m one) and moves a box edge only where it covers a whole side or the whole top. If the arms matter: side_3 and row_6 wrong-yaw images towards it001's. row_5 unchanged (its occluder is a drum). Person metrics equal. Run time about it062's.",
+ "interfaces": [
+  "observation_model"
+ ],
+ "inputs": {
+  "set": "dev"
+ },
+ "solver": "solver/solve.py",
+ "settings": {
+  "params": {
+   "px_sigma": 1.0,
+   "rel_sigma": 0.05,
+   "shrink": [
+    0.0,
+    0.0,
+    0.0,
+    0.055
+   ],
+   "f_scale": 2.0,
+   "yaw_sigma": 0.6,
+   "multistart_hits": 6,
+   "flip_every": 2,
+   "switch_margin": 1.0,
+   "snap_start": true,
+   "max_obs": 300,
+   "occ_margin_px": 2.0,
+   "occ_margin_rel": 0.06,
+   "occ_frac": 0.8,
+   "occ_frac_side": 0.6,
+   "gate": 0.25,
+   "gate_young": 0.12,
+   "young_hits": 10,
+   "confirm_hits": 3,
+   "tentative_ttl": 6,
+   "report_hits": 2,
+   "report_conf": 0.8,
+   "dup_iou": 0.5,
+   "merge_dist": 0.5,
+   "person_acc": 0.5,
+   "person_shoulder": 1.4,
+   "person_cut_sigma": 1.5,
+   "person_coast": 0.5,
+   "person_chi2": 16.0,
+   "person_slack": 0.3,
+   "person_gate": 1.0,
+   "person_fresh": 1.0,
+   "person_return_hits": 3,
+   "person_return_s": 0.6,
+   "person_confirm": 4,
+   "person_merge": 1.0
+  },
+  "priors": {
+   "pallet": {
+    "l": [
+     1.08,
+     0.2
+    ],
+    "w": [
+     1.08,
+     0.2
+    ],
+    "h": [
+     0.8,
+     0.35
+    ]
+   },
+   "container": {
+    "l": [
+     1.2,
+     0.05
+    ],
+    "w": [
+     1.0,
+     0.05
+    ],
+    "h": [
+     0.77,
+     0.2
+    ]
+   },
+   "case": {
+    "l": [
+     0.7,
+     0.12
+    ],
+    "w": [
+     0.43,
+     0.05
+    ],
+    "h": [
+     0.31,
+     0.08
+    ]
+   },
+   "drum": {
+    "l": [
+     0.6,
+     0.07
+    ],
+    "w": [
+     0.6,
+     0.07
+    ],
+    "h": [
+     0.9,
+     0.15
+    ]
+   }
+  },
+  "algorithms": {
+   "observation_model": {
+    "name": "predicted_occlusion_person_arms",
+    "params": {
+     "moved_edge_px": 2.0,
+     "person_diameter_m": 0.5,
+     "person_height_m": 1.75,
+     "person_max_radius_m": 1.0,
+     "arm_span_m": 1.5,
+     "arm_depth_m": 0.15,
+     "arm_thickness_m": 0.2,
+     "arm_min_speed_mps": 0.2
+    }
+   },
+   "static_association": {
+    "name": "baseline",
+    "params": {}
+   },
+   "start_generation": {
+    "name": "baseline",
+    "params": {}
+   },
+   "yaw_selection": {
+    "name": "baseline",
+    "params": {}
+   },
+   "person_measurement": {
+    "name": "baseline",
+    "params": {}
+   },
+   "person_tracks": {
+    "name": "baseline",
+    "params": {}
+   },
+   "reporting": {
+    "name": "baseline",
+    "params": {}
+   }
+  }
+ },
+ "acceptance": [
+  {
+   "id": "OA1",
+   "text": "Wrong-yaw share (all images, over 45 deg) falls by at least 0.03 on the mean over the 11 dev variants.",
+   "metric": "af_yaw45_share",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "max_delta": -0.03
+  },
+  {
+   "id": "OA2",
+   "text": "Static position mean (all images) falls by at least 5 mm on the mean over the 11 dev variants.",
+   "metric": "af_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "max_delta": -0.005
+  },
+  {
+   "id": "OA3",
+   "text": "In-view position mean (official) not worse by more than 5 mm on the mean over the 11 dev variants.",
+   "metric": "off_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "max_delta": 0.005
+  },
+  {
+   "id": "OA4",
+   "text": "Wrong-yaw share not worse by more than 0.01 on any of the six noise seeds.",
+   "metric": "af_yaw45_share",
+   "variants": "noise",
+   "aggregate": "each",
+   "against": "parent",
+   "max_delta": 0.01
+  },
+  {
+   "id": "OA5",
+   "text": "No object gains more than 10 wrong-yaw images or 5 cm of mean position error on any of the 11 variants.",
+   "check": "object_regressions",
+   "against": "parent",
+   "max_yaw_images": 10,
+   "max_pos_m": 0.05
+  }
+ ],
+ "rejection": [
+  {
+   "id": "OR1",
+   "text": "Wrong-yaw share worse by more than 0.01 on the mean over the 11 dev variants.",
+   "metric": "af_yaw45_share",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "min_delta": 0.01
+  },
+  {
+   "id": "OR2",
+   "text": "In-view position mean worse by more than 1 cm on the mean over the 11 dev variants.",
+   "metric": "off_pos_mean",
+   "variants": "dev",
+   "aggregate": "mean",
+   "against": "parent",
+   "min_delta": 0.01
+  }
+ ],
+ "depends_on": [
+  "it001_baseline_dev11",
+  "it062_obs_occlusion_person_cap_1m"
+ ],
+ "decision_gate": "One run on the 11 dev variants on the machine of the it062 arms, compared with those arms. No follow-up values of the arm parameters. Under the owner's relaxed rule an accepted variant is an opt-in option, off by default; the rule is applied by the owner, this run reports per criterion.",
+ "overfitting_risk": "The arm span (1.5 m), the shoulder height and 'arms along the direction of travel' are properties of this simulator's one person on one recording; the axis was read from ground truth during analysis (docs/it063-results.md 1.2) and is fixed in code, not read at run time. A real person's arms are not a bar. The readings reuse it062's limits, chosen after seeing it060.",
+ "notes": "Run time is recorded and is not a criterion (owner's decision). Criteria OA1-OA5, OR1-OR2 and guardrails as it062, against it001 (re-run on this machine). Pre-declared readings and the silhouette check: docs/it063-results.md section 1, committed with this definition and the strategy before the run."
+}

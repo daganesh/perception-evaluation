@@ -119,3 +119,15 @@ The simulator's people move in a fixed arms-out pose; do not assume animated gai
   Identify this file in your README. Diagrams are optional.
 
 Do not submit credentials, virtual environments or dependency caches.
+
+## Project documents
+
+[Record of every experiment, measurement and result so far](docs/experiments-record.md).
+
+[Rules revision R1](docs/rules-revision-r1.md): the acceptance rules were revised after seeing results (paired
+statistics, guardrail tolerances, run time judged only in real-time mode) and the earlier iterations re-judged
+post hoc; the pre-registered verdicts are kept beside the new ones.
+
+[Flags and combinations](docs/flags-and-combinations.md): rule R2 separates "accepted as an opt-in flag" from
+"promoted to default", with tooling to judge combinations of flags. Post hoc, `it060` is accepted as a flag and
+nothing is a candidate for the defaults.

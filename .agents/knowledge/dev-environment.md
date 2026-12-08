@@ -49,3 +49,9 @@ Re-run before quoting; these are from a single run of the commands above.
 - The solver must not read `session_a/ground_truth/` or depend on the
   recording's path/name; the hiring team runs it on unseen recordings.
 - Timestamps are simulator ticks (e.g. `500000026`); copy them, never round.
+- Results are machine-dependent: Linux x86 and macOS arm64 give slightly
+  different baseline numbers and clearly different `predicted_occlusion`
+  numbers (`docs/it062-results.md` s2). Compare runs made on one machine.
+- `experiments/run_iteration.py` refuses a recorded iteration and a dirty tree.
+  To re-run one, use a `git worktree` with `experiments/results/<name>.json`
+  removed in a local commit; never push that commit.

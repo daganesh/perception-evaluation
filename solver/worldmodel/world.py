@@ -8,10 +8,13 @@ import math
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
+from . import parallel
 from .geometry import iou
 from .observation import occluder_box
 from .person import PersonTrack
+from .realtime import RtPathSelection
 from .seams import build, register
+from .settings import rt_of
 from .static import StaticTrack
 
 
@@ -90,9 +93,22 @@ class WorldModel:
         self.cfg = dict(settings['params'])
         self.priors = settings['priors']
         self.seams = build(settings['algorithms'], self.cfg)
+        rt = rt_of(settings)
+        self.rt = rt     # None: real-time mode off
+        self.pool = None     # worker processes for the static fits (real-time mode, spare CPUs)
+        if rt is not None and parallel.usable(settings, rt['fit_workers']):
+            self.pool = parallel.FitPool(cam, {**settings, 'rt': rt}, rt['fit_workers'])
+        if rt is not None:     # real-time mode: gate the starts of the static fit
+            self.seams['start_generation'] = RtPathSelection(self.seams['start_generation'], self.cfg, rt)
         self.trace = trace
         self.tracks = []
         self.n = {}
+
+    def close(self):
+        """Stop the worker processes, if any."""
+        if self.pool is not None:
+            self.pool.close()
+            self.pool = None
 
     def _new_id(self, cls):
         self.n[cls] = self.n.get(cls, 0) + 1
@@ -122,6 +138,7 @@ class WorldModel:
         meas = {i: self.person_meas(pose, boxes[i]) for i in Dn}
         person_log = self.seams['person_tracks'].associate(self, people, dets, boxes, Dn, meas, used, matched, t, pose)
         # --- static updates, with edges that a nearer thing may hide made one-sided --
+        waiting = []
         for k in statics:
             if k.id not in matched:
                 continue
@@ -131,7 +148,10 @@ class WorldModel:
                        and o.confirmed and not np.isnan(preds[o.id][0])]
             k.add(pose, boxes[i], obs_model.flags(boxes[i], others), t, dets[i]['confidence'],
                   obs_model.occlusion(self, k, pose, boxes[i]))
-            k.fit()
+            if self.pool is None:
+                k.fit()
+            else:
+                waiting.append(k)      # fitted with this image's other tracks, below
         # --- births -----------------------------------------------------------------
         births, doubles = [], []
         for i, d in enumerate(dets):
@@ -151,11 +171,18 @@ class WorldModel:
                 others = [occ[j] for j in range(len(dets)) if j != i]
                 k.add(pose, boxes[i], obs_model.flags(boxes[i], others), t, d['confidence'],
                       obs_model.occlusion(self, k, pose, boxes[i]))
-                k.fit()
+                if self.pool is None:
+                    k.fit()
+                else:
+                    waiting.append(k)
             k.conf0 = d['confidence']
             self.tracks.append(k)
             matched[k.id] = i
             births.append((k.id, i))
+        if len(waiting) == 1:
+            waiting[0].fit()
+        elif waiting:      # independent fits: in worker processes, applied in this order
+            self.pool.fit(waiting, trace)
         # --- one object tracked twice: fold the newer track into the older ---------------
         statics = [k for k in self.tracks if k.cls != 'person']
         gone = set()
