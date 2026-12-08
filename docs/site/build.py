@@ -568,7 +568,7 @@ def build():
         "that failed.</p>"
         "<nav class='toc'><a href='#problem'>Problem</a><a href='#summary'>Results summary</a>"
         "<a href='#measure'>How we measured</a><a href='#limits'>Known limitations</a>"
-        "<a href='#results'>All results</a><a href='#tools'>Tools</a><a href='#not-taken'>Directions not taken</a></nav>"
+        "<a href='#results'>All results</a><a href='#tools'>Tools</a><a href='#not-taken'>Directions not taken</a><a href='#cost'>Cost</a></nav>"
 
         # 1 ------------------------------------------------------------------
         "<h2 id='problem'>1. Problem recap</h2>"
@@ -747,7 +747,30 @@ def build():
              "lower priority than position and yaw; never run"],
             ["Person identity after a long absence; frame-rate-dependent filter noise", "confirmed defects from the code review",
              "never trigger on this recording, so a fix could not be evaluated here"],
-        ]))
+        ])
+        # 8 ------------------------------------------------------------------
+        + "<h2 id='cost'>8. What the work cost</h2>"
+        "<p>The work was done with an AI coding assistant, in one main session on my computer and "
+        "several cloud sessions, one per task. Each cloud session reports what its usage would have "
+        "cost at pay-per-use list prices. <b>In practice everything ran inside a 100-dollar-a-month "
+        "subscription plan, comfortably within its limits</b>, so the figures below are an estimate of "
+        "the size of the effort, not money spent.</p>"
+        + table(["Session", "Estimated cost at list prices"], [
+            ["Main development session on my computer", "not metered"],
+            ["Knowledge base for the repository", "$3"],
+            ["Debug viewer", "$1"],
+            ["Real-time mode", "$32"],
+            ["Person as occluder", "$26"],
+            ["Shortfall identifiability", "$22"],
+            ["Acceptance statistics, flags and combinations", "$69"],
+            ["Independent code review", "$20"],
+            ["Results review, coordination of the sessions, this overview", "$27 so far"],
+            ["<b>Metered total, eight cloud sessions</b>", "<b>about $200</b>"],
+        ])
+        + "<p class='note'>Read from each session's own usage record on 8 December 2026. About nine "
+        "tenths of the tokens are re-reads of the same context in long sessions, which are billed at "
+        "a fraction of the normal price. The most expensive session was the one that re-ran all "
+        "variants many times for the statistics.</p>")
     page(HERE / "index.html", "World model: evaluation and improvement", index, 0, home=True)
 
     flags = (
