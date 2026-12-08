@@ -1,7 +1,7 @@
 # GrabCut-refined boxes in the solver (it080)
 
-Status: **the flag `box_refine` in `solver/flags.json`, on by default by the owner's decision of
-2026-12-08, taken after the run with its results known.** Its own pre-declared criteria are met, but the
+Status: **the flag `box_refine` in `solver/flags.json`: on by default, and off by default with `--rt`,
+by the owner's decisions of 2026-12-08, taken after the runs with their results known.** Its own pre-declared criteria are met, but the
 recorded outcome is `rejected` (guardrail regressions block acceptance), and under rule R2 (2026-12-06,
 section 2.1) it is not accepted even as an opt-in flag, nor a promotion candidate. The default overrides
 both; see section 4.
@@ -27,7 +27,9 @@ step into the solver and the iteration that measured it.
   adds the section with it080's values (a flag may now add a settings section as well as set a seam;
   `settings.with_flags`). The boxes of one image are refined in `workers` = 4 threads; the result does
   not depend on it.
-* `--flag box_refine` / `--no-flag box_refine`, like the other flags.
+* `--flag box_refine` / `--no-flag box_refine`, like the other flags, in either mode. A flag may now give
+  a separate real-time default (`default_rt`; `settings.is_default`): `box_refine` has `"default": true`,
+  `"default_rt": false`, so `--rt` alone runs without refinement and `--rt --flag box_refine` with it.
 * `requirements.txt` gains `opencv-python-headless==5.1.0.95`.
 * Tests: `solver/tests/test_box_refine.py` (9); `solver/tests/test_flags.py` checks that the flag is
   exactly it080's settings and that all default flags off is the baseline program; the reproduction tests
@@ -68,7 +70,8 @@ rule); comparison `experiments/results/it080_box_refine_grabcut.compare.md`. Par
   likely cause is a refined box that no longer overlaps its track's predicted box enough to associate, so
   a second track is born (association gates on box overlap).
 * **Slower:** about +120 ms per step (GrabCut's cost grows with box size; the large near boxes dominate).
-  Not a criterion here. The real-time mode inherits the default and drops from 25 to 6 fps (section 2.2).
+  Not a criterion here. With `--rt` it would drop the frame rate from 25 to 6 fps, so it is off by default
+  there (section 2.2).
 
 ### 2.1 Under the repository's rule R2 (2026-12-06)
 
@@ -98,7 +101,7 @@ trace, refinement included. A timing measurement, not an acceptance run.
 | configuration | mean step | p50 | p95 | frame rate | steps within 100 ms |
 |---|---|---|---|---|---|
 | `--rt --no-flag box_refine` | 39 ms | 31 ms | 100 ms | **25.4 fps** | 95% |
-| `--rt` (box_refine on, the default) | 160 ms | 115 ms | 440 ms | **6.3 fps** | 42% |
+| `--rt --flag box_refine` | 160 ms | 115 ms | 440 ms | **6.3 fps** | 42% |
 
 * **Refinement makes the real-time mode about 4 times slower** (per variant 3.7-5.5 times): 5.1-8.1 fps
   instead of 19-33. It adds about 120 ms per step, three times the rest of the real-time step.
@@ -106,6 +109,9 @@ trace, refinement included. A timing measurement, not an acceptance run.
   step is 440 ms, and fewer than half of the steps finish within 100 ms.
 * The cost is GrabCut on large near boxes (the largest ~10% of boxes take ~40% of the time, section 1);
   the four refinement threads share the CPUs with the four fit threads of `--rt`.
+* **Decision (owner, 2026-12-08): off by default with `--rt`** (`"default_rt": false`). The measurement
+  above was made while it was still on by default there; both configurations were named explicitly, so it
+  holds unchanged.
 
 ## 3. Limits
 
@@ -117,7 +123,8 @@ trace, refinement included. A timing measurement, not an acceptance run.
 ## 4. Open decisions and next steps
 
 1. **Default: decided.** Better in view, worse in memory and all-frames detection, slower. The owner kept
-   it on by default (2026-12-08), knowing the R2 verdict. The harms below are therefore the next work.
+   it on by default (2026-12-08), knowing the R2 verdict, and off by default with `--rt` (frame rate).
+   The harms below are therefore the next work.
 2. If it stays on: find why association breaks on `noise_s4` (the trace of the run has the association
    matrices), and why `row_1` ranges badly from a cut box.
 3. Speed: GrabCut on a downscaled crop for large boxes would cut most of the time, but changes the boxes,

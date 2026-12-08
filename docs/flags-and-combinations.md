@@ -16,6 +16,7 @@ known: every verdict here is post hoc.** The pre-registered verdicts and the R1 
 | `it030` person after three boxes | meets rejection | meets rejection | **accepted as a flag, by the owner's exception** for `af_person_images_missing` (decided 2026-12-06, after the run, with the cost known): extra person 60 -> 0; a real person is reported two images later on 11 of 11 variants. Without the exception: not accepted | not a candidate: run time not judged; the exception was given for an opt-in flag, not for the default |
 | `it031` suppress near tracked | inconclusive | inconclusive | **not accepted**: no change at all | not a candidate |
 | `it060` predicted occlusion | meets rejection (run time) | meets revised acceptance | **accepted as a flag**: all-images position better on 10 of 11 variants | **not a candidate**: gain rests on `row_5`; `side_3` +10.6 wrong-yaw images on the mean; run time not judged |
+| `it080` GrabCut-refined boxes (run 2026-12-06, after R2) | own criteria met; recorded **rejected** (guardrails) | - | **not accepted**: significant harm (all-frames missed and false static instances, memory position, `row_1`) | **not a candidate**; nevertheless **on by default by the owner's decision of 2026-12-08** (after the run), and off by default with `--rt` (6 fps instead of 25). [box refinement by default](box-refine-default.md) |
 
 The phase 1 probes, judged the same way against `it000` on 8 variants: `it011a`, `it011b` and `it012`
 show no significant gain, and significant harm, and are not accepted.

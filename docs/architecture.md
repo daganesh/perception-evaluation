@@ -8,7 +8,7 @@ selected in `solver/settings.json`. Since 2026-12-06 the program applies **flags
 (`solver/flags.json`, section "Settings"): `person_three_boxes` (`it030`) is on by default by the
 owner's decision, `box_refine` (`it080`: static boxes refined from their own image with GrabCut,
 [box refinement by default](box-refine-default.md)) is on by default by the owner's decision of 2026-12-08,
-taken after its run (it is not accepted under R2),
+taken after its run (it is not accepted under R2), but off by default with `--rt` (6 fps instead of 25),
 `predicted_occlusion` (`it060`) is opt-in. With `--no-flag person_three_boxes --no-flag box_refine`
 the output is the baseline's, byte for byte. This note explains the
 responsibilities, the interfaces ("seams") that the [experiment plan](experiment-plan.md) varies, and
@@ -177,7 +177,8 @@ of the same shape; this is a development option used by the experiment runner. A
 **Flags.** `solver/flags.json` names the accepted variants: each is one strategy on one seam (or, for
 `box_refine`, one optional settings section), with
 `"default": true|false`. The submitted program runs with `solver/settings.json` plus the default flags
-(`settings.with_flags`), in both modes. `--flag NAME` turns one on, `--no-flag NAME` turns one off; an
+(`settings.with_flags`), in both modes; a flag may give a separate real-time default (`default_rt`, only
+`box_refine`: off with `--rt`). `--flag NAME` turns one on, `--no-flag NAME` turns one off; an
 unknown name, two flags on one seam, or a flag on a seam the settings already give to another strategy
 is an error. `settings.json` itself stays the baseline, so iteration definitions, `settings.validate`
 and the reproduction test keep their reference. Promoting a variant means adding it to `flags.json`
