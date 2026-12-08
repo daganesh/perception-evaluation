@@ -68,8 +68,7 @@ rule); comparison `experiments/results/it080_box_refine_grabcut.compare.md`. Par
   likely cause is a refined box that no longer overlaps its track's predicted box enough to associate, so
   a second track is born (association gates on box overlap).
 * **Slower:** about +120 ms per step (GrabCut's cost grows with box size; the large near boxes dominate).
-  Not a criterion here; it matters for the real-time mode (`--rt`, 58 ms per step without refinement),
-  which this change does not touch but which inherits the default.
+  Not a criterion here. The real-time mode inherits the default and drops from 25 to 6 fps (section 2.2).
 
 ### 2.1 Under the repository's rule R2 (2026-12-06)
 
@@ -89,6 +88,25 @@ So by the repository's current rules this change would ship as neither default n
 it on by default after seeing these results (2026-12-08); switching it off is one word in
 `solver/flags.json`.
 
+### 2.2 Frame rate with `--rt` (measured 2026-12-08)
+
+Script `experiments/box_refine_rt_fps.py`, output `experiments/results/box_refine_rt_fps.md`. The 11 dev
+variants at their official instants, one solver run at a time, each variant's two configurations back
+to back; Apple arm64, 8 CPUs, machine otherwise lightly loaded (load about 2.5). Step time from the
+trace, refinement included. A timing measurement, not an acceptance run.
+
+| configuration | mean step | p50 | p95 | frame rate | steps within 100 ms |
+|---|---|---|---|---|---|
+| `--rt --no-flag box_refine` | 39 ms | 31 ms | 100 ms | **25.4 fps** | 95% |
+| `--rt` (box_refine on, the default) | 160 ms | 115 ms | 440 ms | **6.3 fps** | 42% |
+
+* **Refinement makes the real-time mode about 4 times slower** (per variant 3.7-5.5 times): 5.1-8.1 fps
+  instead of 19-33. It adds about 120 ms per step, three times the rest of the real-time step.
+* The 10 Hz goal of `--rt` (`docs/rt-mode.md`) is met without refinement and missed with it: the p95
+  step is 440 ms, and fewer than half of the steps finish within 100 ms.
+* The cost is GrabCut on large near boxes (the largest ~10% of boxes take ~40% of the time, section 1);
+  the four refinement threads share the CPUs with the four fit threads of `--rt`.
+
 ## 3. Limits
 
 * One scene: the 11 variants are perturbations of `session_a`, not independent evidence, and the method
@@ -103,7 +121,8 @@ it on by default after seeing these results (2026-12-08); switching it off is on
 2. If it stays on: find why association breaks on `noise_s4` (the trace of the run has the association
    matrices), and why `row_1` ranges badly from a cut box.
 3. Speed: GrabCut on a downscaled crop for large boxes would cut most of the time, but changes the boxes,
-   so it needs its own measurement.
+   so it needs its own measurement. With `--rt` this decides whether refinement and real time can go
+   together (section 2.2: 6 fps with it, 25 fps without).
 
 ## 5. Reproduction
 
