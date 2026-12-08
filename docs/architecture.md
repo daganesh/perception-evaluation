@@ -7,8 +7,8 @@ Phase 2 added alternative strategies behind three seams, and it060 one more obse
 selected in `solver/settings.json`. Since 2026-12-06 the program applies **flags** on top of that file
 (`solver/flags.json`, section "Settings"): `person_three_boxes` (`it030`) is on by default by the
 owner's decision, `box_refine` (`it080`: static boxes refined from their own image with GrabCut,
-[box refinement by default](box-refine-default.md)) is on by default as the owner asked (whether it stays
-on, given its guardrail regressions, is open),
+[box refinement by default](box-refine-default.md)) is on by default by the owner's decision of 2026-12-08,
+taken after its run (it is not accepted under R2),
 `predicted_occlusion` (`it060`) is opt-in. With `--no-flag person_three_boxes --no-flag box_refine`
 the output is the baseline's, byte for byte. This note explains the
 responsibilities, the interfaces ("seams") that the [experiment plan](experiment-plan.md) varies, and

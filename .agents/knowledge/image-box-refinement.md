@@ -57,5 +57,6 @@ Run scripts without `python -I`: they import their siblings.
   absent = off; settings.json stays the baseline), `--no-flag box_refine`. Same boxes as the
   replay. In view better (0.141 -> 0.127 m); memory position (+1.4 cm) and all-frames missed/false
   static instances worse (noise_s4 most); +120 ms per step. Under rule R2 NOT accepted even as a
-  flag (significant harm; per-object gain rests on row_4). Default-or-off is the owner's call.
+  flag (significant harm; per-object gain rests on row_4). Owner kept it ON by default anyway
+  (2026-12-08, after the run); it080's recorded decision stays 'rejected'.
 - Baseline identity needs every default flag off (`--no-flag person_three_boxes --no-flag box_refine`).

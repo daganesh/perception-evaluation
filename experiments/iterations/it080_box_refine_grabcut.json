@@ -1,6 +1,7 @@
 {
   "name": "it080_box_refine_grabcut",
   "status": "done",
+  "decision": "rejected",
   "created": "2026-12-06",
   "parent": "it001_baseline_dev11",
   "hypothesis": "Static detection boxes refined from their own image with GrabCut fit the objects better than the detector's boxes (docs/box-refine.md: better on every edge of every class on the 83 clean snapshot boxes, spread about 3x smaller; still better on cut boxes, section 4). With unchanged solver settings the static fit then places objects better. An offline replay on the 11 dev variants (docs/box-refine-replay.md, arm gc_all) measured 0.141 -> 0.127 m official position mean, better on 11 of 11.",
@@ -238,5 +239,5 @@
   ],
   "decision_gate": "One run on the 11 dev variants. GA1-GA5 are the replay's pre-declared rule (docs/box-refine-replay.md section 1), restated as criteria. The owner asked (2026-12-06) for this to become the default behind a switch; if it is accepted, solver/settings.json keeps box_refine enabled, and --no-box-refine (or enabled false) restores it001. Run time is recorded, not a criterion.",
   "overfitting_risk": "Low in the method, real in the evidence. The GrabCut constants were fixed before any measurement (docs/box-refine.md section 1) and no inset or threshold is tuned (the tuned gc_all_inset arm is not what ships). But the method was developed on session_a's snapshot images, and the 11 variants are one scene: they are not independent evidence. No second recording exists to confirm it.",
-  "notes": "Branch from main at cd3e79c; the experiment itself lives on branch experiment/box-refine (PR #22). The tail gets worse (p95), so the mean gain is smaller than the median gain."
+  "notes": "Branch from main at cd3e79c; the experiment itself lives on branch experiment/box-refine (PR #22). The tail gets worse (p95), so the mean gain is smaller than the median gain. Owner's decision of 2026-12-08, AFTER the run and with its result known (own criteria GA1-GA5 met; guardrail regressions; under rule R2 not accepted as a flag, significant harm, not a promotion candidate): keep box refinement ON BY DEFAULT as the flag box_refine in solver/flags.json. No guardrail exception was declared before the run; the recorded decision 'rejected' is the pre-registered outcome (a guardrail regression blocks acceptance, docs/experiment-plan.md section 5) and stays."
 }

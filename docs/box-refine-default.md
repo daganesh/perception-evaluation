@@ -1,8 +1,10 @@
 # GrabCut-refined boxes in the solver (it080)
 
-Status: **implemented as the flag `box_refine` in `solver/flags.json`, on by default as the owner asked.
-Its own pre-declared criteria are met, but under rule R2 (2026-12-06, section 2.1) it is not accepted
-even as an opt-in flag, and not a promotion candidate. The owner decides.**
+Status: **the flag `box_refine` in `solver/flags.json`, on by default by the owner's decision of
+2026-12-08, taken after the run with its results known.** Its own pre-declared criteria are met, but the
+recorded outcome is `rejected` (guardrail regressions block acceptance), and under rule R2 (2026-12-06,
+section 2.1) it is not accepted even as an opt-in flag, nor a promotion candidate. The default overrides
+both; see section 4.
 `python solver/solve.py IN OUT --no-flag box_refine` uses the detection boxes as given. With
 `--no-flag person_three_boxes --no-flag box_refine` the output is the baseline's, byte for byte.
 
@@ -83,8 +85,8 @@ while this branch was open). `compare.py` against it001, paired over the 11 vari
   images (+12.2); the pooled per-object position gain rests on `row_4` (without it, +5 mm) and the
   wrong-yaw gain on `row_5`; no real-time run.
 
-So by the repository's current rules this change would ship as neither default nor flag. It stays on in
-this branch only because the owner asked for it before these results; switching it off is one word in
+So by the repository's current rules this change would ship as neither default nor flag. The owner kept
+it on by default after seeing these results (2026-12-08); switching it off is one word in
 `solver/flags.json`.
 
 ## 3. Limits
@@ -96,9 +98,8 @@ this branch only because the owner asked for it before these results; switching 
 
 ## 4. Open decisions and next steps
 
-1. **Default or opt-in.** Better in view, worse in memory and all-frames detection, slower. The owner
-   asked for this one as the default; whether it stays on is the owner's call: one word in
-   `solver/flags.json` (`"default"`).
+1. **Default: decided.** Better in view, worse in memory and all-frames detection, slower. The owner kept
+   it on by default (2026-12-08), knowing the R2 verdict. The harms below are therefore the next work.
 2. If it stays on: find why association breaks on `noise_s4` (the trace of the run has the association
    matrices), and why `row_1` ranges badly from a cut box.
 3. Speed: GrabCut on a downscaled crop for large boxes would cut most of the time, but changes the boxes,
