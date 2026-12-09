@@ -750,26 +750,29 @@ def build():
         ])
         # 8 ------------------------------------------------------------------
         + "<h2 id='cost'>8. What the work cost</h2>"
-        "<p>The work was done with an AI coding assistant, in one main session on my computer and "
-        "several cloud sessions, one per task. Each cloud session reports what its usage would have "
-        "cost at pay-per-use list prices. <b>In practice everything ran inside a 100-dollar-a-month "
-        "subscription plan, comfortably within its limits</b>, so the figures below are an estimate of "
-        "the size of the effort, not money spent.</p>"
-        + table(["Session", "Estimated cost at list prices"], [
-            ["Main development session on my computer", "not metered"],
-            ["Knowledge base for the repository", "$3"],
-            ["Debug viewer", "$1"],
-            ["Real-time mode", "$32"],
-            ["Person as occluder", "$26"],
-            ["Shortfall identifiability", "$22"],
-            ["Acceptance statistics, flags and combinations", "$69"],
-            ["Independent code review", "$20"],
-            ["Results review, coordination of the sessions, this overview", "$27 so far"],
-            ["<b>Metered total, eight cloud sessions</b>", "<b>about $200</b>"],
+        "<p>The work was done with an AI coding assistant: sessions on my computer and several cloud "
+        "sessions, one per task. <b>The real bill is the 100-dollar monthly subscription, and the work "
+        "fitted comfortably within it.</b> The table shows the <b>API cost</b>: what the same usage "
+        "would have cost at pay-per-use list prices, as reported by the sessions themselves. It is a "
+        "measure of the size of the effort, not money spent.</p>"
+        + table(["Session", "API cost", "Active hours"], [
+            ["On my computer: main development, mostly sub-agents in work trees (12 transcripts)", "$201", "10.2"],
+            ["On my computer: one work tree and the repository root", "$58", "2.2"],
+            ["Cloud: knowledge base for the repository", "$3", "&ndash;"],
+            ["Cloud: debug viewer", "$1", "&ndash;"],
+            ["Cloud: real-time mode", "$32", "&ndash;"],
+            ["Cloud: person as occluder", "$26", "&ndash;"],
+            ["Cloud: shortfall identifiability", "$22", "&ndash;"],
+            ["Cloud: acceptance statistics, flags and combinations", "$69", "&ndash;"],
+            ["Cloud: independent code review", "$20", "&ndash;"],
+            ["Cloud: results review, coordination of the sessions, this overview", "$27", "&ndash;"],
+            ["<b>Total API cost</b>", "<b>about $460</b>", ""],
+            ["<b>Real bill</b>", "<b>$100 monthly subscription</b>", ""],
         ])
-        + "<p class='note'>Read from each session's own usage record on 8 December 2026. About nine "
-        "tenths of the tokens are re-reads of the same context in long sessions, which are billed at "
-        "a fraction of the normal price.</p>")
+        + "<p class='note'>Active hours are the assistant's working time as estimated by the local "
+        "tool; they are approximate and were not available for the cloud sessions. Most of the tokens "
+        "are re-reads of the same context in long sessions, which are priced at a fraction of the "
+        "normal rate.</p>")
     page(HERE / "index.html", "World model: evaluation and improvement", index, 0, home=True)
 
     flags = (
