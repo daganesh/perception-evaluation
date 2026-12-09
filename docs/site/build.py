@@ -826,7 +826,15 @@ def build():
         "<p class='lead'>A local web app for looking at a world model against ground truth, frame by frame. "
         "It answers &ldquo;what did the model believe at this instant, and why was it scored that way?&rdquo; "
         "without writing a script.</p>"
-        "<h2>Run it</h2><p><code>python viewer/server.py --inputs . --outputs &lt;dir&gt;</code>, then open "
+        + img("viewer_overview.jpg", "The whole viewer at snapshot 13 (t = 7.0 s) with three runs loaded: "
+              "baseline, default mode and real-time mode. Top: video with overlays and the top-down map. "
+              "Middle: totals per run for this snapshot and for the recording. Bottom: one row per object per run.")
+        + img("viewer_player_map.jpg", "Player and map with one run shown. Green: ground truth as projected "
+              "3D boxes and cylinders. Thin boxes: input detections, red when false. Orange: the run's "
+              "estimates with floor marker, post and uncertainty circle.")
+        + img("viewer_detections.jpg", "The detections tab: every input box of the frame, the object it "
+              "belongs to, and whether it is true, false or a missed object.")
+        + "<h2>Run it</h2><p><code>python viewer/server.py --inputs . --outputs &lt;dir&gt;</code>, then open "
         "<code>http://127.0.0.1:8765/</code>. Runs are read from "
         "<code>&lt;outputs&gt;/&lt;session&gt;/&lt;run&gt;.jsonl</code> in the submission schema. Standard "
         "library server, plain HTML and JavaScript, no build step.</p>"
