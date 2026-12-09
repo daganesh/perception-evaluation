@@ -750,29 +750,27 @@ def build():
         ])
         # 8 ------------------------------------------------------------------
         + "<h2 id='cost'>8. What the work cost</h2>"
-        "<p>The work was done with an AI coding assistant: sessions on my computer and several cloud "
-        "sessions, one per task. <b>The real bill is the 100-dollar monthly subscription, and the work "
+        "<p>The work was done with an AI coding assistant, in several sessions, mostly one per task. <b>The real bill is the 100-dollar monthly subscription, and the work "
         "fitted comfortably within it.</b> The table shows the <b>API cost</b>: what the same usage "
         "would have cost at pay-per-use list prices, as reported by the sessions themselves. It is a "
         "measure of the size of the effort, not money spent.</p>"
         + table(["Session", "API cost", "Active hours"], [
-            ["On my computer: main development, mostly sub-agents in work trees (12 transcripts)", "$201", "10.2"],
-            ["On my computer: one work tree and the repository root", "$58", "2.2"],
-            ["Cloud: knowledge base for the repository", "$3", "0.1"],
-            ["Cloud: debug viewer", "$1", "0.1"],
-            ["Cloud: real-time mode", "$32", "2.0"],
-            ["Cloud: person as occluder", "$26", "0.7"],
-            ["Cloud: shortfall identifiability", "$22", "0.3"],
-            ["Cloud: acceptance statistics, flags and combinations", "$69", "1.2"],
-            ["Cloud: independent code review", "$20", "0.4"],
-            ["Cloud: results review, coordination of the sessions, this overview", "$46", "0.4"],
+            ["Main development (12 transcripts, mostly sub-agents)", "$201", "10.2"],
+            ["Further development in a separate work tree", "$58", "2.2"],
+            ["Knowledge base for the repository", "$3", "0.1"],
+            ["Debug viewer", "$1", "0.1"],
+            ["Real-time mode", "$32", "2.0"],
+            ["Person as occluder", "$26", "0.7"],
+            ["Shortfall identifiability", "$22", "0.3"],
+            ["Acceptance statistics, flags and combinations", "$69", "1.2"],
+            ["Independent code review", "$20", "0.4"],
+            ["Results review, coordination of the sessions, this overview", "$46", "0.4"],
             ["<b>Total API cost</b>", "<b>about $480</b>", "<b>about 17.5</b>"],
             ["<b>Real bill</b>", "<b>$100 monthly subscription</b>", ""],
         ])
-        + "<p class='note'>Active hours are the assistant's working time and are approximate. For the "
-        "sessions on my computer they are the local tool's estimate. For the cloud sessions they are "
-        "the sum of the recorded turn durations, which leaves out the time spent waiting for long "
-        "solver runs between turns, so those figures are lower bounds. Most of the tokens "
+        + "<p class='note'>Active hours are the assistant's working time and are approximate. For most "
+        "sessions they are the sum of the recorded turn durations, which leaves out the time spent "
+        "waiting for long solver runs between turns, so those figures are lower bounds. Most of the tokens "
         "are re-reads of the same context in long sessions, which are priced at a fraction of the "
         "normal rate.</p>")
     page(HERE / "index.html", "World model: evaluation and improvement", index, 0, home=True)
